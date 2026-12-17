@@ -1,16 +1,22 @@
-from typing import TYPE_CHECKING, Any
+from typing import Any
 lazy from collections.abc import Collection
+lazy from datetime import date, datetime
 
 from src.models.base_classes.account import Account
 from src.models.base_classes.transaction import Transaction
-
-if TYPE_CHECKING:
-    from datetime import date, datetime
-
-    from src.models.model_objects.currency_objects import CashAmount, Currency
+lazy from src.models.model_objects.currency_objects import CashAmount, Currency
 
 
 class ConcreteTransaction(Transaction):
+    __slots__ = (
+        "_datetime",
+        "_datetime_created",
+        "_description",
+        "_tags",
+        "_timestamp",
+        "_uuid",
+    )
+
     def __init__(self, description: str, datetime_: datetime) -> None:
         super().__init__()
         self.set_attributes(description=description, datetime_=datetime_)
@@ -33,6 +39,8 @@ class ConcreteTransaction(Transaction):
 
 
 class ConcreteAccount(Account):
+    __slots__ = ("_balances", "_name", "_parent", "_uuid", "event_balance_updated")
+
     @property
     def transactions(self) -> tuple[Transaction, ...]:
         return super().transactions

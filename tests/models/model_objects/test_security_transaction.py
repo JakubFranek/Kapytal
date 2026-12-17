@@ -168,7 +168,7 @@ def test_invalid_type_type(
     shares = data.draw(share_decimals(decimals=security.shares_decimals))
 
     with pytest.raises(
-        TypeError, match="SecurityTransaction.type_ must be a SecurityTransactionType."
+        TypeError, match=r"SecurityTransaction.type_ must be a SecurityTransactionType."
     ):
         SecurityTransaction(
             "Test description",
@@ -197,7 +197,7 @@ def test_invalid_security_type(
     datetime_: datetime,
 ) -> None:
     with pytest.raises(
-        TypeError, match="SecurityTransaction.security must be a Security."
+        TypeError, match=r"SecurityTransaction.security must be a Security."
     ):
         SecurityTransaction(
             "Test description",
@@ -228,7 +228,7 @@ def test_invalid_shares_type(
     datetime_: datetime,
 ) -> None:
     with pytest.raises(
-        TypeError, match="SecurityTransaction.shares must be a Decimal."
+        TypeError, match=r"SecurityTransaction.shares must be a Decimal."
     ):
         SecurityTransaction(
             "Test description",
@@ -292,7 +292,7 @@ def test_invalid_shares_value(
 ) -> None:
     with pytest.raises(
         ValueError,
-        match="must be a finite positive number.",
+        match=r"must be a finite positive number.",
     ):
         SecurityTransaction(
             "Test description",
@@ -328,7 +328,7 @@ def test_invalid_shares_decimals(
 
     with pytest.raises(
         ValueError,
-        match=".shares must have maximum",
+        match=r".shares must have maximum",
     ):
         SecurityTransaction(
             "Test description",
@@ -392,7 +392,7 @@ def test_invalid_security_account_type(
     shares = data.draw(share_decimals(decimals=security.shares_decimals))
     with pytest.raises(
         TypeError,
-        match="SecurityTransaction.security_account must be a SecurityAccount.",
+        match=r"SecurityTransaction.security_account must be a SecurityAccount.",
     ):
         SecurityTransaction(
             "Test description",
@@ -426,7 +426,7 @@ def test_invalid_cash_account_type(
     shares = data.draw(share_decimals(decimals=security.shares_decimals))
     with pytest.raises(
         TypeError,
-        match="SecurityTransaction.cash_account must be a CashAccount.",
+        match=r"SecurityTransaction.cash_account must be a CashAccount.",
     ):
         SecurityTransaction(
             "Test description",
@@ -461,7 +461,7 @@ def test_invalid_amount_per_share_type(
     shares = data.draw(share_decimals(decimals=security.shares_decimals))
     with pytest.raises(
         TypeError,
-        match="SecurityTransaction amounts must be CashAmounts.",
+        match=r"SecurityTransaction amounts must be CashAmounts.",
     ):
         SecurityTransaction(
             "Test description",
@@ -558,7 +558,7 @@ def test_change_cash_account(data: st.DataObject) -> None:
 def test_get_shares_invalid_account_type(account: Any) -> None:
     transaction = get_buy()
     with pytest.raises(
-        TypeError, match="Parameter 'account' must be a SecurityAccount or None."
+        TypeError, match=r"Parameter 'account' must be a SecurityAccount or None."
     ):
         transaction.get_shares(account)
 
@@ -584,7 +584,7 @@ def test_set_attributes_invalid_amount_value(data: st.DataObject) -> None:
         )
     )
     with pytest.raises(
-        ValueError, match="SecurityTransaction amounts must not be negative."
+        ValueError, match=r"SecurityTransaction amounts must not be negative."
     ):
         transaction.set_attributes(amount_per_share=amount)
 
@@ -711,7 +711,7 @@ def test_get_amount_for_tag_not_dividend(transaction: SecurityTransaction) -> No
     transaction.add_tags([tag])
     assert transaction.tags == frozenset([tag])
 
-    with pytest.raises(ValueError, match="Only Dividend SecurityTransactions"):
+    with pytest.raises(ValueError, match=r"Only Dividend SecurityTransactions"):
         transaction.get_amount_for_tag(tag)
 
 
@@ -721,7 +721,7 @@ def test_get_amount_for_tag_dividend() -> None:
 
     tag = Attribute("test", AttributeType.TAG)
 
-    with pytest.raises(ValueError, match="not found"):
+    with pytest.raises(ValueError, match=r"not found"):
         transaction.get_amount_for_tag(tag)
 
     transaction.add_tags([tag])

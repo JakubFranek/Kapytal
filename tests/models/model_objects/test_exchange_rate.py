@@ -108,7 +108,7 @@ def test_set_rate_from_str(
 )
 def test_invalid_primary_type(primary: Currency, secondary: Currency) -> None:
     with pytest.raises(
-        TypeError, match="ExchangeRate.primary_currency must be a Currency."
+        TypeError, match=r"ExchangeRate.primary_currency must be a Currency."
     ):
         ExchangeRate(primary, secondary)
 
@@ -119,7 +119,7 @@ def test_invalid_primary_type(primary: Currency, secondary: Currency) -> None:
 )
 def test_invalid_secondary_type(primary: Currency, secondary: Currency) -> None:
     with pytest.raises(
-        TypeError, match="ExchangeRate.secondary_currency must be a Currency."
+        TypeError, match=r"ExchangeRate.secondary_currency must be a Currency."
     ):
         ExchangeRate(primary, secondary)
 
@@ -143,7 +143,7 @@ def test_set_rate_invalid_date_type(
 ) -> None:
     assume(primary != secondary)
     exchange_rate = ExchangeRate(primary, secondary)
-    with pytest.raises(TypeError, match="Parameter 'date_' must be a date."):
+    with pytest.raises(TypeError, match=r"Parameter 'date_' must be a date."):
         exchange_rate.set_rate(date_, rate)
 
 
@@ -158,7 +158,7 @@ def test_set_rate_invalid_rate_type(
 ) -> None:
     assume(primary != secondary)
     exchange_rate = ExchangeRate(primary, secondary)
-    with pytest.raises(TypeError, match="Parameter 'rate' must be a Decimal."):
+    with pytest.raises(TypeError, match=r"Parameter 'rate' must be a Decimal."):
         exchange_rate.set_rate(date_, rate)
 
 
@@ -174,7 +174,7 @@ def test_set_rate_invalid_rate_value(
     assume(primary != secondary)
     exchange_rate = ExchangeRate(primary, secondary)
     with pytest.raises(
-        ValueError, match="Parameter 'rate' must be finite and positive."
+        ValueError, match=r"Parameter 'rate' must be finite and positive."
     ):
         exchange_rate.set_rate(date_, rate)
 

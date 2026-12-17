@@ -48,7 +48,7 @@ def test_creation(securities: list[Security], mode: FilterMode) -> None:
     mode=st.sampled_from(FilterMode),
 )
 def test_creation_invalid_type(securities: list[Any], mode: FilterMode) -> None:
-    with pytest.raises(TypeError, match="must be a Collection of Securities"):
+    with pytest.raises(TypeError, match=r"must be a Collection of Securities"):
         SecurityFilter(securities, mode)
 
 

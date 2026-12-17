@@ -100,7 +100,7 @@ def test_name_too_long(
 def test_type_invalid_type(
     name: str, symbol: str, type_: Any, currency: Currency, shares_unit: Decimal
 ) -> None:
-    with pytest.raises(TypeError, match="Security.type_ must be a string."):
+    with pytest.raises(TypeError, match=r"Security.type_ must be a string."):
         Security(name, symbol, type_, currency, shares_unit)
 
 
@@ -114,7 +114,7 @@ def test_type_invalid_type(
 def test_type_too_short(
     name: str, symbol: str, type_: str, currency: Currency, shares_unit: Decimal
 ) -> None:
-    with pytest.raises(ValueError, match="Security.type_ length must be within"):
+    with pytest.raises(ValueError, match=r"Security.type_ length must be within"):
         Security(name, symbol, type_, currency, shares_unit)
 
 
@@ -128,7 +128,7 @@ def test_type_too_short(
 def test_type_too_long(
     name: str, symbol: str, type_: str, currency: Currency, shares_unit: Decimal
 ) -> None:
-    with pytest.raises(ValueError, match="Security.type_ length must be within"):
+    with pytest.raises(ValueError, match=r"Security.type_ length must be within"):
         Security(name, symbol, type_, currency, shares_unit)
 
 
@@ -142,7 +142,7 @@ def test_type_too_long(
 def test_symbol_invalid_type(
     name: str, symbol: str, type_: str, currency: Currency, shares_unit: Decimal
 ) -> None:
-    with pytest.raises(TypeError, match="Security.symbol must be a string."):
+    with pytest.raises(TypeError, match=r"Security.symbol must be a string."):
         Security(name, symbol, type_, currency, shares_unit)
 
 
@@ -156,7 +156,7 @@ def test_symbol_invalid_type(
 def test_symbol_too_long(
     name: str, symbol: str, type_: str, currency: Currency, shares_unit: Decimal
 ) -> None:
-    with pytest.raises(ValueError, match="Security.symbol length must be within"):
+    with pytest.raises(ValueError, match=r"Security.symbol length must be within"):
         Security(name, symbol, type_, currency, shares_unit)
 
 
@@ -185,7 +185,7 @@ def test_symbol_invalid_chars(
 def test_currency_invalid_type(
     name: str, symbol: str, type_: str, currency: Any, shares_unit: Decimal
 ) -> None:
-    with pytest.raises(TypeError, match="Security.currency must be a Currency."):
+    with pytest.raises(TypeError, match=r"Security.currency must be a Currency."):
         Security(name, symbol, type_, currency, shares_unit)
 
 
@@ -199,7 +199,7 @@ def test_currency_invalid_type(
 def test_shares_decimals_invalid_type(
     name: str, symbol: str, type_: str, currency: Currency, shares_decimals: Any
 ) -> None:
-    with pytest.raises(TypeError, match="Security.shares_decimals must be"):
+    with pytest.raises(TypeError, match=r"Security.shares_decimals must be"):
         Security(name, symbol, type_, currency, shares_decimals)
 
 
@@ -213,7 +213,7 @@ def test_shares_decimals_invalid_type(
 def test_shares_decimals_value_too_big(
     name: str, symbol: str, type_: str, currency: Currency, shares_decimals: Any
 ) -> None:
-    with pytest.raises(ValueError, match="Security.shares_decimals must"):
+    with pytest.raises(ValueError, match=r"Security.shares_decimals must"):
         Security(name, symbol, type_, currency, shares_decimals)
 
 
@@ -227,7 +227,7 @@ def test_shares_decimals_value_too_big(
 def test_shares_decimals_value_negative(
     name: str, symbol: str, type_: str, currency: Currency, shares_decimals: Any
 ) -> None:
-    with pytest.raises(ValueError, match="Security.shares_decimals must"):
+    with pytest.raises(ValueError, match=r"Security.shares_decimals must"):
         Security(name, symbol, type_, currency, shares_decimals)
 
 
@@ -296,14 +296,14 @@ def test_set_and_delete_price(
 )
 def test_set_price_invalid_date_type(date_: Any, price: Decimal) -> None:
     security = get_security()
-    with pytest.raises(TypeError, match="Parameter 'date_' must be a date."):
+    with pytest.raises(TypeError, match=r"Parameter 'date_' must be a date."):
         security.set_price(date_, price)
 
 
 @given(date_=st.dates(), price=everything_except(CashAmount))
 def test_set_price_invalid_price_type(date_: date, price: Any) -> None:
     security = get_security()
-    with pytest.raises(TypeError, match="Parameter 'price' must be a CashAmount."):
+    with pytest.raises(TypeError, match=r"Parameter 'price' must be a CashAmount."):
         security.set_price(date_, price)
 
 

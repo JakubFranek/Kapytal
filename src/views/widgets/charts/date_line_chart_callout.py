@@ -1,4 +1,3 @@
-from typing import TYPE_CHECKING
 
 from PyQt6.QtCore import QPoint, QPointF, QRect, QRectF, Qt
 from PyQt6.QtGui import (
@@ -14,9 +13,7 @@ from PyQt6.QtWidgets import (
     QStyleOptionGraphicsItem,
     QWidget,
 )
-
-if TYPE_CHECKING:
-    from PyQt6.QtCharts import QChart, QDateTimeAxis
+lazy from PyQt6.QtCharts import QChart, QDateTimeAxis
 
 
 class DateLineChartCallout(QGraphicsItem):

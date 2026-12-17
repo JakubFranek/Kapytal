@@ -126,7 +126,7 @@ def test_invalid_refunded_transaction_type(
     transaction: Any, account: CashAccount
 ) -> None:
     with pytest.raises(
-        TypeError, match="Refunded transaction must be a CashTransaction."
+        TypeError, match=r"Refunded transaction must be a CashTransaction."
     ):
         RefundTransaction(
             "",
@@ -180,7 +180,7 @@ def test_invalid_account_type(account: Any) -> None:
     tag_amount_pairs = get_valid_tag_amount_pairs()
     payee = refunded_transaction.payee
     with pytest.raises(
-        TypeError, match="RefundTransaction.account must be a CashAccount."
+        TypeError, match=r"RefundTransaction.account must be a CashAccount."
     ):
         RefundTransaction(
             "",
@@ -256,7 +256,7 @@ def test_invalid_category_pair_invalid_second_type(data: st.DataObject) -> None:
     payee = refunded_transaction.payee
 
     with pytest.raises(
-        TypeError, match="Second element of 'collection' tuples must be of type"
+        TypeError, match=r"Second element of 'collection' tuples must be of type"
     ):
         RefundTransaction(
             "",
@@ -283,7 +283,7 @@ def test_invalid_category_pair_decimal_values() -> None:
     payee = refunded_transaction.payee
 
     with pytest.raises(
-        ValueError, match="Second member of RefundTransaction.category_amount_pairs"
+        ValueError, match=r"Second member of RefundTransaction.category_amount_pairs"
     ):
         RefundTransaction(
             "",
@@ -309,7 +309,7 @@ def test_invalid_refund_amount() -> None:
     tag_amount_pairs = get_valid_tag_amount_pairs()
     payee = refunded_transaction.payee
 
-    with pytest.raises(ValueError, match="Total refunded amount must be positive."):
+    with pytest.raises(ValueError, match=r"Total refunded amount must be positive."):
         RefundTransaction(
             "",
             datetime_,
@@ -334,7 +334,7 @@ def test_invalid_category_refund_amount() -> None:
     tag_amount_pairs = get_valid_tag_amount_pairs()
     payee = refunded_transaction.payee
 
-    with pytest.raises(ValueError, match="Refunded amount for category "):
+    with pytest.raises(ValueError, match=r"Refunded amount for category "):
         RefundTransaction(
             "",
             datetime_,
@@ -414,7 +414,7 @@ def test_invalid_tag_decimal() -> None:
     )
     payee = refunded_transaction.payee
 
-    with pytest.raises(ValueError, match="must be a non-negative CashAmount."):
+    with pytest.raises(ValueError, match=r"must be a non-negative CashAmount."):
         RefundTransaction(
             "",
             datetime_,
@@ -440,7 +440,7 @@ def test_invalid_tag_amount() -> None:
     )
     payee = refunded_transaction.payee
 
-    with pytest.raises(ValueError, match="Refunded amount for tag "):
+    with pytest.raises(ValueError, match=r"Refunded amount for tag "):
         RefundTransaction(
             "",
             datetime_,
@@ -465,7 +465,7 @@ def test_invalid_pair_type() -> None:
     tag_amount_pairs = get_valid_tag_amount_pairs()
     payee = refunded_transaction.payee
 
-    with pytest.raises(TypeError, match="Elements of 'collection' must be tuples."):
+    with pytest.raises(TypeError, match=r"Elements of 'collection' must be tuples."):
         RefundTransaction(
             "",
             datetime_,
@@ -484,7 +484,7 @@ def test_invalid_payee_type(payee: Any) -> None:
     datetime_ = refunded_transaction.datetime_ + timedelta(days=1)
     category_amount_pairs = get_valid_category_amount_pairs()
     tag_amount_pairs = get_valid_tag_amount_pairs()
-    with pytest.raises(TypeError, match="Payee must be an Attribute."):
+    with pytest.raises(TypeError, match=r"Payee must be an Attribute."):
         RefundTransaction(
             "",
             datetime_,
@@ -505,7 +505,7 @@ def test_invalid_type_of_payee() -> None:
     tag_amount_pairs = get_valid_tag_amount_pairs()
     with pytest.raises(
         ValueError,
-        match="The type_ of payee Attribute must be PAYEE.",
+        match=r"The type_ of payee Attribute must be PAYEE.",
     ):
         RefundTransaction(
             "",
@@ -691,7 +691,7 @@ def test_is_accounts_related(unrelated_account: CashAccount) -> None:
 def test_get_amount_for_tag_not_related(tag: Attribute) -> None:
     transaction = get_preloaded_refund()
     assume(tag not in transaction.tags)
-    with pytest.raises(ValueError, match="not found in this RefundTransaction's tags"):
+    with pytest.raises(ValueError, match=r"not found in this RefundTransaction's tags"):
         transaction.get_amount_for_tag(tag)
 
 
@@ -760,7 +760,7 @@ def test_replace_tag_not_found() -> None:
     refund = get_preloaded_refund()
     tag_1 = Attribute("TAG1", AttributeType.TAG)
     tag_2 = Attribute("TAG2", AttributeType.TAG)
-    with pytest.raises(NotFoundError, match="Tag 'TAG1' not found"):
+    with pytest.raises(NotFoundError, match=r"Tag 'TAG1' not found"):
         refund.replace_tag(tag_1, tag_2)
 
 

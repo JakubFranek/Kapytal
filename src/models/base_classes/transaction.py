@@ -130,3 +130,35 @@ class Transaction(CopyableMixin, DatetimeCreatedMixin, UUIDMixin, ABC):
     @abstractmethod
     def prepare_for_deletion(self) -> None:
         raise NotImplementedError
+
+    @property
+    @abstractmethod
+    def _datetime(self) -> datetime: ...
+
+    @_datetime.setter
+    @abstractmethod
+    def _datetime(self, value: datetime) -> None: ...
+
+    @property
+    @abstractmethod
+    def _description(self) -> str: ...
+
+    @_description.setter
+    @abstractmethod
+    def _description(self, value: str) -> None: ...
+
+    @property
+    @abstractmethod
+    def _timestamp(self) -> float: ...
+
+    @_timestamp.setter
+    @abstractmethod
+    def _timestamp(self, value: float) -> None: ...
+
+    @property
+    @abstractmethod
+    def _tags(self) -> frozenset[Attribute]: ...
+
+    @_tags.setter
+    @abstractmethod
+    def _tags(self, value: frozenset[Attribute]) -> None: ...

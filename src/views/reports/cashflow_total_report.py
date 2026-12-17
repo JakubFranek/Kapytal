@@ -1,5 +1,4 @@
 from enum import Enum, auto
-from typing import TYPE_CHECKING
 lazy from decimal import Decimal
 
 from PyQt6.QtCore import Qt, pyqtSignal
@@ -12,10 +11,8 @@ from src.views.ui_files.reports.Ui_cash_flow_total_report import Ui_CashFlowTota
 from src.views.widgets.charts.cash_flow_total_chart_view import (
     CashFlowTotalChartView,
 )
+lazy from PyQt6.QtWidgets import QLabel, QWidget
 lazy from src.models.statistics.cashflow_stats import CashFlowStats
-
-if TYPE_CHECKING:
-    from PyQt6.QtWidgets import QLabel, QWidget
 
 
 class TransactionGroup(Enum):

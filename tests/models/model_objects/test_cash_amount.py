@@ -37,7 +37,7 @@ def test_creation(value: Decimal, currency: Currency) -> None:
 def test_value_invalid_type(value: Any, currency: Currency) -> None:
     with pytest.raises(
         TypeError,
-        match="CashAmount.value must be a Decimal, integer or a string",
+        match=r"CashAmount.value must be a Decimal, integer or a string",
     ):
         CashAmount(value, currency)
 
@@ -49,7 +49,7 @@ def test_value_invalid_type(value: Any, currency: Currency) -> None:
 def test_value_invalid_type_float(value: float, currency: Currency) -> None:
     with pytest.raises(
         TypeError,
-        match="CashAmount.value must be a Decimal, integer or a string",
+        match=r"CashAmount.value must be a Decimal, integer or a string",
     ):
         CashAmount(value, currency)
 
@@ -62,7 +62,7 @@ def test_value_invalid_str(value: str, currency: Currency) -> None:
     try:
         Decimal(value)
     except InvalidOperation:
-        with pytest.raises(TypeError, match="CashAmount.value must be a Decimal"):
+        with pytest.raises(TypeError, match=r"CashAmount.value must be a Decimal"):
             CashAmount(value, currency)
 
 
@@ -86,7 +86,7 @@ def test_value_valid_str(value: str, currency: Currency) -> None:
     currency=everything_except(Currency),
 )
 def test_currency_invalid_type(value: Decimal, currency: Currency) -> None:
-    with pytest.raises(TypeError, match="CashAmount.currency must be a Currency."):
+    with pytest.raises(TypeError, match=r"CashAmount.currency must be a Currency."):
         CashAmount(value, currency)
 
 
@@ -555,10 +555,10 @@ def get_currencies() -> dict[str, Currency]:
     exchange_eur_czk = ExchangeRate(eur, czk)
     exchange_eur_czk.set_rate(today, Decimal(25))
     exchange_eur_czk.set_rate(yesterday, Decimal(20))
-    exchange_eur_pln = ExchangeRate(eur, pln)
-    exchange_pln_rub = ExchangeRate(pln, rub)
-    exchange_eur_dkk = ExchangeRate(eur, dkk)
-    exchange_eur_rub = ExchangeRate(eur, rub)
+    _exchange_eur_pln = ExchangeRate(eur, pln)
+    _exchange_pln_rub = ExchangeRate(pln, rub)
+    _exchange_eur_dkk = ExchangeRate(eur, dkk)
+    _exchange_eur_rub = ExchangeRate(eur, rub)
     exchange_eur_usd = ExchangeRate(eur, usd)
     exchange_eur_usd.set_rate(today, Decimal("0.9"))
     exchange_eur_usd.set_rate(yesterday, Decimal(1))
@@ -566,9 +566,9 @@ def get_currencies() -> dict[str, Currency]:
     exchange_btc_usd.set_rate(today, Decimal(40000))
     exchange_btc_usd.set_rate(yesterday, Decimal(50000))
 
-    exchange_usd_rub = ExchangeRate(usd, rub)
-    exchange_rub_byn = ExchangeRate(rub, byn)
-    exchange_dkk_nok = ExchangeRate(dkk, nok)
+    _exchange_usd_rub = ExchangeRate(usd, rub)
+    _exchange_rub_byn = ExchangeRate(rub, byn)
+    _exchange_dkk_nok = ExchangeRate(dkk, nok)
 
     return {
         "BTC": btc,

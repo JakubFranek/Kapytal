@@ -25,7 +25,7 @@ def test_creation(name: str, type_: AttributeType) -> None:
     type_=st.sampled_from(AttributeType),
 )
 def test_name_invalid_type(name: Any, type_: AttributeType) -> None:
-    with pytest.raises(TypeError, match="Attribute.name must be a string."):
+    with pytest.raises(TypeError, match=r"Attribute.name must be a string."):
         Attribute(name, type_)
 
 
@@ -34,7 +34,7 @@ def test_name_invalid_type(name: Any, type_: AttributeType) -> None:
 )
 def test_name_invalid_value(type_: AttributeType) -> None:
     name = "Total"
-    with pytest.raises(ValueError, match="The word 'Total' is reserved for Reports."):
+    with pytest.raises(ValueError, match=r"The word 'Total' is reserved for Reports."):
         Attribute(name, type_)
 
 
@@ -61,7 +61,7 @@ def test_name_too_long(name: str, type_: AttributeType) -> None:
     type_=everything_except(AttributeType),
 )
 def test_type_invalid_type(name: str, type_: Any) -> None:
-    with pytest.raises(TypeError, match="Attribute.type_ must be an AttributeType."):
+    with pytest.raises(TypeError, match=r"Attribute.type_ must be an AttributeType."):
         Attribute(name, type_)
 
 

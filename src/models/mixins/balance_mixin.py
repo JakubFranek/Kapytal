@@ -21,3 +21,20 @@ class BalanceMixin(ABC):
     @abstractmethod
     def get_balance(self, currency: Currency) -> CashAmount:
         raise NotImplementedError
+
+    @property
+    @abstractmethod
+    def _balances(self) -> tuple[CashAmount, ...]: ...
+
+    @_balances.setter
+    @abstractmethod
+    def _balances(self, value: tuple[CashAmount, ...]) -> None: ...
+
+    @property
+    @abstractmethod
+    def event_balance_updated(self) -> Event:
+        raise NotImplementedError
+
+    @event_balance_updated.setter
+    @abstractmethod
+    def event_balance_updated(self, value: Event) -> None: ...

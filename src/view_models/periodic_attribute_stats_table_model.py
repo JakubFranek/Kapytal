@@ -1,6 +1,6 @@
 from dataclasses import dataclass, field
 from decimal import Decimal
-from typing import TYPE_CHECKING, Self
+from typing import Self
 lazy from collections.abc import Collection
 
 from PyQt6.QtCore import QAbstractTableModel, QModelIndex, QSortFilterProxyModel, Qt
@@ -9,11 +9,12 @@ from src.models.custom_exceptions import InvalidOperationError
 from src.views import colors
 lazy from PyQt6.QtWidgets import QTableView
 lazy from src.models.model_objects.attributes import Attribute
+lazy from src.models.model_objects.cash_objects import (
+    CashTransaction,
+    RefundTransaction,
+)
 lazy from src.models.statistics.attribute_stats import AttributeStats
 lazy from src.models.statistics.common_classes import TransactionBalance
-
-if TYPE_CHECKING:
-    from src.models.model_objects.cash_objects import CashTransaction, RefundTransaction
 
 overline_font = QFont()
 overline_font.setOverline(True)

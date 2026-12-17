@@ -47,7 +47,7 @@ def test_name_invalid_character() -> None:
 
 @given(name=everything_except(str))
 def test_name_invalid_type(name: Any) -> None:
-    with pytest.raises(TypeError, match="Account.name must be a string."):
+    with pytest.raises(TypeError, match=r"Account.name must be a string."):
         ConcreteAccount(name)
 
 
@@ -80,7 +80,7 @@ def test_set_same_parent(parent: AccountGroup) -> None:
 def test_invalid_parent_type(parent: Any) -> None:
     account = get_concrete_account()
     with pytest.raises(
-        TypeError, match="Account.parent must be an AccountGroup or a None."
+        TypeError, match=r"Account.parent must be an AccountGroup or a None."
     ):
         account.parent = parent
 

@@ -93,7 +93,7 @@ def test_creation(
 def test_invalid_types(types: Any) -> None:
     with pytest.raises(
         TypeError,
-        match="Transaction types, CashTransactionType or SecurityTransactionType.",
+        match=r"Transaction types, CashTransactionType or SecurityTransactionType.",
     ):
         TypeFilter(types, FilterMode.OFF)
 

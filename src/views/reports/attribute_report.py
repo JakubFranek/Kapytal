@@ -1,6 +1,6 @@
 from collections import defaultdict
 from enum import Enum, auto
-from typing import TYPE_CHECKING
+lazy from collections.abc import Collection, Sequence
 
 from PyQt6.QtCore import QSignalBlocker, Qt, pyqtSignal
 from PyQt6.QtGui import QContextMenuEvent, QCursor
@@ -18,12 +18,8 @@ from src.views.widgets.charts.stacked_bar_chart_view import (
     DataSeries,
     StackedBarChartView,
 )
+lazy from src.models.model_objects.currency_objects import Currency
 lazy from src.models.statistics.attribute_stats import AttributeStats
-
-if TYPE_CHECKING:
-    from collections.abc import Collection, Sequence
-
-    from src.models.model_objects.currency_objects import Currency
 
 
 class StatsType(Enum):

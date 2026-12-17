@@ -1,7 +1,7 @@
 import logging
 from copy import copy
-from typing import TYPE_CHECKING
 from uuid import UUID
+lazy from collections.abc import Collection, Iterable
 
 from PyQt6.QtWidgets import QMessageBox, QWidget
 from src.models.base_classes.account import Account
@@ -56,9 +56,6 @@ from src.views.utilities.message_box_functions import (
 lazy from src.models.base_classes.transaction import Transaction
 lazy from src.models.model_objects.account_group import AccountGroup
 lazy from src.models.record_keeper import RecordKeeper
-
-if TYPE_CHECKING:
-    from collections.abc import Collection, Iterable
 
 currency_related_types = {
     CashTransactionType.EXPENSE,

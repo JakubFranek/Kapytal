@@ -397,7 +397,7 @@ def _get_number_format_for_locale() -> NumberFormat:
     return format_
 
 
-def get_locale_codes_for_number_format(number_format: NumberFormat) -> tuple[str]:
+def get_locale_codes_for_number_format(number_format: NumberFormat) -> tuple[str, ...]:
     match number_format:
         case NumberFormat.SEP_SPACE_DECIMAL_POINT:
             return ("xh_ZA", "xh_ZA.utf8")

@@ -1,6 +1,6 @@
 import logging
 from datetime import datetime
-from typing import TYPE_CHECKING
+lazy from collections.abc import Collection, Sequence
 
 from PyQt6.QtCore import QSortFilterProxyModel, Qt
 from PyQt6.QtWidgets import QApplication
@@ -27,9 +27,6 @@ lazy from src.models.model_objects.currency_objects import Currency
 lazy from src.models.record_keeper import RecordKeeper
 lazy from src.presenters.widget.transactions_presenter import TransactionsPresenter
 lazy from src.views.main_view import MainView
-
-if TYPE_CHECKING:
-    from collections.abc import Collection, Sequence
 
 
 class NetWorthReportPresenter:

@@ -1863,10 +1863,7 @@ def _is_category_related(category: Category, categories: Collection[Category]) -
         return True
     # check if 'category' is a parent of any of the Categories in 'categories'
     descendants = category.descendants
-    for _category in categories:
-        if _category in descendants:
-            return True
-    return False
+    return any(_category in descendants for _category in categories)
 
 
 def _get_amount_for_category(

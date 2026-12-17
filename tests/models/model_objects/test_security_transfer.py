@@ -74,7 +74,7 @@ def test_invalid_account_sender_type(
 ) -> None:
     shares = data.draw(share_decimals(decimals=security.shares_decimals))
     with pytest.raises(
-        TypeError, match="SecurityTransfer.sender must be a SecurityAccount."
+        TypeError, match=r"SecurityTransfer.sender must be a SecurityAccount."
     ):
         SecurityTransfer(
             description, datetime_, security, shares, account_sender, account_recipient
@@ -100,7 +100,7 @@ def test_invalid_account_recipient_type(
     shares = data.draw(share_decimals(decimals=security.shares_decimals))
     with pytest.raises(
         TypeError,
-        match="SecurityTransfer.recipient must be a SecurityAccount.",
+        match=r"SecurityTransfer.recipient must be a SecurityAccount.",
     ):
         SecurityTransfer(
             description, datetime_, security, shares, account_sender, account_recipient

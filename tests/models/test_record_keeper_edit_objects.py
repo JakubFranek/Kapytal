@@ -422,7 +422,7 @@ def test_edit_cash_transactions_invalid_indexes() -> None:
     )
     transactions = list(record_keeper.transactions)
     uuids = [transaction.uuid for transaction in transactions]
-    with pytest.raises(TypeError, match="Type of Transaction"):
+    with pytest.raises(TypeError, match=r"Type of Transaction"):
         record_keeper.edit_cash_transactions(uuids)
 
 
@@ -471,7 +471,7 @@ def test_edit_cash_transactions_multiple_currencies_invalid_account() -> None:
         and transaction.type_ == CashTransactionType.EXPENSE
     ]
     uuids = [transaction.uuid for transaction in cash_transactions]
-    with pytest.raises(ValueError, match="'account_path' must be None"):
+    with pytest.raises(ValueError, match=r"'account_path' must be None"):
         record_keeper.edit_cash_transactions(
             uuids, account_path=cash_transactions[0].account.path
         )
@@ -486,7 +486,7 @@ def test_edit_cash_transactions_multiple_currencies_invalid_category_amounts() -
         and transaction.type_ == CashTransactionType.EXPENSE
     ]
     uuids = [transaction.uuid for transaction in cash_transactions]
-    with pytest.raises(ValueError, match="Category amounts must be None"):
+    with pytest.raises(ValueError, match=r"Category amounts must be None"):
         record_keeper.edit_cash_transactions(
             uuids, category_path_amount_pairs=cash_transactions[0].category_amount_pairs
         )
@@ -501,7 +501,7 @@ def test_edit_cash_transactions_multiple_currencies_invalid_tag_amounts() -> Non
         and transaction.type_ == CashTransactionType.EXPENSE
     ]
     uuids = [transaction.uuid for transaction in cash_transactions]
-    with pytest.raises(ValueError, match="Tag amounts must be None"):
+    with pytest.raises(ValueError, match=r"Tag amounts must be None"):
         record_keeper.edit_cash_transactions(
             uuids, tag_name_amount_pairs=cash_transactions[0].tag_amount_pairs
         )
@@ -529,7 +529,7 @@ def test_edit_cash_transfer_invalid_types() -> None:
         if not isinstance(transaction, CashTransfer)
     ]
     uuids = [transfer.uuid for transfer in transactions]
-    with pytest.raises(TypeError, match="Type of Transaction"):
+    with pytest.raises(TypeError, match=r"Type of Transaction"):
         record_keeper.edit_cash_transfers(uuids)
 
 
@@ -708,7 +708,7 @@ def test_edit_refunds_invalid_transaction_types() -> None:
     record_keeper = get_preloaded_record_keeper_with_cash_transactions()
     transactions = record_keeper.transactions
     uuids = [transfer.uuid for transfer in transactions]
-    with pytest.raises(TypeError, match="Type of Transaction"):
+    with pytest.raises(TypeError, match=r"Type of Transaction"):
         record_keeper.edit_refunds(uuids)
 
 
@@ -797,7 +797,7 @@ def test_edit_security_transactions_invalid_transaction_types() -> None:
     record_keeper = get_preloaded_record_keeper_with_cash_transactions()
     transactions = record_keeper.transactions
     uuids = [transfer.uuid for transfer in transactions]
-    with pytest.raises(TypeError, match="Type of Transaction"):
+    with pytest.raises(TypeError, match=r"Type of Transaction"):
         record_keeper.edit_security_transactions(uuids)
 
 
@@ -813,7 +813,7 @@ def test_edit_security_transactions_mixed_currency_keep_security_invalid_args() 
     amount_per_share = "test"
     with pytest.raises(
         ValueError,
-        match="security_name is None",
+        match=r"security_name is None",
     ):
         record_keeper.edit_security_transactions(
             uuids,
@@ -835,7 +835,7 @@ def test_edit_security_transactions_mixed_currency_change_security_invalid_args(
     security_name = "test"
     with pytest.raises(
         ValueError,
-        match="security_name is not None",
+        match=r"security_name is not None",
     ):
         record_keeper.edit_security_transactions(uuids, security_name=security_name)
 
@@ -969,7 +969,7 @@ def test_edit_security_transfers_invalid_transaction_types() -> None:
     record_keeper = get_preloaded_record_keeper_with_cash_transactions()
     transactions = record_keeper.transactions
     uuids = [transfer.uuid for transfer in transactions]
-    with pytest.raises(TypeError, match="Type of Transaction"):
+    with pytest.raises(TypeError, match=r"Type of Transaction"):
         record_keeper.edit_security_transfers(uuids)
 
 

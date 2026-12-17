@@ -81,7 +81,7 @@ def test_creation_mode_off_minimum_invalid_type(
     mode = FilterMode.OFF
     minimum = data.draw(everything_except(CashAmount))
     maximum = data.draw(cash_amounts(currency, min_value=0))
-    with pytest.raises(TypeError, match="same type"):
+    with pytest.raises(TypeError, match=r"same type"):
         CashAmountFilter(minimum, maximum, mode)
 
 
@@ -92,7 +92,7 @@ def test_creation_mode_off_maximum_invalid_type(
     mode = FilterMode.OFF
     minimum = data.draw(cash_amounts(currency, min_value=0))
     maximum = data.draw(everything_except(CashAmount))
-    with pytest.raises(TypeError, match="same type"):
+    with pytest.raises(TypeError, match=r"same type"):
         CashAmountFilter(minimum, maximum, mode)
 
 
@@ -106,7 +106,7 @@ def test_creation_mode_keep_discard_minimum_invalid_type(
 ) -> None:
     minimum = data.draw(everything_except(CashAmount))
     maximum = data.draw(cash_amounts(currency, min_value=0))
-    with pytest.raises(TypeError, match="CashAmount"):
+    with pytest.raises(TypeError, match=r"CashAmount"):
         CashAmountFilter(minimum, maximum, mode)
 
 
@@ -120,7 +120,7 @@ def test_creation_mode_keep_discard_maximum_invalid_type(
 ) -> None:
     minimum = data.draw(cash_amounts(currency, min_value=0))
     maximum = data.draw(everything_except(CashAmount))
-    with pytest.raises(TypeError, match="CashAmount"):
+    with pytest.raises(TypeError, match=r"CashAmount"):
         CashAmountFilter(minimum, maximum, mode)
 
 
@@ -142,7 +142,8 @@ def test_creation_minimum_greater_than_maximum(
     minimum = data.draw(cash_amounts(currency, min_value=0))
     maximum = data.draw(cash_amounts(currency, max_value=minimum.value_normalized - 1))
     with pytest.raises(
-        ValueError, match="Parameter 'minimum' must be less than or equal to 'maximum'."
+        ValueError,
+        match=r"Parameter 'minimum' must be less than or equal to 'maximum'.",
     ):
         CashAmountFilter(minimum, maximum, mode)
 
@@ -153,7 +154,7 @@ def test_creation_minimum_negative(
 ) -> None:
     minimum = data.draw(cash_amounts(currency, max_value=-1))
     maximum = data.draw(cash_amounts(currency, min_value=0))
-    with pytest.raises(ValueError, match="Parameter 'minimum' must not be negative."):
+    with pytest.raises(ValueError, match=r"Parameter 'minimum' must not be negative."):
         CashAmountFilter(minimum, maximum, mode)
 
 

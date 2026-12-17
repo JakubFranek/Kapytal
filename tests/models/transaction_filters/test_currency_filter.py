@@ -50,7 +50,7 @@ def test_creation(currencies: list[Currency], mode: FilterMode) -> None:
     mode=st.sampled_from(FilterMode),
 )
 def test_creation_invalid_type(currencies: list[Any], mode: FilterMode) -> None:
-    with pytest.raises(TypeError, match="must be a Collection of Currencies"):
+    with pytest.raises(TypeError, match=r"must be a Collection of Currencies"):
         CurrencyFilter(currencies, mode)
 
 

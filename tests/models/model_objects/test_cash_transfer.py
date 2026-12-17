@@ -82,20 +82,20 @@ def test_creation(
 
 @given(transfer=cash_transfers(), new_amount=everything_except((CashAmount, NoneType)))
 def test_amount_sent_invalid_type(transfer: CashTransfer, new_amount: Any) -> None:
-    with pytest.raises(TypeError, match="CashTransfer amounts must be CashAmounts."):
+    with pytest.raises(TypeError, match=r"CashTransfer amounts must be CashAmounts."):
         transfer.set_attributes(amount_sent=new_amount)
 
 
 @given(transfer=cash_transfers(), data=st.data())
 def test_amount_sent_invalid_value(transfer: CashTransfer, data: st.DataObject) -> None:
     new_amount = data.draw(cash_amounts(max_value=Decimal("-0.01")))
-    with pytest.raises(ValueError, match="CashTransfer amounts must be positive."):
+    with pytest.raises(ValueError, match=r"CashTransfer amounts must be positive."):
         transfer.set_attributes(amount_sent=new_amount)
 
 
 @given(transfer=cash_transfers(), new_amount=everything_except((CashAmount, NoneType)))
 def test_amount_received_invalid_type(transfer: CashTransfer, new_amount: Any) -> None:
-    with pytest.raises(TypeError, match="CashTransfer amounts must be CashAmounts."):
+    with pytest.raises(TypeError, match=r"CashTransfer amounts must be CashAmounts."):
         transfer.set_attributes(amount_received=new_amount)
 
 
@@ -104,7 +104,7 @@ def test_amount_received_invalid_value(
     transfer: CashTransfer, data: st.DataObject
 ) -> None:
     new_amount = data.draw(cash_amounts(max_value="-0.01"))
-    with pytest.raises(ValueError, match="CashTransfer amounts must be positive."):
+    with pytest.raises(ValueError, match=r"CashTransfer amounts must be positive."):
         transfer.set_attributes(amount_received=new_amount)
 
 
@@ -127,7 +127,7 @@ def test_get_amount_for_account(transfer: CashTransfer) -> None:
 def test_get_amount_invalid_account_type(
     transaction: CashTransfer, account: Any
 ) -> None:
-    with pytest.raises(TypeError, match="Parameter 'account' must be a CashAccount."):
+    with pytest.raises(TypeError, match=r"Parameter 'account' must be a CashAccount."):
         transaction.get_amount(account)
 
 
@@ -174,7 +174,7 @@ def test_set_accounts(transfer: CashTransfer, data: st.DataObject) -> None:
 def test_set_accounts_invalid_sender_type(
     transfer: CashTransfer, new_sender: Any
 ) -> None:
-    with pytest.raises(TypeError, match="Parameter 'sender' must be a CashAccount."):
+    with pytest.raises(TypeError, match=r"Parameter 'sender' must be a CashAccount."):
         transfer.set_attributes(sender=new_sender)
 
 
@@ -184,7 +184,9 @@ def test_set_accounts_invalid_sender_type(
 def test_set_accounts_invalid_recipient_type(
     transfer: CashTransfer, new_recipient: Any
 ) -> None:
-    with pytest.raises(TypeError, match="Parameter 'recipient' must be a CashAccount."):
+    with pytest.raises(
+        TypeError, match=r"Parameter 'recipient' must be a CashAccount."
+    ):
         transfer.set_attributes(recipient=new_recipient)
 
 

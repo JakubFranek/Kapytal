@@ -208,7 +208,7 @@ def test_calculate_irr_future_dates() -> None:
     )
 
     with pytest.raises(
-        ValueError, match="Unable to calculate IRR based on future prices."
+        ValueError, match=r"Unable to calculate IRR based on future prices."
     ):
         calculate_irr(security, [account])
 

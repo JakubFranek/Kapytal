@@ -42,7 +42,7 @@ def test_creation(description: str, datetime_: datetime) -> None:
     datetime_=st.datetimes(),
 )
 def test_invalid_description_type(description: str, datetime_: datetime) -> None:
-    with pytest.raises(TypeError, match="Transaction.description must be a string."):
+    with pytest.raises(TypeError, match=r"Transaction.description must be a string."):
         ConcreteTransaction(description, datetime_)
 
 
@@ -51,7 +51,7 @@ def test_invalid_description_type(description: str, datetime_: datetime) -> None
     datetime_=st.datetimes(),
 )
 def test_invalid_description_value(description: str, datetime_: datetime) -> None:
-    with pytest.raises(ValueError, match="description length must be between"):
+    with pytest.raises(ValueError, match=r"description length must be between"):
         ConcreteTransaction(description, datetime_)
 
 
@@ -60,7 +60,7 @@ def test_invalid_description_value(description: str, datetime_: datetime) -> Non
     datetime_=everything_except((datetime, NoneType)),
 )
 def test_invalid_datetime_type(description: str, datetime_: datetime) -> None:
-    with pytest.raises(TypeError, match="Transaction.datetime_ must be a datetime."):
+    with pytest.raises(TypeError, match=r"Transaction.datetime_ must be a datetime."):
         ConcreteTransaction(description, datetime_)
 
 
@@ -97,7 +97,7 @@ def test_validate_tags_invalid_type(tags: Any) -> None:
     transaction = ConcreteTransaction(
         "test", datetime.now(user_settings.settings.time_zone)
     )
-    with pytest.raises(TypeError, match="Parameter 'tags' must be a Collection."):
+    with pytest.raises(TypeError, match=r"Parameter 'tags' must be a Collection."):
         transaction._validate_tags(tags)
 
 
@@ -107,7 +107,7 @@ def test_validate_tags_invalid_member_types(tags: Any) -> None:
         "test", datetime.now(user_settings.settings.time_zone)
     )
     with pytest.raises(
-        TypeError, match="Parameter 'tags' must be a Collection of Attributes."
+        TypeError, match=r"Parameter 'tags' must be a Collection of Attributes."
     ):
         transaction._validate_tags(tags)
 

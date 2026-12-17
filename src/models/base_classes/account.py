@@ -19,7 +19,7 @@ class Account(CopyableMixin, NameMixin, UUIDMixin, BalanceMixin, ABC):
     __slots__ = ()
 
     def __init__(self, name: str, parent: AccountGroup | None = None) -> None:
-        super().__init__(name=name, allow_slash=False)
+        super().__init__(name=name)
         self.parent = parent
 
     def __repr__(self) -> str:
@@ -70,3 +70,11 @@ class Account(CopyableMixin, NameMixin, UUIDMixin, BalanceMixin, ABC):
         # TODO: None date should be initialized to today,
         # which is not necessarily the latest!
         raise NotImplementedError
+
+    @property
+    @abstractmethod
+    def _parent(self) -> AccountGroup | None: ...
+
+    @_parent.setter
+    @abstractmethod
+    def _parent(self, value: AccountGroup | None) -> None: ...

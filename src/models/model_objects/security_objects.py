@@ -69,8 +69,7 @@ class Security(CopyableMixin, NameMixin, UUIDMixin):
         "event_price_updated",
     )
 
-    NAME_MIN_LENGTH = 1
-    NAME_MAX_LENGTH = 64
+    ALLOW_SLASH = True
     TYPE_MIN_LENGTH = 1
     TYPE_MAX_LENGTH = 32
     SYMBOL_MIN_LENGTH = 0
@@ -86,7 +85,7 @@ class Security(CopyableMixin, NameMixin, UUIDMixin):
         currency: Currency,
         shares_decimals: int,
     ) -> None:
-        super().__init__(name=name, allow_slash=True)
+        super().__init__(name=name)
         self.symbol = symbol
         self.type_ = type_
 

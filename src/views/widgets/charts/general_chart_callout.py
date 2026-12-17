@@ -32,7 +32,7 @@ class GeneralChartCallout(QGraphicsItem):
     def text(self) -> str:
         return self._text
 
-    def boundingRect(self):
+    def boundingRect(self) -> QRectF:
         anchor = self._local_anchor
         rect = QRectF()
         rect.setLeft(min(self._rect.left(), anchor.x()))

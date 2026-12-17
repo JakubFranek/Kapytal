@@ -31,9 +31,10 @@ class CategoryType(Enum):
 
 class Attribute(NameMixin):
     __slots__ = ("_allow_colon", "_allow_slash", "_name", "_type")
+    ALLOW_SLASH = True
 
     def __init__(self, name: str, type_: AttributeType) -> None:
-        super().__init__(name=name, allow_slash=True)
+        super().__init__(name=name)
         if name.lower() == "total":
             raise ValueError("The word 'Total' is reserved for Reports.")
 
@@ -75,7 +76,7 @@ class Category(NameMixin, UUIDMixin):
     def __init__(
         self, name: str, type_: CategoryType, parent: Category | None = None
     ) -> None:
-        super().__init__(name, allow_slash=False)
+        super().__init__(name)
         if name.lower() == "total":
             raise ValueError("The word 'Total' is reserved for Reports.")
 
@@ -156,10 +157,7 @@ class Category(NameMixin, UUIDMixin):
             return True
         if len(self._children_tuple) == 0 or self == category:
             return False
-        for child in self._children_tuple:
-            if child.is_ancestor_of(category):
-                return True
-        return False
+        return any(child.is_ancestor_of(category) for child in self._children_tuple)
 
     def is_descendant_of(self, category: Category) -> bool:
         """Check if this Category is a descendant of the parameter Category."""

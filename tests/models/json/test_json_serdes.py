@@ -28,7 +28,7 @@ from tests.utilities.constants import IBANS_VALID
 
 
 def test_invalid_object() -> None:
-    with pytest.raises(TypeError, match="not JSON serializable"):
+    with pytest.raises(TypeError, match=r"not JSON serializable"):
         json.dumps(object, cls=CustomJSONEncoder)
 
 
@@ -115,14 +115,14 @@ def test_record_keeper_accounts() -> None:
 def test_record_keeper_invalid_account_datatype() -> None:
     record_keeper = RecordKeeper()
     dictionary = {"datatype": "not a valid Account sub-class"}
-    with pytest.raises(ValueError, match="Unexpected 'datatype' value."):
+    with pytest.raises(ValueError, match=r"Unexpected 'datatype' value."):
         record_keeper._deserialize_accounts([dictionary], None, None)
 
 
 def test_record_keeper_invalid_root_account_item_datatype() -> None:
     record_keeper = RecordKeeper()
     dictionary = {"datatype": "not a valid Account sub-class"}
-    with pytest.raises(ValueError, match="Unexpected 'datatype' value."):
+    with pytest.raises(ValueError, match=r"Unexpected 'datatype' value."):
         record_keeper._deserialize_root_account_items([dictionary], None, None)
 
 
@@ -289,7 +289,7 @@ def test_record_keeper_transactions() -> None:
 def test_record_keeper_transactions_invalid_datatype() -> None:
     record_keeper = RecordKeeper()
     transaction_dict = {"datatype": "invalid type!"}
-    with pytest.raises(ValueError, match="Unexpected 'datatype' value."):
+    with pytest.raises(ValueError, match=r"Unexpected 'datatype' value."):
         record_keeper._deserialize_transactions(
             [transaction_dict],
             None,

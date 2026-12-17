@@ -1,7 +1,6 @@
 import unicodedata
 from datetime import date, datetime
 from enum import Enum, auto
-from typing import TYPE_CHECKING
 lazy from collections.abc import Collection
 lazy from decimal import Decimal
 
@@ -24,12 +23,10 @@ from src.views.utilities.helper_functions import (
 from src.views.widgets.description_plain_text_edit import DescriptionPlainTextEdit
 from src.views.widgets.multiple_tags_selector_widget import MultipleTagsSelectorWidget
 from src.views.widgets.smart_combo_box import SmartComboBox
-
-if TYPE_CHECKING:
-    from src.models.model_objects.security_objects import (
-        Security,
-        SecurityAccount,
-    )
+lazy from src.models.model_objects.security_objects import (
+    Security,
+    SecurityAccount,
+)
 
 
 class EditMode(Enum):

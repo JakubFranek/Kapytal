@@ -1,4 +1,5 @@
 import logging
+import typing
 from datetime import datetime
 lazy from pathlib import Path
 
@@ -10,6 +11,7 @@ from src.utilities.general import contains_timestamp, get_datetime_from_file_pat
 class MyFormatter(logging.Formatter):
     converter = datetime.fromtimestamp
 
+    @typing.override
     def formatTime(self, record: logging.LogRecord, datefmt: str | None = None) -> str:
         dt: datetime = self.converter(record.created)
         if datefmt:

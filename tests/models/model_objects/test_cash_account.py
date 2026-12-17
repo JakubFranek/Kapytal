@@ -63,7 +63,7 @@ def test_currency_incorrect_type(
     currency: Any,
     initial_balance: Decimal,
 ) -> None:
-    with pytest.raises(TypeError, match="CashAccount.currency must be a Currency."):
+    with pytest.raises(TypeError, match=r"CashAccount.currency must be a Currency."):
         CashAccount(name, currency, initial_balance)
 
 
@@ -85,7 +85,7 @@ def test_initial_balance_invalid_type(
     initial_balance: Any,
 ) -> None:
     with pytest.raises(
-        TypeError, match="CashAccount.initial_balance must be a CashAmount."
+        TypeError, match=r"CashAccount.initial_balance must be a CashAmount."
     ):
         CashAccount(name, currency, initial_balance)
 
@@ -120,7 +120,7 @@ def test_initial_balance_invalid_value(
 ) -> None:
     initial_balance = data.draw(cash_amounts(currency, max_value=-1))
     with pytest.raises(
-        ValueError, match="CashAccount.initial_balance must not be negative."
+        ValueError, match=r"CashAccount.initial_balance must not be negative."
     ):
         CashAccount(name, currency, initial_balance)
 
@@ -134,7 +134,7 @@ def test_validate_transaction_invalid_type(
 ) -> None:
     with pytest.raises(
         TypeError,
-        match="Parameter 'transaction' must be a",
+        match=r"Parameter 'transaction' must be a",
     ):
         account._validate_transaction(transaction)
 

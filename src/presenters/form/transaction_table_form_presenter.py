@@ -1,4 +1,3 @@
-from typing import TYPE_CHECKING
 lazy from collections.abc import Collection
 lazy from uuid import UUID
 
@@ -39,13 +38,11 @@ from src.views.constants import TransactionTableColumn
 from src.views.dialogs.busy_dialog import create_simple_busy_indicator
 from src.views.forms.transaction_table_form import TransactionTableForm
 from src.views.utilities.handle_exception import display_error_message
+lazy from presenters.dialog.transaction_dialog_presenter import (
+    TransactionDialogPresenter,
+)
 lazy from src.models.base_classes.transaction import Transaction
 lazy from src.models.record_keeper import RecordKeeper
-
-if TYPE_CHECKING:
-    from presenters.dialog.transaction_dialog_presenter import (
-        TransactionDialogPresenter,
-    )
 
 COLUMNS_SECURITY_RELATED = {
     TransactionTableColumn.SECURITY,

@@ -1,6 +1,6 @@
 import logging
 from decimal import Decimal
-from typing import TYPE_CHECKING
+lazy from datetime import date
 
 from PyQt6.QtCore import QSortFilterProxyModel, Qt
 from PyQt6.QtWidgets import QApplication, QWidget
@@ -18,9 +18,6 @@ from src.views.utilities.handle_exception import display_error_message
 from src.views.utilities.message_box_functions import ask_yes_no_question, show_info_box
 lazy from src.models.record_keeper import RecordKeeper
 lazy from src.views.forms.quotes_update_form import QuotesUpdateForm
-
-if TYPE_CHECKING:
-    from datetime import date
 
 # TODO: add multi threading to be able to cancel quotes download
 

@@ -289,7 +289,7 @@ class MainView(QMainWindow, Ui_MainWindow):
             lambda checked: self.signal_show_account_tree.emit(checked)
         )
         self.actionShow_Hide_Transaction_Table.triggered.connect(
-            lambda checked: self.signal_show_transaction_table.emit(checked)
+            self.signal_show_transaction_table.emit
         )
         self.actionQuit.triggered.connect(self.close)
         self.actionAbout.triggered.connect(self.show_about)
@@ -341,9 +341,7 @@ class MainView(QMainWindow, Ui_MainWindow):
             self.signal_open_github.emit
         )
 
-        self.actionCheck_for_Updates.triggered.connect(
-            lambda: self.signal_check_updates.emit()
-        )
+        self.actionCheck_for_Updates.triggered.connect(self.signal_check_updates.emit)
 
     def keyPressEvent(self, a0: QKeyEvent) -> None:
         if a0.key() == Qt.Key.Key_Escape:

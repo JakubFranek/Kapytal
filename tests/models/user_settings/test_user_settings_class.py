@@ -50,7 +50,7 @@ def test_time_zone(time_zone_key: str) -> None:
 @given(time_zone=everything_except(ZoneInfo))
 def test_time_zone_invalid_type(time_zone: Any) -> None:
     settings = UserSettings()
-    with pytest.raises(TypeError, match="ZoneInfo"):
+    with pytest.raises(TypeError, match=r"ZoneInfo"):
         settings.time_zone = time_zone
 
 
@@ -69,14 +69,14 @@ def test_logs_max_size_bytes(max_size: int) -> None:
 @given(max_size=everything_except(int))
 def test_logs_max_size_bytes_invalid_type(max_size: Any) -> None:
     settings = UserSettings()
-    with pytest.raises(TypeError, match="int"):
+    with pytest.raises(TypeError, match=r"int"):
         settings.logs_max_size_bytes = max_size
 
 
 @given(max_size=st.integers(max_value=-1))
 def test_logs_max_size_bytes_invalid_value(max_size: int) -> None:
     settings = UserSettings()
-    with pytest.raises(ValueError, match="positive"):
+    with pytest.raises(ValueError, match=r"positive"):
         settings.logs_max_size_bytes = max_size
 
 
@@ -95,14 +95,14 @@ def test_backups_max_size_bytes(max_size: int) -> None:
 @given(max_size=everything_except(int))
 def test_backups_max_size_bytes_invalid_type(max_size: Any) -> None:
     settings = UserSettings()
-    with pytest.raises(TypeError, match="int"):
+    with pytest.raises(TypeError, match=r"int"):
         settings.backups_max_size_bytes = max_size
 
 
 @given(max_size=st.integers(max_value=-1))
 def test_backups_max_size_bytes_invalid_value(max_size: int) -> None:
     settings = UserSettings()
-    with pytest.raises(ValueError, match="positive"):
+    with pytest.raises(ValueError, match=r"positive"):
         settings.backups_max_size_bytes = max_size
 
 
@@ -136,7 +136,7 @@ def test_backup_paths() -> None:
 @given(paths=st.lists(everything_except(Path), min_size=1, max_size=5))
 def test_backup_paths_invalid_type(paths: Any) -> None:
     settings = UserSettings()
-    with pytest.raises(TypeError, match="Path"):
+    with pytest.raises(TypeError, match=r"Path"):
         settings.backup_paths = paths
 
 
@@ -149,7 +149,7 @@ def test_backup_paths_duplicates() -> None:
 
     paths = [test_dir_a, test_dir_a]
     settings = UserSettings()
-    with pytest.raises(ValueError, match="duplicate"):
+    with pytest.raises(ValueError, match=r"duplicate"):
         settings.backup_paths = paths
 
     shutil.rmtree(test_dir)
@@ -160,7 +160,7 @@ def test_backup_paths_not_directory() -> None:
 
     paths = [this_file]
     settings = UserSettings()
-    with pytest.raises(ValueError, match="directory"):
+    with pytest.raises(ValueError, match=r"directory"):
         settings.backup_paths = paths
 
 
@@ -175,13 +175,13 @@ def test_transaction_date_format() -> None:
 @given(format_=everything_except(str))
 def test_transaction_date_format_invalid_type(format_: Any) -> None:
     settings = UserSettings()
-    with pytest.raises(TypeError, match="str"):
+    with pytest.raises(TypeError, match=r"str"):
         settings.transaction_date_format = format_
 
 
 def test_transaction_date_format_invalid_value() -> None:
     settings = UserSettings()
-    with pytest.raises(ValueError, match="valid format"):
+    with pytest.raises(ValueError, match=r"valid format"):
         settings.transaction_date_format = "%"
 
 
@@ -196,13 +196,13 @@ def test_general_date_format() -> None:
 @given(format_=everything_except(str))
 def test_general_date_format_invalid_type(format_: Any) -> None:
     settings = UserSettings()
-    with pytest.raises(TypeError, match="str"):
+    with pytest.raises(TypeError, match=r"str"):
         settings.general_date_format = format_
 
 
 def test_general_date_format_invalid_value() -> None:
     settings = UserSettings()
-    with pytest.raises(ValueError, match="valid format"):
+    with pytest.raises(ValueError, match=r"valid format"):
         settings.general_date_format = "%"
 
 
@@ -218,21 +218,21 @@ def test_exchange_rate_decimals(decimals: int) -> None:
 @given(decimals=everything_except(int))
 def test_exchange_rate_decimals_invalid_type(decimals: Any) -> None:
     settings = UserSettings()
-    with pytest.raises(TypeError, match="integer"):
+    with pytest.raises(TypeError, match=r"integer"):
         settings.exchange_rate_decimals = decimals
 
 
 @given(decimals=st.integers(max_value=-1))
 def test_exchange_rate_decimals_negative_value(decimals: int) -> None:
     settings = UserSettings()
-    with pytest.raises(ValueError, match="between"):
+    with pytest.raises(ValueError, match=r"between"):
         settings.exchange_rate_decimals = decimals
 
 
 @given(decimals=st.integers(min_value=19))
 def test_exchange_rate_decimals_large_value(decimals: int) -> None:
     settings = UserSettings()
-    with pytest.raises(ValueError, match="between"):
+    with pytest.raises(ValueError, match=r"between"):
         settings.exchange_rate_decimals = decimals
 
 
@@ -248,21 +248,21 @@ def test_amount_per_share_decimals(decimals: int) -> None:
 @given(decimals=everything_except(int))
 def test_amount_per_share_decimals_invalid_type(decimals: Any) -> None:
     settings = UserSettings()
-    with pytest.raises(TypeError, match="integer"):
+    with pytest.raises(TypeError, match=r"integer"):
         settings.amount_per_share_decimals = decimals
 
 
 @given(decimals=st.integers(max_value=-1))
 def test_amount_per_share_decimals_negative_value(decimals: int) -> None:
     settings = UserSettings()
-    with pytest.raises(ValueError, match="between"):
+    with pytest.raises(ValueError, match=r"between"):
         settings.amount_per_share_decimals = decimals
 
 
 @given(decimals=st.integers(min_value=19))
 def test_amount_per_share_decimals_large_value(decimals: int) -> None:
     settings = UserSettings()
-    with pytest.raises(ValueError, match="between"):
+    with pytest.raises(ValueError, match=r"between"):
         settings.amount_per_share_decimals = decimals
 
 
@@ -277,7 +277,7 @@ def test_check_for_updates_on_startup(check: bool) -> None:
 @given(check=everything_except(bool))
 def test_check_for_updates_on_startup_invalid_type(check: Any) -> None:
     settings = UserSettings()
-    with pytest.raises(TypeError, match="bool"):
+    with pytest.raises(TypeError, match=r"bool"):
         settings.check_for_updates_on_startup = check
 
 
@@ -301,14 +301,14 @@ def test_transaction_table_column_order(columns: list[TransactionTableColumn]) -
 @given(columns=everything_except(Sequence))
 def test_transaction_table_column_order_invalid_type(columns: Any) -> None:
     settings = UserSettings()
-    with pytest.raises(TypeError, match="Sequence"):
+    with pytest.raises(TypeError, match=r"Sequence"):
         settings.transaction_table_column_order = columns
 
 
 def test_transaction_table_column_order_invalid_member_type() -> None:
     settings = UserSettings()
     columns = [True, (), {}, 1.0]
-    with pytest.raises(TypeError, match="TransactionTableColumn"):
+    with pytest.raises(TypeError, match=r"TransactionTableColumn"):
         settings.transaction_table_column_order = columns
 
 
@@ -325,7 +325,7 @@ def test_transaction_table_column_order_duplicates(
 ) -> None:
     assume(len(columns) != len(set(columns)))
     settings = UserSettings()
-    with pytest.raises(ValueError, match="duplicate"):
+    with pytest.raises(ValueError, match=r"duplicate"):
         settings.transaction_table_column_order = columns
 
 
@@ -337,7 +337,7 @@ def test_transaction_table_column_order_invalid_length(
 ) -> None:
     assume(len(columns) != len(TransactionTableColumn))
     settings = UserSettings()
-    with pytest.raises(ValueError, match="exactly"):
+    with pytest.raises(ValueError, match=r"exactly"):
         settings.transaction_table_column_order = columns
 
 
@@ -353,7 +353,7 @@ def test_number_format(format_: NumberFormat) -> None:
 @given(format_=everything_except(NumberFormat))
 def test_number_format_invalid_type(format_: Any) -> None:
     settings = UserSettings()
-    with pytest.raises(TypeError, match="NumberFormat"):
+    with pytest.raises(TypeError, match=r"NumberFormat"):
         settings.number_format = format_
 
 
@@ -403,5 +403,5 @@ def test_get_locale_code_for_number_format(test_data: tuple[str, NumberFormat]) 
 
 @given(format_=everything_except(NumberFormat))
 def test_get_locale_code_for_number_format_invalid_value(format_: Any) -> None:
-    with pytest.raises(ValueError, match="Unknown number format"):
+    with pytest.raises(ValueError, match=r"Unknown number format"):
         get_locale_codes_for_number_format(format_)

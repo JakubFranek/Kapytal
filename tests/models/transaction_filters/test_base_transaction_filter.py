@@ -1,3 +1,4 @@
+import typing
 from typing import Any
 
 import pytest
@@ -18,16 +19,18 @@ class ConcreteTransactionFilter(BaseTransactionFilter):
     def members(self) -> tuple[Any, ...]:
         return super().members
 
+    @typing.override
     def _keep_in_keep_mode(self, transaction: Transaction) -> bool:
-        return None
+        return False
 
+    @typing.override
     def _keep_in_discard_mode(self, transaction: Transaction) -> bool:
         return False
 
 
 @given(mode=everything_except(FilterMode))
 def test_invalid_mode_type(mode: Any) -> None:
-    with pytest.raises(TypeError, match="Parameter 'mode' must be a FilterMode."):
+    with pytest.raises(TypeError, match=r"Parameter 'mode' must be a FilterMode."):
         ConcreteTransactionFilter(mode)
 
 
@@ -42,7 +45,7 @@ def test_accept_transaction_off(transactions_: tuple[Transaction]) -> None:
 def test_accept_transaction_keep(transactions_: tuple[Transaction]) -> None:
     filter_ = ConcreteTransactionFilter(mode=FilterMode.KEEP)
     for transaction in transactions_:
-        assert filter_.validate_transaction(transaction) is None
+        assert filter_.validate_transaction(transaction) is False
 
 
 @given(transactions_=transactions())

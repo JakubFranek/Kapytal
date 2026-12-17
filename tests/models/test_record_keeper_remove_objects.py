@@ -1,6 +1,5 @@
 from datetime import datetime
 from decimal import Decimal
-from typing import TYPE_CHECKING
 
 import pytest
 from src.models.custom_exceptions import InvalidOperationError, NotFoundError
@@ -16,9 +15,7 @@ from tests.models.test_record_keeper import (
     get_preloaded_record_keeper_with_various_transactions,
 )
 from tests.utilities.constants import IBANS_VALID
-
-if TYPE_CHECKING:
-    from src.models.model_objects.currency_objects import Currency
+lazy from src.models.model_objects.currency_objects import Currency
 
 
 def test_remove_account() -> None:

@@ -1,6 +1,6 @@
 import unicodedata
 from decimal import Decimal
-from typing import TYPE_CHECKING
+lazy from collections.abc import Collection, Sequence
 lazy from uuid import UUID
 
 from PyQt6.QtCore import QAbstractTableModel, QModelIndex, QSortFilterProxyModel, Qt
@@ -31,15 +31,11 @@ from src.views.constants import (
     TransactionTableColumn,
     monospace_font,
 )
+lazy from PyQt6.QtGui import QBrush, QFont, QIcon
 lazy from PyQt6.QtWidgets import QTableView
 lazy from src.models.base_classes.account import Account
 lazy from src.models.base_classes.transaction import Transaction
 lazy from src.models.model_objects.attributes import Category
-
-if TYPE_CHECKING:
-    from collections.abc import Collection, Sequence
-
-    from PyQt6.QtGui import QBrush, QFont, QIcon
 
 ALIGNMENT_RIGHT = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
 

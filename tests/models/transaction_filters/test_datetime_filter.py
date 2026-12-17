@@ -73,7 +73,7 @@ def test_creation_end_precedes_start(
     start: datetime, end: Any, mode: FilterMode
 ) -> None:
     assume(start > end)
-    with pytest.raises(ValueError, match="'start' must be an earlier datetime"):
+    with pytest.raises(ValueError, match=r"'start' must be an earlier datetime"):
         DatetimeFilter(start, end, mode)
 
 

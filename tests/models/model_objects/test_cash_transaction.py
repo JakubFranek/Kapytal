@@ -143,7 +143,7 @@ def test_type_invalid_type(
         (Attribute("Test", AttributeType.TAG), CashAmount(1, account.currency))
     ]
     with pytest.raises(
-        TypeError, match="CashTransaction.type_ must be a CashTransactionType."
+        TypeError, match=r"CashTransaction.type_ must be a CashTransactionType."
     ):
         CashTransaction(
             "description",
@@ -162,7 +162,7 @@ def test_type_invalid_type(
 )
 def test_account_invalid_type(transaction: CashTransaction, new_account: Any) -> None:
     with pytest.raises(
-        TypeError, match="CashTransaction.account must be a CashAccount."
+        TypeError, match=r"CashTransaction.account must be a CashAccount."
     ):
         transaction.set_attributes(account=new_account)
 
@@ -171,7 +171,7 @@ def test_account_invalid_type(transaction: CashTransaction, new_account: Any) ->
     transaction=cash_transactions(), new_payee=everything_except((Attribute, NoneType))
 )
 def test_payee_invalid_type(transaction: CashTransaction, new_payee: Any) -> None:
-    with pytest.raises(TypeError, match="Payee must be an Attribute."):
+    with pytest.raises(TypeError, match=r"Payee must be an Attribute."):
         transaction.set_attributes(payee=new_payee)
 
 
@@ -179,7 +179,9 @@ def test_payee_invalid_type(transaction: CashTransaction, new_payee: Any) -> Non
 def test_payee_invalid_attribute_type(
     transaction: CashTransaction, new_payee: Any
 ) -> None:
-    with pytest.raises(ValueError, match="The type_ of payee Attribute must be PAYEE."):
+    with pytest.raises(
+        ValueError, match=r"The type_ of payee Attribute must be PAYEE."
+    ):
         transaction.set_attributes(payee=new_payee)
 
 
@@ -187,7 +189,9 @@ def test_payee_invalid_attribute_type(
     transaction=cash_transactions(), new_tags=everything_except((Collection, NoneType))
 )
 def test_tags_invalid_type(transaction: CashTransaction, new_tags: Any) -> None:
-    with pytest.raises(TypeError, match="Parameter 'collection' must be a Collection."):
+    with pytest.raises(
+        TypeError, match=r"Parameter 'collection' must be a Collection."
+    ):
         transaction.set_attributes(tag_amount_pairs=new_tags)
 
 
@@ -199,7 +203,7 @@ def test_tags_invalid_first_member_type(
     new_tags = [(data.draw(everything_except(Attribute)), max_tag_amount)]
     with pytest.raises(
         TypeError,
-        match="First element of 'collection' tuples",
+        match=r"First element of 'collection' tuples",
     ):
         transaction.set_attributes(tag_amount_pairs=new_tags)
 
@@ -210,7 +214,7 @@ def test_tags_invalid_attribute_type(transaction: CashTransaction) -> None:
     new_tags = [(Attribute("Test", AttributeType.PAYEE), max_tag_amount)]
     with pytest.raises(
         ValueError,
-        match="The type_ of CashTransaction.tag_amount_pairs Attributes must be TAG.",
+        match=r"The type_ of CashTransaction.tag_amount_pairs Attributes must be TAG.",
     ):
         transaction.set_attributes(tag_amount_pairs=new_tags)
 
@@ -227,7 +231,7 @@ def test_tags_invalid_second_member_type(
     ]
     with pytest.raises(
         TypeError,
-        match="Second element of 'collection' tuples",
+        match=r"Second element of 'collection' tuples",
     ):
         transaction.set_attributes(tag_amount_pairs=new_tags)
 
@@ -252,7 +256,7 @@ def test_tags_invalid_second_member_value(
     ]
     with pytest.raises(
         ValueError,
-        match="Second member of CashTransaction.tag_amount_pairs",
+        match=r"Second member of CashTransaction.tag_amount_pairs",
     ):
         transaction.set_attributes(tag_amount_pairs=new_tags)
 
@@ -277,7 +281,7 @@ def test_tag_amount_pairs_invalid_amount_currency(
     tag = data.draw(attributes(type_=AttributeType.TAG))
     tup = ((tag, amount),)
     with pytest.raises(
-        CurrencyError, match="Currency of CashAmounts in tag_amount_pairs"
+        CurrencyError, match=r"Currency of CashAmounts in tag_amount_pairs"
     ):
         transaction.set_attributes(tag_amount_pairs=tup)
 
@@ -303,7 +307,7 @@ def test_tag_amount_pairs_not_unique(
         (tag, amount),
     )
     with pytest.raises(
-        ValueError, match="Categories or Tags in tuple pairs must be unique."
+        ValueError, match=r"Categories or Tags in tuple pairs must be unique."
     ):
         transaction.set_attributes(tag_amount_pairs=tup)
 
@@ -372,7 +376,7 @@ def test_get_amount(transaction: CashTransaction) -> None:
 def test_category_amount_pairs_invalid_type(
     transaction: CashTransaction, category_amount_pairs: Any
 ) -> None:
-    with pytest.raises(TypeError, match="has no len()"):
+    with pytest.raises(TypeError, match=r"has no len()"):
         transaction.set_attributes(category_amount_pairs=category_amount_pairs)
 
 
@@ -396,7 +400,7 @@ def test_category_amount_pairs_invalid_length(
 ) -> None:
     with pytest.raises(
         ValueError,
-        match="Length of 'collection' must be",
+        match=r"Length of 'collection' must be",
     ):
         transaction.set_attributes(category_amount_pairs=category_amount_pairs)
 
@@ -412,7 +416,7 @@ def test_category_amount_pairs_invalid_first_member_type(
     tup = ((first_member, transaction.amount),)
     with pytest.raises(
         TypeError,
-        match="First element of 'collection' tuples",
+        match=r"First element of 'collection' tuples",
     ):
         transaction.set_attributes(category_amount_pairs=tup)
 
@@ -428,7 +432,7 @@ def test_category_amount_pairs_invalid_first_member_type_multiple(
     tup = ((first_member, transaction.amount), (first_member, transaction.amount))
     with pytest.raises(
         TypeError,
-        match="First element of 'collection' tuples",
+        match=r"First element of 'collection' tuples",
     ):
         transaction.set_attributes(category_amount_pairs=tup)
 
@@ -448,7 +452,7 @@ def test_category_amount_pairs_invalid_second_member_type(
     tup = ((first_member, second_member),)
     with pytest.raises(
         TypeError,
-        match="Second element of 'collection' tuples",
+        match=r"Second element of 'collection' tuples",
     ):
         transaction.set_attributes(category_amount_pairs=tup)
 
@@ -472,7 +476,7 @@ def test_category_amount_pairs_invalid_second_member_type_multiple(
     tup = [(first_member, second_member), (first_member2, second_member)]
     with pytest.raises(
         TypeError,
-        match="Second element of 'collection' tuples",
+        match=r"Second element of 'collection' tuples",
     ):
         transaction.set_attributes(category_amount_pairs=tup)
 
@@ -492,7 +496,7 @@ def test_category_amount_pairs_invalid_category_type(
     tup = ((category, transaction.amount),)
     with pytest.raises(
         InvalidCategoryTypeError,
-        match="Expected Category types:",
+        match=r"Expected Category types:",
     ):
         transaction.set_attributes(category_amount_pairs=tup)
 
@@ -514,7 +518,7 @@ def test_category_amount_pairs_invalid_amount_value(
     tup = ((category, amount),)
     with pytest.raises(
         ValueError,
-        match="must be a positive CashAmount.",
+        match=r"must be a positive CashAmount.",
     ):
         transaction.set_attributes(category_amount_pairs=tup)
 
@@ -539,7 +543,7 @@ def test_category_amount_pairs_not_unique(
     )
     with pytest.raises(
         ValueError,
-        match="Categories in category_amount_pairs must be unique.",
+        match=r"Categories in category_amount_pairs must be unique.",
     ):
         transaction.set_attributes(category_amount_pairs=tup)
 
@@ -586,7 +590,7 @@ def test_tag_names(transaction: CashTransaction) -> None:
 @given(transaction=cash_transactions(), refund=everything_except(RefundTransaction))
 def test_invalid_refund_type(transaction: CashTransaction, refund: Any) -> None:
     with pytest.raises(
-        TypeError, match="Parameter 'refund' must be a RefundTransaction."
+        TypeError, match=r"Parameter 'refund' must be a RefundTransaction."
     ):
         transaction.add_refund(refund)
 
@@ -644,12 +648,12 @@ def test_add_remove_tags_refunded(
 ) -> None:
     transaction._refunds = ["test"]
     with pytest.raises(
-        InvalidOperationError, match="Cannot add Tags to a refunded CashTransaction."
+        InvalidOperationError, match=r"Cannot add Tags to a refunded CashTransaction."
     ):
         transaction.add_tags(tags)
     with pytest.raises(
         InvalidOperationError,
-        match="Cannot remove Tags from a refunded CashTransaction.",
+        match=r"Cannot remove Tags from a refunded CashTransaction.",
     ):
         transaction.remove_tags(tags)
 
@@ -669,7 +673,7 @@ def test_get_amount_for_tag_not_related(
     transaction: CashTransaction, tag: Attribute
 ) -> None:
     assume(tag not in transaction.tags)
-    with pytest.raises(ValueError, match="not found in this CashTransaction's tags"):
+    with pytest.raises(ValueError, match=r"not found in this CashTransaction's tags"):
         transaction.get_amount_for_tag(tag)
 
 
@@ -689,7 +693,7 @@ def test_get_max_refundable_for_category_invalid_category(
 ) -> None:
     category = Category("test", CategoryType.INCOME)
 
-    with pytest.raises(ValueError, match="not in this CashTransaction's categories"):
+    with pytest.raises(ValueError, match=r"not in this CashTransaction's categories"):
         transaction.get_max_refundable_for_category(category, ignore_refund=None)
 
 
@@ -708,7 +712,7 @@ def test_get_max_refundable_for_tag_invalid_tag(
 ) -> None:
     tag = Attribute("test tag", AttributeType.TAG)
 
-    with pytest.raises(ValueError, match="not in this CashTransaction's tags"):
+    with pytest.raises(ValueError, match=r"not in this CashTransaction's tags"):
         transaction.get_max_refundable_for_tag(
             tag, ignore_refund=None, refund_amount=None
         )
@@ -744,7 +748,7 @@ def test_get_min_refundable_for_tag_invalid_tag(
 ) -> None:
     tag = Attribute("test tag", AttributeType.TAG)
 
-    with pytest.raises(ValueError, match="not in this CashTransaction's tags"):
+    with pytest.raises(ValueError, match=r"not in this CashTransaction's tags"):
         transaction.get_min_refundable_for_tag(
             tag, ignored_refund=None, refund_amount=None
         )
@@ -836,7 +840,7 @@ def test_replace_tag_not_found(
     tag_3 = Attribute("TAG3", AttributeType.TAG)
     transaction.add_tags((tag_1,))
     assert tag_1 in transaction.tags
-    with pytest.raises(NotFoundError, match="Tag 'TAG2' not found"):
+    with pytest.raises(NotFoundError, match=r"Tag 'TAG2' not found"):
         transaction.replace_tag(tag_2, tag_3)
 
 
@@ -857,6 +861,6 @@ def test_change_datetime_refunded(
     refund = data.draw(refunds(transaction))
     wrong_datetime = refund.datetime_ + timedelta(days=1)
     with pytest.raises(
-        ValueError, match="The datetime_ of a refunded CashTransaction must"
+        ValueError, match=r"The datetime_ of a refunded CashTransaction must"
     ):
         transaction.set_attributes(datetime_=wrong_datetime)

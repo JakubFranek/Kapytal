@@ -1,4 +1,5 @@
-from typing import Any
+from abc import ABC, abstractmethod
+from typing import Any, ClassVar
 
 from src.models.custom_exceptions import InvalidCharacterError
 
@@ -7,28 +8,24 @@ class NameLengthError(ValueError):
     """Raised when the length of 'name' string is incorrect."""
 
 
-class NameMixin:
+class NameMixin(ABC):
     __slots__ = ()
 
-    NAME_MIN_LENGTH = 1
-    NAME_MAX_LENGTH = 64
+    NAME_MIN_LENGTH: ClassVar[int] = 1
+    NAME_MAX_LENGTH: ClassVar[int] = 64
+    ALLOW_SLASH: ClassVar[bool] = False
+    # colons are always forbidden, as they are used for Attribute:Amount pairs
+    # in JSON de/serialization
+    # TODO: allow colons and solve this in a more elegant way?
+    ALLOW_COLON: ClassVar[bool] = False
 
     def __init__(
         self,
         name: str,
-        allow_slash: bool,
         *args: Any,
         **kwargs: Any,
     ) -> None:
         super().__init__(*args, **kwargs)
-
-        if not isinstance(allow_slash, bool):
-            raise TypeError("Parameter 'allow_slash' must be a boolean.")
-        self._allow_slash = allow_slash
-        # colons always forbidden, as they are used for Attribute:Amount pairs
-        # in JSON de/serialization
-        # TODO: allow colons and solve this in a more elegant way?
-        self._allow_colon = False
 
         self.name = name
 
@@ -44,19 +41,27 @@ class NameMixin:
         if hasattr(self, "_name") and self._name == name:
             return
 
-        if len(name) < self.NAME_MIN_LENGTH or len(name) > self.NAME_MAX_LENGTH:
+        if not (self.NAME_MIN_LENGTH <= len(name) <= self.NAME_MAX_LENGTH):
             raise NameLengthError(
                 f"{self.__class__.__name__}.name length must be between "
                 f"{self.NAME_MIN_LENGTH} and "
                 f"{self.NAME_MAX_LENGTH} characters (currently {len(name)})."
             )
-        if not self._allow_slash and "/" in name:
+        if not self.ALLOW_SLASH and "/" in name:
             raise InvalidCharacterError(
                 f"Slashes in {self.__class__.__name__}.name are forbidden."
             )
-        if not self._allow_colon and ":" in name:
+        if not self.ALLOW_COLON and ":" in name:
             raise InvalidCharacterError(
                 f"Colons in {self.__class__.__name__}.name are forbidden."
             )
 
-        self._name: str = name
+        self._name = name
+
+    @property
+    @abstractmethod
+    def _name(self) -> str: ...
+
+    @_name.setter
+    @abstractmethod
+    def _name(self, value: str) -> None: ...

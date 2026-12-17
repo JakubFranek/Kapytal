@@ -1,15 +1,13 @@
-from typing import TYPE_CHECKING, Any, TypeVar
+from typing import Any, TypeVar
 from uuid import UUID
 
 from src.models.custom_exceptions import NotFoundError
-
-if TYPE_CHECKING:
-    from src.models.base_classes.account import Account
-
 from src.models.mixins.balance_mixin import BalanceMixin
 from src.models.mixins.name_mixin import NameMixin
 from src.models.mixins.uuid_mixin import UUIDMixin
+lazy from src.models.base_classes.account import Account
 lazy from src.models.model_objects.currency_objects import CashAmount, Currency
+lazy from src.presenters.utilities.event import Event
 
 
 class AccountGroup(NameMixin, BalanceMixin, UUIDMixin):
@@ -24,9 +22,15 @@ class AccountGroup(NameMixin, BalanceMixin, UUIDMixin):
         "_uuid",
         "event_balance_updated",
     )
+    _name: str
+    _uuid: UUID
+    _balances: tuple[CashAmount, ...]
+    event_balance_updated: Event
+    _children_dict: dict[int, AccountGroup | Account]
+    _children_tuple: tuple[AccountGroup | Account, ...]
 
     def __init__(self, name: str, parent: AccountGroup | None = None) -> None:
-        super().__init__(name=name, allow_slash=False)
+        super().__init__(name=name)
         self.parent = parent
         self._children_dict: dict[int, AccountGroup | Account] = {}
         self._children_tuple: tuple[AccountGroup | Account, ...] = ()
@@ -94,21 +98,21 @@ class AccountGroup(NameMixin, BalanceMixin, UUIDMixin):
         )
 
     def _add_child(self, child: AccountGroup | Account) -> None:
-        max_index = max(sorted(self._children_dict.keys()), default=-1)
+        max_index: int = max(sorted(self._children_dict.keys()), default=-1)
         self._children_dict[max_index + 1] = child
         self._update_children_tuple()
         child.event_balance_updated.append(self._update_balances)
         self._update_balances()
 
     def _remove_child(self, child: AccountGroup | Account) -> None:
-        index = self.get_child_index(child)
+        index: int = self.get_child_index(child)
         aux_dict: dict[int, AccountGroup | Account | None] = {}
         for key, value in self._children_dict.items():
             if key >= index:
                 aux_dict[key] = self._children_dict.get(key + 1, None)
             else:
                 aux_dict[key] = value
-        max_index = max(sorted(aux_dict.keys()), default=0)
+        max_index: int = max(sorted(aux_dict.keys()), default=0)
         del aux_dict[max_index]  # should delete None
         self._children_dict = aux_dict
         self._update_children_tuple()

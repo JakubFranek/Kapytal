@@ -30,7 +30,7 @@ def test_creation(code: str, decimals: int) -> None:
 @given(code=st.text(max_size=2), decimals=st.integers(min_value=0, max_value=8))
 def test_code_too_short(code: str, decimals: int) -> None:
     with pytest.raises(
-        ValueError, match="Currency.code must be a three letter ISO-4217 code."
+        ValueError, match=r"Currency.code must be a three letter ISO-4217 code."
     ):
         Currency(code, decimals)
 
@@ -38,21 +38,21 @@ def test_code_too_short(code: str, decimals: int) -> None:
 @given(code=st.text(min_size=4), decimals=st.integers(min_value=0, max_value=8))
 def test_code_too_long(code: str, decimals: int) -> None:
     with pytest.raises(
-        ValueError, match="Currency.code must be a three letter ISO-4217 code."
+        ValueError, match=r"Currency.code must be a three letter ISO-4217 code."
     ):
         Currency(code, decimals)
 
 
 def test_code_not_alpha() -> None:
     with pytest.raises(
-        ValueError, match="Currency.code must be a three letter ISO-4217 code."
+        ValueError, match=r"Currency.code must be a three letter ISO-4217 code."
     ):
         Currency("AB1", 2)
 
 
 @given(code=everything_except(str), decimals=st.integers(min_value=0, max_value=8))
 def test_code_not_string(code: Any, decimals: int) -> None:
-    with pytest.raises(TypeError, match="Currency.code must be a string."):
+    with pytest.raises(TypeError, match=r"Currency.code must be a string."):
         Currency(code, decimals)
 
 
@@ -61,7 +61,7 @@ def test_code_not_string(code: Any, decimals: int) -> None:
     decimals=everything_except(int),
 )
 def test_decimal_invalid_type(code: Any, decimals: int) -> None:
-    with pytest.raises(TypeError, match="Currency.decimals must be an integer."):
+    with pytest.raises(TypeError, match=r"Currency.decimals must be an integer."):
         Currency(code, decimals)
 
 
@@ -70,7 +70,7 @@ def test_decimal_invalid_type(code: Any, decimals: int) -> None:
     decimals=st.integers(max_value=-1),
 )
 def test_decimals_invalid_value(code: Any, decimals: int) -> None:
-    with pytest.raises(ValueError, match="Currency.decimals must not be negative."):
+    with pytest.raises(ValueError, match=r"Currency.decimals must not be negative."):
         Currency(code, decimals)
 
 
@@ -95,7 +95,7 @@ def test_eq_different_type(currency: Currency, other: Any) -> None:
 @given(currency=currencies(), exchange_rate=everything_except(ExchangeRate))
 def test_add_exchange_rate_invalid_type(currency: Currency, exchange_rate: Any) -> None:
     with pytest.raises(
-        TypeError, match="Parameter 'exchange_rate' must be an ExchangeRate."
+        TypeError, match=r"Parameter 'exchange_rate' must be an ExchangeRate."
     ):
         currency.add_exchange_rate(exchange_rate)
 
@@ -116,7 +116,7 @@ def test_remove_exchange_rate_invalid_type(
     currency: Currency, exchange_rate: Any
 ) -> None:
     with pytest.raises(
-        TypeError, match="Parameter 'exchange_rate' must be an ExchangeRate."
+        TypeError, match=r"Parameter 'exchange_rate' must be an ExchangeRate."
     ):
         currency.remove_exchange_rate(exchange_rate)
 

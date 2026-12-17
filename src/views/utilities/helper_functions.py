@@ -1,17 +1,14 @@
 import locale
 from datetime import datetime
 from decimal import Decimal
-from typing import TYPE_CHECKING
 
 from PyQt6.QtCore import QDateTime, Qt
 from PyQt6.QtWidgets import QDateTimeEdit, QSpinBox, QTableView
 from src.models.user_settings import user_settings
+lazy from PyQt6.QtGui import QKeyEvent, QWheelEvent
 
-if TYPE_CHECKING:
-    from PyQt6.QtGui import QKeyEvent, QWheelEvent
-
-_qdatetimeedit_original_keyPressEvent = QDateTimeEdit.keyPressEvent
-_qdatetimeedit_original_wheelEvent = QDateTimeEdit.wheelEvent
+_qdatetimeedit_original_key_press_event = QDateTimeEdit.keyPressEvent
+_qdatetimeedit_original_wheel_event = QDateTimeEdit.wheelEvent
 
 
 def calculate_table_width(table: QTableView) -> int:
@@ -54,7 +51,7 @@ def overflowing_keyPressEvent(self: QDateTimeEdit, event: QKeyEvent) -> None:
     steps = 1 if key == Qt.Key.Key_Up else -1 if key == Qt.Key.Key_Down else 0
     if steps and _overflow_step(self, steps):
         return None
-    return _qdatetimeedit_original_keyPressEvent(self, event)
+    return _qdatetimeedit_original_key_press_event(self, event)
 
 
 def overflowing_wheelEvent(self: QDateTimeEdit, event: QWheelEvent) -> None:
@@ -62,7 +59,7 @@ def overflowing_wheelEvent(self: QDateTimeEdit, event: QWheelEvent) -> None:
     steps = 1 if delta > 0 else -1 if delta < 0 else 0
     if steps and _overflow_step(self, steps):
         return None
-    return _qdatetimeedit_original_wheelEvent(self, event)
+    return _qdatetimeedit_original_wheel_event(self, event)
 
 
 def _overflow_step(self: QDateTimeEdit, steps: int) -> bool:

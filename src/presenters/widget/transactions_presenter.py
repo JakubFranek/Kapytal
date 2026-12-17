@@ -1,6 +1,5 @@
 import logging
 import re
-from typing import TYPE_CHECKING
 lazy from collections.abc import Collection
 lazy from uuid import UUID
 
@@ -63,12 +62,10 @@ from src.views.utilities.message_box_functions import ask_yes_no_question
 lazy from src.models.base_classes.transaction import Transaction
 lazy from src.models.model_objects.account_group import AccountGroup
 lazy from src.models.record_keeper import RecordKeeper
+lazy from src.presenters.dialog.transaction_dialog_presenter import (
+    TransactionDialogPresenter,
+)
 lazy from src.views.widgets.transaction_table_widget import TransactionTableWidget
-
-if TYPE_CHECKING:
-    from src.presenters.dialog.transaction_dialog_presenter import (
-        TransactionDialogPresenter,
-    )
 
 COLUMNS_SECURITY_RELATED = {
     TransactionTableColumn.SECURITY,

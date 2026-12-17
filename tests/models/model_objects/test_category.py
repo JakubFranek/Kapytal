@@ -24,7 +24,7 @@ def test_creation(name: str, category_type: CategoryType) -> None:
 )
 def test_name_invalid_value(type_: CategoryType) -> None:
     name = "Total"
-    with pytest.raises(ValueError, match="The word 'Total' is reserved for Reports."):
+    with pytest.raises(ValueError, match=r"The word 'Total' is reserved for Reports."):
         Category(name, type_)
 
 
@@ -70,7 +70,7 @@ def test_set_same_parent(category: Category, parent: Category) -> None:
 @given(category=categories(), parent=everything_except((Category, type(None))))
 def test_parent_invalid_type(category: Category, parent: Any) -> None:
     with pytest.raises(
-        TypeError, match="Category.parent must be a Category or a None."
+        TypeError, match=r"Category.parent must be a Category or a None."
     ):
         category.parent = parent
 
@@ -80,7 +80,7 @@ def test_parent_invalid_type(category: Category, parent: Any) -> None:
     category_type=everything_except(CategoryType),
 )
 def test_type_invalid_type(name: str, category_type: Any) -> None:
-    with pytest.raises(TypeError, match="Category.type_ must be a CategoryType."):
+    with pytest.raises(TypeError, match=r"Category.type_ must be a CategoryType."):
         Category(name, category_type)
 
 
@@ -89,7 +89,7 @@ def test_invalid_parent_type(category: Category, parent: Category) -> None:
     assume(category.type_ != parent.type_)
     with pytest.raises(
         ValueError,
-        match="The type_ of parent Category must match the type_ of this Category.",
+        match=r"The type_ of parent Category must match the type_ of this Category.",
     ):
         category.parent = parent
 
@@ -166,7 +166,7 @@ def test_set_child_index_child_does_not_exist() -> None:
 
 def test_set_child_index_negative() -> None:
     parent = Category("test", CategoryType.EXPENSE)
-    with pytest.raises(ValueError, match="negative"):
+    with pytest.raises(ValueError, match=r"negative"):
         parent.set_child_index(None, -1)
 
 

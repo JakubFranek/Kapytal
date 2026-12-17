@@ -1,6 +1,6 @@
 from collections import defaultdict
 from enum import Enum, auto
-from typing import TYPE_CHECKING
+lazy from collections.abc import Collection, Sequence
 
 from PyQt6.QtCore import QSignalBlocker, Qt, pyqtSignal
 from PyQt6.QtGui import QContextMenuEvent, QCursor
@@ -25,9 +25,6 @@ from src.views.widgets.charts.sunburst_chart_view import (
     SunburstNode,
 )
 lazy from src.models.statistics.category_stats import CategoryStats
-
-if TYPE_CHECKING:
-    from collections.abc import Collection, Sequence
 
 
 class StatsType(Enum):

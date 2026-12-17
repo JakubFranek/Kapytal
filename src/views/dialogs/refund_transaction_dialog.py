@@ -1,6 +1,5 @@
 import logging
 from decimal import Decimal
-from typing import TYPE_CHECKING
 lazy from collections.abc import Collection
 lazy from datetime import datetime
 
@@ -28,13 +27,11 @@ from src.views.widgets.label_widget import LabelWidget
 from src.views.widgets.refund_row_widget import RefundRowWidget
 from src.views.widgets.smart_combo_box import SmartComboBox
 lazy from src.models.base_classes.account import Account
-
-if TYPE_CHECKING:
-    from src.models.model_objects.cash_objects import (
-        CashAccount,
-        CashTransaction,
-        RefundTransaction,
-    )
+lazy from src.models.model_objects.cash_objects import (
+    CashAccount,
+    CashTransaction,
+    RefundTransaction,
+)
 
 
 class RefundTransactionDialog(CustomDialog, Ui_RefundTransactionDialog):

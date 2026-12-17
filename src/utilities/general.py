@@ -4,14 +4,12 @@ import sys
 import traceback
 from datetime import datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Protocol, Self, TypeVar
+from typing import Protocol, Self, TypeVar
+lazy from collections.abc import Collection
+lazy from types import TracebackType
 
 from src.models.user_settings import user_settings
 from src.utilities import constants
-
-if TYPE_CHECKING:
-    from collections.abc import Collection
-    from types import TracebackType
 
 
 def backup_json_file(file_path: Path) -> None:

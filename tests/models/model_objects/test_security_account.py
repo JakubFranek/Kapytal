@@ -57,7 +57,8 @@ def test_validate_transaction_invalid_type(
     security_account: SecurityAccount, transaction: Any
 ) -> None:
     with pytest.raises(
-        TypeError, match="Parameter 'transaction' must be a SecurityRelatedTransaction."
+        TypeError,
+        match=r"Parameter 'transaction' must be a SecurityRelatedTransaction.",
     ):
         security_account._validate_transaction(transaction)
 
@@ -306,14 +307,14 @@ def test_get_average_price_with_transfers() -> None:
 @given(security=everything_except(Security))
 def test_get_average_price_invalid_type(security: Any) -> None:
     account = SecurityAccount("Test")
-    with pytest.raises(TypeError, match="Parameter 'security' must be a Security."):
+    with pytest.raises(TypeError, match=r"Parameter 'security' must be a Security."):
         account.get_average_amount_per_share(security)
 
 
 @given(security=securities())
 def test_get_average_price_invalid_security(security: Security) -> None:
     account = SecurityAccount("Test")
-    with pytest.raises(ValueError, match="is not related to this SecurityAccount."):
+    with pytest.raises(ValueError, match=r"is not related to this SecurityAccount."):
         account.get_average_amount_per_share(security)
 
 
@@ -405,7 +406,7 @@ def test_get_average_price_invalid_datetime_type(date_: Any) -> None:
     usd = Currency("USD", 2)
     security = Security("Alphabet", "ABC", "Stock", usd, 1)
 
-    with pytest.raises(TypeError, match="datetime or None"):
+    with pytest.raises(TypeError, match=r"datetime or None"):
         account.get_average_amount_per_share(security, date_)
 
 
@@ -415,7 +416,7 @@ def test_get_average_price_invalid_date_value() -> None:
     security = Security("Alphabet", "ABC", "Stock", usd, 1)
     today = datetime.now(user_settings.settings.time_zone)
 
-    with pytest.raises(ValueError, match="not in this SecurityAccount"):
+    with pytest.raises(ValueError, match=r"not in this SecurityAccount"):
         account.get_average_amount_per_share(security, today - timedelta(days=7))
 
 
@@ -426,7 +427,7 @@ def test_get_average_price_invalid_currency_type(currency: Any) -> None:
     security = Security("Alphabet", "ABC", "Stock", usd, 1)
     datetime_ = datetime.now(user_settings.settings.time_zone)
 
-    with pytest.raises(TypeError, match="Currency or None"):
+    with pytest.raises(TypeError, match=r"Currency or None"):
         account.get_average_amount_per_share(security, datetime_, currency)
 
 
@@ -547,11 +548,11 @@ def test_get_shares_for_datetime() -> None:
     assert shares_2d_ago == 10
     assert shares_2d_ago_2 == 5
 
-    with pytest.raises(ValueError, match="not found in this SecurityAccount"):
+    with pytest.raises(ValueError, match=r"not found in this SecurityAccount"):
         account.get_shares_for_datetime(security_unrelated, today)
 
-    with pytest.raises(ValueError, match="not found in this SecurityAccount"):
+    with pytest.raises(ValueError, match=r"not found in this SecurityAccount"):
         account.get_shares_for_datetime(security_unrelated, None)
 
-    with pytest.raises(ValueError, match="Datetime not found"):
+    with pytest.raises(ValueError, match=r"Datetime not found"):
         account.get_shares_for_datetime(security, today - timedelta(days=10))

@@ -50,7 +50,7 @@ def test_creation(payees: list[Attribute], mode: FilterMode) -> None:
     mode=st.sampled_from(FilterMode),
 )
 def test_creation_invalid_type(payees: list[Any], mode: FilterMode) -> None:
-    with pytest.raises(TypeError, match="must be a Collection of Attributes"):
+    with pytest.raises(TypeError, match=r"must be a Collection of Attributes"):
         PayeeFilter(payees, mode)
 
 
@@ -61,7 +61,9 @@ def test_creation_invalid_type(payees: list[Any], mode: FilterMode) -> None:
 def test_creation_invalid_attribute_type(
     payees: list[Attribute], mode: FilterMode
 ) -> None:
-    with pytest.raises(InvalidAttributeError, match="only Attributes with type_=PAYEE"):
+    with pytest.raises(
+        InvalidAttributeError, match=r"only Attributes with type_=PAYEE"
+    ):
         PayeeFilter(payees, mode)
 
 

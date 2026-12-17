@@ -141,7 +141,7 @@ def test_get_exchange_rate(
 @given(code=everything_except(str))
 def test_get_exchange_rate_invalid_type(code: Any) -> None:
     record_keeper = RecordKeeper()
-    with pytest.raises(TypeError, match="string"):
+    with pytest.raises(TypeError, match=r"string"):
         record_keeper.get_exchange_rate(code)
 
 
@@ -461,7 +461,7 @@ def test_add_category_parent_does_not_exist(
 )
 def test_add_category_invalid_type(name: str) -> None:
     record_keeper = RecordKeeper()
-    with pytest.raises(TypeError, match="parameter 'type_'"):
+    with pytest.raises(TypeError, match=r"parameter 'type_'"):
         record_keeper.add_category(name, None, None)
 
 
@@ -504,20 +504,20 @@ def test_get_account_parent_does_not_exist() -> None:
 @given(path=everything_except(str))
 def test_get_account_invalid_path_type(path: Any) -> None:
     record_keeper = RecordKeeper()
-    with pytest.raises(TypeError, match="Parameter 'path' must be a string."):
+    with pytest.raises(TypeError, match=r"Parameter 'path' must be a string."):
         record_keeper.get_account(path, Account)
 
 
 @given(type_=everything_except((Account, CashAccount, SecurityAccount)))
 def test_get_account_invalid_type_type(type_: Any) -> None:
     record_keeper = RecordKeeper()
-    with pytest.raises(TypeError, match="Parameter type_ must be type"):
+    with pytest.raises(TypeError, match=r"Parameter type_ must be type"):
         record_keeper.get_account("", type_)
 
 
 def test_get_account_invalid_account_type() -> None:
     record_keeper = get_preloaded_record_keeper()
-    with pytest.raises(TypeError, match="Type of Account at path='"):
+    with pytest.raises(TypeError, match=r"Type of Account at path='"):
         record_keeper.get_account("Bank Accounts/Moneta EUR", SecurityAccount)
 
 
@@ -530,7 +530,7 @@ def test_get_account_does_not_exist() -> None:
 @given(code=everything_except(str))
 def test_get_currency_invalid_code_type(code: Any) -> None:
     record_keeper = get_preloaded_record_keeper()
-    with pytest.raises(TypeError, match="Parameter 'code' must be a string."):
+    with pytest.raises(TypeError, match=r"Parameter 'code' must be a string."):
         record_keeper.get_currency(code)
 
 
@@ -543,14 +543,14 @@ def test_get_currency_does_not_exist() -> None:
 @given(path=everything_except(str), type_=st.sampled_from(CategoryType))
 def test_get_or_make_category_invalid_path_type(path: Any, type_: CategoryType) -> None:
     record_keeper = RecordKeeper()
-    with pytest.raises(TypeError, match="Parameter 'path' must be a string."):
+    with pytest.raises(TypeError, match=r"Parameter 'path' must be a string."):
         record_keeper.get_or_make_category(path, type_)
 
 
 @given(type_=everything_except(CategoryType))
 def test_get_or_make_category_invalid_type_type(type_: Any) -> None:
     record_keeper = RecordKeeper()
-    with pytest.raises(TypeError, match="Parameter 'type_' must be a CategoryType."):
+    with pytest.raises(TypeError, match=r"Parameter 'type_' must be a CategoryType."):
         record_keeper.get_or_make_category("test", type_)
 
 
@@ -597,14 +597,14 @@ def test_get_attribute() -> None:
 @given(name=everything_except(str), type_=st.sampled_from(AttributeType))
 def test_get_attribute_invalid_path_type(name: Any, type_: AttributeType) -> None:
     record_keeper = RecordKeeper()
-    with pytest.raises(TypeError, match="Parameter 'name' must be a string."):
+    with pytest.raises(TypeError, match=r"Parameter 'name' must be a string."):
         record_keeper.get_attribute(name, type_)
 
 
 @given(type_=everything_except(AttributeType))
 def test_get_attribute_invalid_type_type(type_: Any) -> None:
     record_keeper = RecordKeeper()
-    with pytest.raises(TypeError, match="Parameter 'type_' must be an AttributeType."):
+    with pytest.raises(TypeError, match=r"Parameter 'type_' must be an AttributeType."):
         record_keeper.get_attribute("test", type_)
 
 
@@ -629,7 +629,7 @@ def test_add_refund_invalid_uuid_type() -> RecordKeeper:
     record_keeper = get_preloaded_record_keeper_with_expense()
     refunded_transaction: CashTransaction = record_keeper.transactions[0]
     with pytest.raises(
-        TypeError, match="Parameter 'uuids' must be a Collection ofUUID objects"
+        TypeError, match=r"Parameter 'uuids' must be a Collection ofUUID objects"
     ):
         record_keeper.add_refund(
             description="Refund!",
@@ -645,7 +645,7 @@ def test_add_refund_invalid_uuid_type() -> RecordKeeper:
 def test_add_refund_uuid_not_found() -> RecordKeeper:
     record_keeper = get_preloaded_record_keeper_with_expense()
     refunded_transaction: CashTransaction = record_keeper.transactions[0]
-    with pytest.raises(ValueError, match="not found"):
+    with pytest.raises(ValueError, match=r"not found"):
         record_keeper.add_refund(
             description="Refund!",
             datetime_=datetime.now(user_settings.settings.time_zone),
@@ -710,7 +710,7 @@ def test_add_security_name_already_exists() -> None:
 @given(name=everything_except(str))
 def test_get_security_by_name_invalid_type(name: Any) -> None:
     record_keeper = RecordKeeper()
-    with pytest.raises(TypeError, match="Parameter 'name' must be a string."):
+    with pytest.raises(TypeError, match=r"Parameter 'name' must be a string."):
         record_keeper.get_security_by_name(name)
 
 
@@ -724,7 +724,7 @@ def test_get_security_by_name_does_not_exist(name: str) -> None:
 @given(uuid=everything_except(UUID))
 def test_get_security_by_uuid_invalid_type(uuid: Any) -> None:
     record_keeper = RecordKeeper()
-    with pytest.raises(TypeError, match="Parameter 'uuid' must be a UUID."):
+    with pytest.raises(TypeError, match=r"Parameter 'uuid' must be a UUID."):
         record_keeper.get_security_by_uuid(uuid)
 
 

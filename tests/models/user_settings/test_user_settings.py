@@ -30,7 +30,7 @@ def test_user_settings_set_json_encoder() -> None:
 def test_user_settings_set_json_encoder_invalid_type(encoder: Any) -> None:
     from src.models.user_settings import user_settings
 
-    with pytest.raises(TypeError, match="JSONEncoder"):
+    with pytest.raises(TypeError, match=r"JSONEncoder"):
         user_settings.set_json_encoder(encoder)
 
 
@@ -46,7 +46,7 @@ def test_user_settings_set_json_decoder() -> None:
 def test_user_settings_set_json_decoder_invalid_type(decoder: Any) -> None:
     from src.models.user_settings import user_settings
 
-    with pytest.raises(TypeError, match="JSONDecoder"):
+    with pytest.raises(TypeError, match=r"JSONDecoder"):
         user_settings.set_json_decoder(decoder)
 
 

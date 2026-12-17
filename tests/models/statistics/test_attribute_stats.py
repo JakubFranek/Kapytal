@@ -102,7 +102,7 @@ def test_calculate_attribute_stats_multiple_types() -> None:
     tag_1 = Attribute("tag1", AttributeType.TAG)
     payee_1 = Attribute("payee1", AttributeType.PAYEE)
 
-    with pytest.raises(ValueError, match="All Attributes must be of the same type_."):
+    with pytest.raises(ValueError, match=r"All Attributes must be of the same type_."):
         calculate_attribute_stats([], currency, [tag_1, payee_1])
 
 

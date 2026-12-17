@@ -1,10 +1,7 @@
-from typing import TYPE_CHECKING
 
 from PyQt6.QtCore import QModelIndex, QObject, QSortFilterProxyModel
 lazy from src.models.transaction_filters.transaction_filter import TransactionFilter
-
-if TYPE_CHECKING:
-    from src.view_models.transaction_table_model import TransactionTableModel
+lazy from src.view_models.transaction_table_model import TransactionTableModel
 
 
 class TransactionTableProxyModel(QSortFilterProxyModel):

@@ -1,6 +1,6 @@
 import logging
 import unicodedata
-from typing import TYPE_CHECKING, Any, Self
+from typing import Any, Self
 from uuid import UUID
 lazy from collections.abc import Sequence
 lazy from decimal import Decimal
@@ -24,10 +24,8 @@ from src.models.model_objects.security_objects import SecurityAccount
 from src.presenters.utilities.event import Event
 from src.views import colors, icons
 from src.views.constants import AccountTreeColumn
+lazy from PyQt6.QtGui import QBrush, QIcon
 lazy from PyQt6.QtWidgets import QTreeView
-
-if TYPE_CHECKING:
-    from PyQt6.QtGui import QBrush, QIcon
 
 TEXT_ALIGNMENT_BALANCE = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
 FLAGS_SHOW = (
