@@ -331,7 +331,7 @@ class SecurityTransactionDialog(CustomDialog, Ui_SecurityTransactionDialog):
     @staticmethod
     def _get_security_name_from_security_text(text: str) -> str:
         # return the string without the square brackets and its contents
-        return text.split("[")[0].strip()
+        return text.split("[", maxsplit=1)[0].strip()
 
     def _initialize_description_plain_text_edit(
         self, descriptions: Collection[str]

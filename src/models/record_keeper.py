@@ -1370,7 +1370,7 @@ class RecordKeeper:
             else:
                 if parent is None:
                     # No parent Category found - we need to make one.
-                    root_name = path.split("/")[0]
+                    root_name = path.split("/", maxsplit=1)[0]
                     parent = Category(root_name, type_)
                     logging.info(f"Created Category: path={parent.path}")
                     self._save_category(parent)
