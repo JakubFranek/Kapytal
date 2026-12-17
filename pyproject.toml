@@ -1,7 +1,7 @@
 [project]
 name = "Kapytal"
 version = "1.2.4"
-requires-python = ">=3.14"
+requires-python = ">=3.15"
 dependencies = [
     "cryptography",
     "PyQt6",
@@ -12,29 +12,19 @@ dependencies = [
     "python-dateutil",
 ]
 
-[project.optional-dependencies]
-dev = [
-    "hypothesis",
-    "pytest-qt",
-    "pyinstaller",
-    "pytest"
-]
-
 [tool.pytest.ini_options]
 pythonpath = "."
+testpaths = ["tests"]
 
-[tool.pyright]
-reportGeneralTypeIssues = false
-reportArgumentType = false
-reportReturnType = false
-reportAttributeAccessIssue = false
-reportIndexIssue = false
-reportOperatorIssue = false
-reportAssignmentType = false
-reportAbstractUsage = false
-reportCallIssue = false
-reportOptionalMemberAccess = "none"
-exclude = ["src/views", ".venv", "aux_stuff","**/node_modules", "**/__pycache__", "**/.*"]
+[tool.coverage.run]
+source = ["."]
+omit = [
+    ".venv/*",
+    "tests/*",
+    "**/__pycache__/*",
+]
+core = "pytrace"
+
 
 [tool.coverage.report]
 exclude_lines = [
@@ -63,7 +53,8 @@ lint.extend-ignore = [
   "FA102",
   "PERF203",
   "LOG015",
-  "PLR0913"
+  "PLR0913",
+  "CPY001"
 ]
 
 [tool.ruff.lint.per-file-ignores]
@@ -71,3 +62,15 @@ lint.extend-ignore = [
 "src/views/*" = ["FBT003", "N802"]
 "src/view_models/*" = ["N802"]
 "main.py" = ["E402"] # imports not at top
+
+[dependency-groups]
+dev = [
+    "hypothesis",
+    "pytest",
+    "pytest-qt",
+    "pytest-cov",
+    "ruff",
+    "snakeviz",
+    "pyinstaller",
+    "ty",
+]
