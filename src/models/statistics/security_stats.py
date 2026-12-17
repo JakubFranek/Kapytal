@@ -721,8 +721,8 @@ def _calculate_irr(
 
 
 def _calculate_return_percentage(
-    nom: CashAmount | None | Collection[CashAmount | None],
-    denom: CashAmount | None | Collection[CashAmount | None],
+    nom: CashAmount | Collection[CashAmount | None] | None,
+    denom: CashAmount | Collection[CashAmount | None] | None,
 ) -> Decimal:
     if nom is None:
         return Decimal(0)

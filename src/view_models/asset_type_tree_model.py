@@ -88,7 +88,7 @@ class AssetTypeTreeModel(QAbstractItemModel):
 
     def data(
         self, index: QModelIndex, role: int = ...
-    ) -> str | Qt.AlignmentFlag | None | float | QIcon | QBrush:
+    ) -> str | Qt.AlignmentFlag | float | QIcon | QBrush | None:
         if not index.isValid():
             return None
 
