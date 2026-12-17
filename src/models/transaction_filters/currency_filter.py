@@ -14,6 +14,7 @@ class CurrencyFilter(BaseTransactionFilter):
     Ignores Transactions without a Currency."""
 
     __slots__ = ("_currencies", "_mode")
+    _mode: FilterMode
 
     def __init__(self, currencies: Collection[Currency], mode: FilterMode) -> None:
         super().__init__(mode)

@@ -18,6 +18,7 @@ class PayeeFilter(BaseTransactionFilter):
     Ignores Payee-less transactions."""
 
     __slots__ = ("_mode", "_payees")
+    _mode: FilterMode
 
     def __init__(self, payees: Collection[Attribute], mode: FilterMode) -> None:
         super().__init__(mode=mode)

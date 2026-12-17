@@ -6,7 +6,7 @@ from pathlib import Path
 # Helper function to get XDG directories
 def _get_xdg_dir(env_var: str, default: str) -> Path:
     """Get XDG directory with fallback to default."""
-    path_str = os.getenv(env_var)
+    path_str: str | None = os.getenv(key=env_var)
     if path_str:
         return Path(path_str)
     return Path(default).expanduser()
@@ -26,9 +26,11 @@ TIMESTAMP_EXAMPLE = "YYYY_mm_DD_HHhMMmSSs"
 SAVED_DATA_FOLDER_NAME = "saved_data"
 
 # XDG Base Directory paths (Linux)
-LINUX_CONFIG_FOLDER_PATH = _get_xdg_dir("XDG_CONFIG_HOME", "~/.config")
-LINUX_DATA_FOLDER_PATH = _get_xdg_dir("XDG_DATA_HOME", "~/.local/share")
-LINUX_STATE_FOLDER_PATH = _get_xdg_dir("XDG_STATE_HOME", "~/.local/state")
+LINUX_CONFIG_FOLDER_PATH = _get_xdg_dir(env_var="XDG_CONFIG_HOME", default="~/.config")
+LINUX_DATA_FOLDER_PATH = _get_xdg_dir(env_var="XDG_DATA_HOME", default="~/.local/share")
+LINUX_STATE_FOLDER_PATH = _get_xdg_dir(
+    env_var="XDG_STATE_HOME", default="~/.local/state"
+)
 
 SETTINGS_FILE_NAME = "user_settings.json"
 RECENT_FILES_FILE_NAME = "recent_files.json"

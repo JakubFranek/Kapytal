@@ -9,6 +9,7 @@ lazy from src.models.base_classes.transaction import Transaction
 
 class DatetimeFilter(BaseTransactionFilter):
     __slots__ = ("_end", "_mode", "_start")
+    _mode: FilterMode
 
     def __init__(self, start: datetime, end: datetime, mode: FilterMode) -> None:
         super().__init__(mode=mode)

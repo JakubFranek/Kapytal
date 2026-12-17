@@ -1,4 +1,3 @@
-from typing import Any
 
 
 class Event(list):
@@ -29,7 +28,7 @@ class Event(list):
 
     """
 
-    def __call__(self, *args: Any, **kwargs: Any) -> None:
+    def __call__(self, *args: object, **kwargs: object) -> None:
         for func in self:
             func(*args, **kwargs)
 

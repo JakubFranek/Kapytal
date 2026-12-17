@@ -729,10 +729,10 @@ def _calculate_return_percentage(
     if isinstance(nom, CashAmount):
         _nominator = nom
     else:
-        _nom = tuple(nom)
-        if any(num is None for num in _nom) or len(_nom) == 0:
+        _nom = [n for n in nom if n is not None]
+        if not _nom or len(_nom) != len(nom):
             return Decimal(0)
-        _nominator: CashAmount = sum(nom, start=_nom[0].currency.zero_amount)
+        _nominator: CashAmount = sum(_nom, start=_nom[0].currency.zero_amount)
         if _nominator.value_normalized == 0:
             return Decimal(0)
 
@@ -743,8 +743,8 @@ def _calculate_return_percentage(
             return Decimal(0)
         _denominator = denom
     else:
-        _denom = tuple(denom)
-        if any(not isinstance(num, CashAmount) for num in _denom) or len(_denom) == 0:
+        _denom = [d for d in denom if isinstance(d, CashAmount)]
+        if not _denom or len(_denom) != len(denom):
             return Decimal(0)
         _denominator: CashAmount = sum(_denom, start=_denom[0].currency.zero_amount)
         if _denominator.value_normalized == 0:
@@ -795,7 +795,9 @@ def _safe_convert(
         return CashAmount("NaN", currency)
 
 
-def _safe_division(nominator: CashAmount, denominator: CashAmount) -> CashAmount:
+def _safe_division(
+    nominator: CashAmount | Decimal, denominator: CashAmount | Decimal
+) -> CashAmount | Decimal:
     try:
         return nominator / denominator
     except InvalidOperation:

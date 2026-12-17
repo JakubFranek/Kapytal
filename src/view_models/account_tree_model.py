@@ -90,10 +90,10 @@ class AccountTreeNode:
     def __repr__(self) -> str:
         return f"AccountTreeNode({self.path})"
 
-    def __eq__(self, /, __o: object) -> bool:
-        if not isinstance(__o, AccountTreeNode):
+    def __eq__(self, /, other: object) -> bool:
+        if not isinstance(other, AccountTreeNode):
             return False
-        return self.uuid == __o.uuid
+        return self.uuid == other.uuid
 
     def set_check_state(self, *, checked: bool) -> None:
         """Sets check state of this node and its children, and updates the parents."""

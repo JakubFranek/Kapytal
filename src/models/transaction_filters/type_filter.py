@@ -17,7 +17,9 @@ from src.models.transaction_filters.base_transaction_filter import (
     FilterMode,
 )
 
-TYPE_NAME_DICT = {
+FilterType = type[Transaction] | CashTransactionType | SecurityTransactionType
+
+TYPE_NAME_DICT: dict[FilterType, str] = {
     CashTransactionType.INCOME: "Income",
     CashTransactionType.EXPENSE: "Expense",
     RefundTransaction: "Refund",
@@ -32,6 +34,7 @@ all_types = frozenset(TYPE_NAME_DICT)
 
 class TypeFilter(BaseTransactionFilter):
     __slots__ = ("_enum_types", "_mode", "_transaction_types", "_type_names", "_types")
+    _mode: FilterMode
 
     def __init__(
         self,

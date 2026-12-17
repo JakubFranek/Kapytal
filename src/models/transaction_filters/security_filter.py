@@ -16,6 +16,7 @@ class SecurityFilter(BaseTransactionFilter):
     Ignores Transactions without a Security."""
 
     __slots__ = ("_mode", "_securities")
+    _mode: FilterMode
 
     def __init__(self, securities: Collection[Security], mode: FilterMode) -> None:
         super().__init__(mode)

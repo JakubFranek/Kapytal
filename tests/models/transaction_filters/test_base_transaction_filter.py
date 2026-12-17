@@ -12,7 +12,9 @@ lazy from src.models.base_classes.transaction import Transaction
 
 
 class ConcreteTransactionFilter(BaseTransactionFilter):
-    def __init__(self, mode: FilterMode, *args: Any, **kwargs: Any) -> None:
+    __slots__ = ("_mode",)
+
+    def __init__(self, mode: FilterMode, *args: object, **kwargs: object) -> None:
         super().__init__(mode, *args, **kwargs)
 
     @property

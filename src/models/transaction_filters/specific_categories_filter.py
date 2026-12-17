@@ -21,6 +21,7 @@ class SpecificCategoriesFilter(BaseTransactionFilter):
     DISCARD: Discards Transactions with at least one of the specified Categories."""
 
     __slots__ = ("_categories", "_mode")
+    _mode: FilterMode
 
     def __init__(self, categories: Collection[Category], mode: FilterMode) -> None:
         super().__init__(mode=mode)

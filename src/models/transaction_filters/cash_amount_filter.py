@@ -39,6 +39,7 @@ class CashAmountFilter(BaseTransactionFilter):
 
         self._minimum = minimum
         self._maximum = maximum
+        self._mode: FilterMode
 
     @property
     def minimum(self) -> CashAmount | None:
@@ -64,14 +65,14 @@ class CashAmountFilter(BaseTransactionFilter):
             f"mode={self._mode.name})"
         )
 
-    def __eq__(self, /, __o: object) -> bool:
-        if __o is None and self.mode == FilterMode.OFF:
+    def __eq__(self, /, other: object) -> bool:
+        if other is None and self.mode == FilterMode.OFF:
             return True
-        if not isinstance(__o, type(self)):
+        if not isinstance(other, type(self)):
             return False
-        if self._mode == FilterMode.OFF and __o.mode == FilterMode.OFF:
+        if self._mode == FilterMode.OFF and other.mode == FilterMode.OFF:
             return True
-        return self.members == __o.members
+        return self.members == other.members
 
     def __hash__(self) -> int:
         return hash(self.members)

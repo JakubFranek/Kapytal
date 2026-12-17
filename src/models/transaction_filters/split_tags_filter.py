@@ -10,6 +10,7 @@ class SplitTagsFilter(BaseTransactionFilter):
     """Filters CashTransactions which have split Tags. Ignores other Transactions."""
 
     __slots__ = ("_mode",)
+    _mode: FilterMode
 
     def __init__(self, mode: FilterMode) -> None:
         super().__init__(mode=mode)

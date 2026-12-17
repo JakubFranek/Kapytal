@@ -9,6 +9,7 @@ lazy from src.models.base_classes.transaction import Transaction
 
 class DescriptionFilter(BaseTransactionFilter):
     __slots__ = ("_flags", "_mode", "_regex_pattern")
+    _mode: FilterMode
 
     def __init__(
         self, regex_pattern: str, mode: FilterMode, *, ignore_case: bool = True

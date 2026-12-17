@@ -181,10 +181,10 @@ class TransactionFilter(CopyableMixin):
     def __hash__(self) -> int:
         return hash(self.members)
 
-    def __eq__(self, /, __o: object) -> bool:
-        if not isinstance(__o, TransactionFilter):
+    def __eq__(self, /, other: object) -> bool:
+        if not isinstance(other, TransactionFilter):
             return NotImplemented
-        return self.members == __o.members
+        return self.members == other.members
 
     def validate_transaction(self, transaction: Transaction) -> bool:
         if self._all_pass:

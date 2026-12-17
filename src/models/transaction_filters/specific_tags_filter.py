@@ -21,6 +21,7 @@ class SpecificTagsFilter(BaseTransactionFilter):
     DISCARD: Discards Transactions with the specified Tags."""
 
     __slots__ = ("_mode", "_tags")
+    _mode: FilterMode
 
     def __init__(self, tags: Collection[Attribute], mode: FilterMode) -> None:
         super().__init__(mode=mode)

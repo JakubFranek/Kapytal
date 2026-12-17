@@ -2,6 +2,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import timedelta
 lazy from collections.abc import Collection
+lazy from collections.abc import Set as AbstractSet
 
 from src.models.model_objects.attributes import Attribute, AttributeType
 from src.models.model_objects.cash_objects import (
@@ -21,7 +22,7 @@ lazy from src.models.model_objects.currency_objects import CashAmount, Currency
 class AttributeStats:
     attribute: Attribute
     no_of_transactions: int
-    balance: CashAmount | None
+    balance: CashAmount
     transactions: set[CashTransaction | RefundTransaction | SecurityTransaction] = (
         field(default_factory=set)
     )
@@ -48,13 +49,13 @@ def calculate_periodic_totals_and_averages(
     def add_balance(
         target: dict[Attribute, TransactionBalance],
         attribute: Attribute,
-        transactions: set[Transaction],
+        transactions: AbstractSet[Transaction],
         balance: CashAmount,
     ) -> None:
         target[attribute].add_transaction_balance(transactions, balance)
 
     def split_income_expense(
-        transactions: set[Transaction],
+        transactions: set[CashTransaction | RefundTransaction | SecurityTransaction],
     ) -> tuple[
         set[CashTransaction | RefundTransaction | SecurityTransaction],
         set[CashTransaction | RefundTransaction | SecurityTransaction],
@@ -196,7 +197,7 @@ def calculate_periodic_attribute_stats(
 
 def calculate_attribute_stats(
     transactions: Collection[Transaction],
-    base_currency: Currency | None,
+    base_currency: Currency,
     all_attributes: Collection[Attribute],
 ) -> dict[Attribute, AttributeStats]:
     """Build AttributeStats for each attribute in all_attributes."""
@@ -209,9 +210,7 @@ def calculate_attribute_stats(
 
     # Initialize stats dict with zero balances
     stats_dict: dict[Attribute, AttributeStats] = {
-        attr: AttributeStats(
-            attr, 0, base_currency.zero_amount if base_currency else None
-        )
+        attr: AttributeStats(attr, 0, base_currency.zero_amount)
         for attr in all_attributes
     }
 
@@ -230,8 +229,8 @@ def calculate_attribute_stats(
         if attribute_type == AttributeType.TAG:
             for tag in transaction.tags:
                 add_to_stats(stats_dict[tag], transaction)
-        elif hasattr(transaction, "payee"):
-            add_to_stats(stats_dict[transaction.payee], transaction)
+        elif isinstance(payee := getattr(transaction, "payee", None), Attribute):
+            add_to_stats(stats_dict[payee], transaction)
 
     return stats_dict
 

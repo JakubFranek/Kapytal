@@ -1,6 +1,5 @@
 from enum import Enum, auto
 from functools import partial
-from typing import Any
 lazy from collections.abc import Sequence
 
 from PyQt6.QtCharts import (
@@ -31,7 +30,7 @@ class ChartData(Enum):
 
 
 class BarSet(QBarSet):
-    def __init__(self, *args: Any, **kwargs: Any) -> None:
+    def __init__(self, *args: object, **kwargs: object) -> None:
         super().__init__(*args, **kwargs)
         self.extra_text: list[str] = []
 

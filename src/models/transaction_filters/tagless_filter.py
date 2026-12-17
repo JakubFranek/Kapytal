@@ -12,6 +12,7 @@ class TaglessFilter(BaseTransactionFilter):
     DISCARD: Discards Tag-less Transactions."""
 
     __slots__ = ("_mode",)
+    _mode: FilterMode
 
     def __init__(self, mode: FilterMode) -> None:
         super().__init__(mode=mode)

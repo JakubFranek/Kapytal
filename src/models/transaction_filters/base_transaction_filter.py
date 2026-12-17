@@ -1,12 +1,10 @@
 import logging
 from abc import ABC, abstractmethod
 from enum import Enum
-from typing import Any, ParamSpec
+from typing import Any
 lazy from collections.abc import Collection
 
 lazy from src.models.base_classes.transaction import Transaction
-
-P = ParamSpec("P")
 
 
 class FilterMode(Enum):
@@ -23,8 +21,8 @@ class BaseTransactionFilter(ABC):
     def __init__(
         self,
         mode: FilterMode,
-        *args: P.args,
-        **kwargs: P.kwargs,
+        *args: object,
+        **kwargs: object,
     ) -> None:
         super().__init__(*args, **kwargs)
 
@@ -48,15 +46,15 @@ class BaseTransactionFilter(ABC):
     def __hash__(self) -> int:
         return hash(self.members)
 
-    def __eq__(self, /, __o: object) -> bool:
+    def __eq__(self, /, other: object) -> bool:
         """Filters are considered equal if they are of the same type and
         both are OFF or their members are equal."""
 
-        if not isinstance(__o, type(self)):
+        if not isinstance(other, type(self)):
             return False
-        if self._mode == FilterMode.OFF and __o.mode == FilterMode.OFF:
+        if self._mode == FilterMode.OFF and other.mode == FilterMode.OFF:
             return True
-        return self.members == __o.members
+        return self.members == other.members
 
     def validate_transaction(self, transaction: Transaction) -> bool:
         if self._mode == FilterMode.OFF:
@@ -99,4 +97,14 @@ class BaseTransactionFilter(ABC):
     @abstractmethod
     def _keep_in_discard_mode(self, transaction: Transaction) -> bool:
         """Returns True if this transaction is to be kept in DISCARD mode."""
+        raise NotImplementedError
+
+    @property
+    @abstractmethod
+    def _mode(self) -> FilterMode:
+        raise NotImplementedError
+
+    @_mode.setter
+    @abstractmethod
+    def _mode(self, value: FilterMode) -> None:
         raise NotImplementedError

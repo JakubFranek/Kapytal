@@ -13,6 +13,9 @@ from src.models.mixins.json_serializable_mixin import JSONSerializableMixin
 from src.views.constants import TransactionTableColumn
 from tzlocal import get_localzone_name
 
+MAX_AMOUNT_PER_SHARE_DECIMALS = 18
+MAX_EXCHANGE_RATE_DECIMALS = 18
+
 
 class NumberFormat(Enum):
     SEP_COMMA_DECIMAL_POINT = "1,234.5678"
@@ -213,9 +216,10 @@ class UserSettings(JSONSerializableMixin, CopyableMixin):
     def exchange_rate_decimals(self, value: int) -> None:
         if not isinstance(value, int):
             raise TypeError("UserSettings.exchange_rate_decimals must be an integer.")
-        if value < 0 or value > 18:
+        if not 0 <= value <= MAX_EXCHANGE_RATE_DECIMALS:
             raise ValueError(
-                "UserSettings.exchange_rate_decimals must be between 0 and 18."
+                "UserSettings.exchange_rate_decimals must be between 0 "
+                f"and {MAX_EXCHANGE_RATE_DECIMALS}."
             )
         if self._exchange_rate_decimals == value:
             return
@@ -236,9 +240,10 @@ class UserSettings(JSONSerializableMixin, CopyableMixin):
             raise TypeError(
                 "UserSettings.amount_per_share_decimals must be an integer."
             )
-        if value < 0 or value > 18:
+        if not 0 <= value <= MAX_AMOUNT_PER_SHARE_DECIMALS:
             raise ValueError(
-                "UserSettings.amount_per_share_decimals must be between 0 and 18."
+                "UserSettings.amount_per_share_decimals must be between 0 "
+                f"and {MAX_AMOUNT_PER_SHARE_DECIMALS}."
             )
         if self._amount_per_share_decimals == value:
             return

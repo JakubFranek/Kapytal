@@ -85,10 +85,10 @@ class Currency(CopyableMixin, JSONSerializableMixin):
     def __hash__(self) -> int:
         return hash(self._code)
 
-    def __eq__(self, /, __o: object) -> bool:
-        if not isinstance(__o, Currency):
+    def __eq__(self, /, other: object) -> bool:
+        if not isinstance(other, Currency):
             return NotImplemented
-        return self._code == __o._code
+        return self._code == other._code
 
     def add_exchange_rate(self, exchange_rate: ExchangeRate) -> None:
         """The class managing Currencies must reset all Currency caches
@@ -516,27 +516,27 @@ class CashAmount(CopyableMixin):
     def __hash__(self) -> int:
         return hash((self._raw_value, self._currency))
 
-    def __eq__(self, /, __o: object) -> bool:
-        if not isinstance(__o, CashAmount):
+    def __eq__(self, /, other: object) -> bool:
+        if not isinstance(other, CashAmount):
             return NotImplemented
-        if self._currency != __o._currency:
+        if self._currency != other._currency:
             # If values are zero, amounts are always equal
-            return self._raw_value == 0 and __o._raw_value == 0
-        return self._raw_value == __o._raw_value
+            return self._raw_value == 0 and other._raw_value == 0
+        return self._raw_value == other._raw_value
 
-    def __lt__(self, /, __o: object) -> bool:
-        if not isinstance(__o, CashAmount):
+    def __lt__(self, /, other: object) -> bool:
+        if not isinstance(other, CashAmount):
             return NotImplemented
-        if self._currency != __o._currency:
+        if self._currency != other._currency:
             raise CurrencyError("CashAmount.currency of operands must match.")
-        return self._raw_value < __o._raw_value
+        return self._raw_value < other._raw_value
 
-    def __le__(self, /, __o: object) -> bool:
-        if not isinstance(__o, CashAmount):
+    def __le__(self, /, other: object) -> bool:
+        if not isinstance(other, CashAmount):
             return NotImplemented
-        if self._currency != __o._currency:
+        if self._currency != other._currency:
             raise CurrencyError("CashAmount.currency of operands must match.")
-        return self._raw_value <= __o._raw_value
+        return self._raw_value <= other._raw_value
 
     def __neg__(self) -> CashAmount:
         obj = object.__new__(CashAmount)
@@ -550,74 +550,74 @@ class CashAmount(CopyableMixin):
         obj._currency = self._currency
         return obj
 
-    def __add__(self, /, __o: object) -> CashAmount:
-        if not isinstance(__o, CashAmount):
+    def __add__(self, /, other: object) -> CashAmount:
+        if not isinstance(other, CashAmount):
             return NotImplemented
-        if self._currency != __o._currency:
+        if self._currency != other._currency:
             raise CurrencyError("CashAmount.currency of operands must match.")
         obj = object.__new__(CashAmount)
-        obj._raw_value = self._raw_value + __o._raw_value
+        obj._raw_value = self._raw_value + other._raw_value
         obj._currency = self._currency
         return obj
 
-    def __radd__(self, /, __o: object) -> CashAmount:
-        return self.__add__(__o)
+    def __radd__(self, /, other: object) -> CashAmount:
+        return self.__add__(other)
 
-    def __sub__(self, /, __o: object) -> CashAmount:
-        if not isinstance(__o, CashAmount):
+    def __sub__(self, /, other: object) -> CashAmount:
+        if not isinstance(other, CashAmount):
             return NotImplemented
-        if self._currency != __o._currency:
+        if self._currency != other._currency:
             raise CurrencyError("CashAmount.currency of operands must match.")
         obj = object.__new__(CashAmount)
-        obj._raw_value = self._raw_value - __o._raw_value
+        obj._raw_value = self._raw_value - other._raw_value
         obj._currency = self._currency
         return obj
 
-    def __rsub__(self, /, __o: object) -> CashAmount:
-        if not isinstance(__o, CashAmount):
+    def __rsub__(self, /, other: object) -> CashAmount:
+        if not isinstance(other, CashAmount):
             return NotImplemented
-        if self._currency != __o._currency:
+        if self._currency != other._currency:
             raise CurrencyError("CashAmount.currency of operands must match.")
         obj = object.__new__(CashAmount)
-        obj._raw_value = __o._raw_value - self._raw_value
+        obj._raw_value = other._raw_value - self._raw_value
         obj._currency = self._currency
         return obj
 
-    def __mul__(self, /, __o: object) -> CashAmount:
-        if not isinstance(__o, int | Decimal):
+    def __mul__(self, /, other: object) -> CashAmount:
+        if not isinstance(other, int | Decimal):
             return NotImplemented
         obj = object.__new__(CashAmount)
-        obj._raw_value = self._raw_value * __o
+        obj._raw_value = self._raw_value * other
         obj._currency = self._currency
         return obj
 
-    def __rmul__(self, /, __o: object) -> CashAmount:
-        return self.__mul__(__o)
+    def __rmul__(self, /, other: object) -> CashAmount:
+        return self.__mul__(other)
 
     @overload
-    def __truediv__(self, /, __o: CashAmount) -> Decimal: ...
+    def __truediv__(self, /, other: CashAmount) -> Decimal: ...
 
     @overload
-    def __truediv__(self, /, __o: int | Decimal) -> CashAmount: ...
+    def __truediv__(self, /, other: int | Decimal) -> CashAmount: ...
 
-    def __truediv__(self, /, __o: object) -> Decimal | CashAmount:
-        if isinstance(__o, CashAmount):
-            if self._currency != __o._currency:
+    def __truediv__(self, /, other: object) -> Decimal | CashAmount:
+        if isinstance(other, CashAmount):
+            if self._currency != other._currency:
                 raise CurrencyError("CashAmount.currency of operands must match.")
-            return self._raw_value / __o._raw_value
-        if not isinstance(__o, int | Decimal):
+            return self._raw_value / other._raw_value
+        if not isinstance(other, int | Decimal):
             return NotImplemented
         obj = object.__new__(CashAmount)
-        obj._raw_value = self._raw_value / __o
+        obj._raw_value = self._raw_value / other
         obj._currency = self._currency
         return obj
 
-    def __rtruediv__(self, /, __o: object) -> Decimal:
-        if not isinstance(__o, CashAmount):
+    def __rtruediv__(self, /, other: object) -> Decimal:
+        if not isinstance(other, CashAmount):
             return NotImplemented
-        if self._currency != __o._currency:
+        if self._currency != other._currency:
             raise CurrencyError("CashAmount.currency of operands must match.")
-        return __o._raw_value / self._raw_value
+        return other._raw_value / self._raw_value
 
     def __round__(self, ndigits: int = 0) -> Decimal:
         _value_rounded = round(self._raw_value, ndigits)

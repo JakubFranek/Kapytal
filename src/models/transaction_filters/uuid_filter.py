@@ -10,6 +10,7 @@ lazy from src.models.base_classes.transaction import Transaction
 
 class UUIDFilter(BaseTransactionFilter):
     __slots__ = ("_mode", "_uuids", "_uuids_set")
+    _mode: FilterMode
 
     def __init__(self, uuids: Collection[UUID], mode: FilterMode) -> None:
         super().__init__(mode=mode)

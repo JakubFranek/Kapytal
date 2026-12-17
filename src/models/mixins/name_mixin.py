@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from typing import Any, ClassVar
+from typing import ClassVar
 
 from src.models.custom_exceptions import InvalidCharacterError
 
@@ -22,8 +22,8 @@ class NameMixin(ABC):
     def __init__(
         self,
         name: str,
-        *args: Any,
-        **kwargs: Any,
+        *args: object,
+        **kwargs: object,
     ) -> None:
         super().__init__(*args, **kwargs)
 
