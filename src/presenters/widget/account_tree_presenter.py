@@ -144,7 +144,7 @@ class AccountTreePresenter:
                 self._record_keeper.remove_account_group(item.path)
             else:
                 self._record_keeper.remove_account(item.path)
-        except Exception as exception:  # noqa: BLE001
+        except Exception as exception:
             handle_exception(exception)
             return
 

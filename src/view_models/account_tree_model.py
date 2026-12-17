@@ -111,7 +111,7 @@ class AccountTreeNode:
     def _set_check_state_recursive(self, check_state: Qt.CheckState) -> None:
         self._set_check_state(check_state)
         for child in self.children:
-            child._set_check_state_recursive(check_state)  # noqa: SLF001
+            child._set_check_state_recursive(check_state)
 
     def update_check_state(self) -> None:
         if all(child.check_state == Qt.CheckState.Checked for child in self.children):
@@ -298,7 +298,7 @@ class AccountTreeModel(QAbstractItemModel):
     def setData(  # type: ignore[override]
         self,
         index: QModelIndex,
-        value: Any,  # noqa: ANN401
+        value: Any,
         role: int = ...,
     ) -> bool | None:
         if role == Qt.ItemDataRole.CheckStateRole:
@@ -324,7 +324,7 @@ class AccountTreeModel(QAbstractItemModel):
             return Qt.AlignmentFlag.AlignCenter
         return None
 
-    def data(  # noqa: PLR0911, C901
+    def data(
         self, index: QModelIndex, role: int = ...
     ) -> str | QIcon | QBrush | Qt.AlignmentFlag | None:
         if not index.isValid():
@@ -399,7 +399,7 @@ class AccountTreeModel(QAbstractItemModel):
                 return icons.cash_account_empty
         return None
 
-    def _get_foreground_role_data(  # noqa: PLR0911
+    def _get_foreground_role_data(
         self, column: int, item: AccountTreeNode
     ) -> QBrush | None:
         if column == AccountTreeColumn.SHOW:

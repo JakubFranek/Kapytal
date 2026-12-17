@@ -503,7 +503,7 @@ class CashTransactionDialog(CustomDialog, Ui_CashTransactionDialog):
             raise ValueError("Vertical split Categories Layout is None.")
 
         no_of_rows = self.split_categories_vertical_layout.count() - 1
-        if no_of_rows == 2:  # noqa: PLR2004
+        if no_of_rows == 2:
             self._category_rows.remove(removed_row)
             remaining_category = self._category_rows[0].category
             logging.debug("Resetting Category rows, initializing single row")

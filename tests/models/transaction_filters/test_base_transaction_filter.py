@@ -18,10 +18,10 @@ class ConcreteTransactionFilter(BaseTransactionFilter):
     def members(self) -> tuple[Any, ...]:
         return super().members
 
-    def _keep_in_keep_mode(self, transaction: Transaction) -> bool:  # noqa: ARG002
+    def _keep_in_keep_mode(self, transaction: Transaction) -> bool:
         return None
 
-    def _keep_in_discard_mode(self, transaction: Transaction) -> bool:  # noqa: ARG002
+    def _keep_in_discard_mode(self, transaction: Transaction) -> bool:
         return False
 
 

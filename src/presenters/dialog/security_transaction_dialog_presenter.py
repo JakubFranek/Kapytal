@@ -195,7 +195,7 @@ class SecurityTransactionDialogPresenter(TransactionDialogPresenter):
             cash_account = self._record_keeper.get_account(
                 cash_account_path, CashAccount
             )
-        except Exception as exception:  # noqa: BLE001
+        except Exception as exception:
             handle_exception(exception)
             return
 
@@ -219,7 +219,7 @@ class SecurityTransactionDialogPresenter(TransactionDialogPresenter):
                 cash_account_path,
                 tag_names,
             )
-        except Exception as exception:  # noqa: BLE001
+        except Exception as exception:
             handle_exception(exception)
             return
 
@@ -292,7 +292,7 @@ class SecurityTransactionDialogPresenter(TransactionDialogPresenter):
                 shares,
                 tag_names,
             )
-        except Exception as exception:  # noqa: BLE001
+        except Exception as exception:
             handle_exception(exception)
             return
 
@@ -350,7 +350,7 @@ class SecurityTransactionDialogPresenter(TransactionDialogPresenter):
             else:
                 self._dialog.set_shares_suffix("")
                 return
-        except Exception:  # noqa: BLE001
+        except Exception:
             self._dialog.set_shares_suffix("")
             return
 

@@ -46,7 +46,7 @@ class AttributeTableModel(QAbstractTableModel):
             return 0
         return len(self._attribute_stats)
 
-    def columnCount(self, parent: QModelIndex | None = None) -> int:  # noqa: ARG002
+    def columnCount(self, parent: QModelIndex | None = None) -> int:
         if not hasattr(self, "_column_count"):
             self._column_count = len(COLUMN_HEADERS)
         return self._column_count

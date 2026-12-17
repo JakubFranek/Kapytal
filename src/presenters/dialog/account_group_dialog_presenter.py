@@ -76,7 +76,7 @@ class AccountGroupDialogPresenter:
         logging.info(f"Adding AccountGroup: {path=}, {index=}")
         try:
             self._record_keeper.add_account_group(path, index)
-        except Exception as exception:  # noqa: BLE001
+        except Exception as exception:
             handle_exception(exception)
             return
 
@@ -110,7 +110,7 @@ class AccountGroupDialogPresenter:
             self._record_keeper.edit_account_group(
                 current_path=previous_path, new_path=new_path, index=new_index
             )
-        except Exception as exception:  # noqa: BLE001
+        except Exception as exception:
             handle_exception(exception)
             return
 

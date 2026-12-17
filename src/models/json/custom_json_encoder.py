@@ -6,7 +6,7 @@ from src.models.mixins.json_serializable_mixin import JSONSerializableMixin
 
 
 class CustomJSONEncoder(json.JSONEncoder):
-    def __init__(self, **kwargs: Any) -> None:  # noqa: ANN401
+    def __init__(self, **kwargs: Any) -> None:
         """Arguments indent and separators are overriden!"""
 
         if kwargs.get("indent") is None:
@@ -15,7 +15,7 @@ class CustomJSONEncoder(json.JSONEncoder):
             kwargs["separators"] = (", ", ": ")
         super().__init__(**kwargs)
 
-    def default(self, o: Any) -> Any:  # noqa: ANN401
+    def default(self, o: Any) -> Any:
         if isinstance(o, datetime):
             return o.isoformat()
         if isinstance(o, JSONSerializableMixin):

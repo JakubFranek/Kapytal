@@ -109,7 +109,7 @@ class CashAccountDialogPresenter:
             self._record_keeper.add_cash_account(
                 path, currency_code, initial_balance, iban, index
             )
-        except Exception as exception:  # noqa: BLE001
+        except Exception as exception:
             handle_exception(exception)
             return
 
@@ -134,7 +134,7 @@ class CashAccountDialogPresenter:
         new_parent_path, _, _ = new_path.rpartition("/")
         try:
             new_parent = self._record_keeper.get_account_group_or_none(new_parent_path)
-        except Exception as exception:  # noqa: BLE001
+        except Exception as exception:
             handle_exception(exception)
             return
         new_index = self._dialog.position - 1
@@ -156,7 +156,7 @@ class CashAccountDialogPresenter:
                 iban=new_iban,
                 index=new_index,
             )
-        except Exception as exception:  # noqa: BLE001
+        except Exception as exception:
             handle_exception(exception)
             return
 

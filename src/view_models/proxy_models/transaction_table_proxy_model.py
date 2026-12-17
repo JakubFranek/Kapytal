@@ -22,9 +22,9 @@ class TransactionTableProxyModel(QSortFilterProxyModel):
         self.invalidateFilter()
 
     def filterAcceptsRow(
-        self, source_row: int, source_parent: QModelIndex  # noqa: ARG002
+        self, source_row: int, source_parent: QModelIndex
     ) -> bool:
         source_model: TransactionTableModel = self.sourceModel()
-        transaction = source_model._transactions[source_row]  # noqa: SLF001
+        transaction = source_model._transactions[source_row]
 
         return self._transaction_filter.validate_transaction(transaction)

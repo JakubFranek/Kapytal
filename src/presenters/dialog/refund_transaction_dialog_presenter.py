@@ -111,7 +111,7 @@ class RefundTransactionDialogPresenter(TransactionDialogPresenter):
                 category_path_amount_pairs=category_amount_pairs,
                 tag_name_amount_pairs=tag_amount_pairs,
             )
-        except Exception as exception:  # noqa: BLE001
+        except Exception as exception:
             handle_exception(exception)
             return
 
@@ -195,7 +195,7 @@ class RefundTransactionDialogPresenter(TransactionDialogPresenter):
                 category_path_amount_pairs=category_amount_pairs,
                 tag_name_amount_pairs=tag_amount_pairs,
             )
-        except Exception as exception:  # noqa: BLE001
+        except Exception as exception:
             handle_exception(exception)
             return
 

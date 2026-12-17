@@ -37,7 +37,7 @@ class CashFlowTotalChartView(QChartView):
         self._font_bold.setPointSize(10)
         self._font_bold.setBold(True)
 
-    def load_data(self, stats: CashFlowStats) -> None:  # noqa: PLR0915
+    def load_data(self, stats: CashFlowStats) -> None:
         self._currency_code = stats.incomes.balance.currency.code
         self._decimals = stats.incomes.balance.currency.decimals
 
@@ -131,7 +131,7 @@ class CashFlowTotalChartView(QChartView):
 
     def on_hover(
         self,
-        state: bool,  # noqa: FBT001
+        state: bool,
         index: int,
         bar_set: QBarSet,
     ) -> None:

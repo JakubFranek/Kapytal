@@ -137,15 +137,15 @@ template_category_cz_file_path: Path
 
 
 def set_app_root_path(path: Path) -> None:
-    global app_root_path  # noqa: PLW0603
-    global settings_path  # noqa: PLW0603
-    global recent_files_path  # noqa: PLW0603
-    global backups_directory  # noqa: PLW0603
-    global logs_directory  # noqa: PLW0603
-    global demo_basic_file_path  # noqa: PLW0603
-    global demo_mortgage_file_path  # noqa: PLW0603
-    global template_category_en_file_path  # noqa: PLW0603
-    global template_category_cz_file_path  # noqa: PLW0603
+    global app_root_path
+    global settings_path
+    global recent_files_path
+    global backups_directory
+    global logs_directory
+    global demo_basic_file_path
+    global demo_mortgage_file_path
+    global template_category_en_file_path
+    global template_category_cz_file_path
 
     app_root_path = path
 

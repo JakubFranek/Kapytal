@@ -178,7 +178,7 @@ class CashTransferDialogPresenter(TransactionDialogPresenter):
                 amount_received,
                 tag_names,
             )
-        except Exception as exception:  # noqa: BLE001
+        except Exception as exception:
             handle_exception(exception)
             return
 
@@ -238,7 +238,7 @@ class CashTransferDialogPresenter(TransactionDialogPresenter):
                 amount_received,
                 tag_names,
             )
-        except Exception as exception:  # noqa: BLE001
+        except Exception as exception:
             handle_exception(exception)
             return
 

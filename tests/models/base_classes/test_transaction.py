@@ -21,7 +21,7 @@ from tests.models.test_assets.concrete_abcs import ConcreteTransaction
 @given(
     description=st.text(min_size=0, max_size=256),
     datetime_=st.datetimes(
-        min_value=datetime(1971, 1, 1),  # noqa: DTZ001
+        min_value=datetime(1971, 1, 1),
         timezones=st.just(user_settings.settings.time_zone),
     ),
 )
@@ -67,7 +67,7 @@ def test_invalid_datetime_type(description: str, datetime_: datetime) -> None:
 @given(
     description=st.text(min_size=0, max_size=256),
     datetime_=st.datetimes(
-        min_value=datetime(year=1971, month=1, day=1),  # noqa: DTZ001
+        min_value=datetime(year=1971, month=1, day=1),
         timezones=st.just(user_settings.settings.time_zone),
     ),
 )

@@ -81,7 +81,7 @@ class PieChartView(QChartView):
         self._callout = GeneralChartCallout(chart, QPointF(0, 0))
         self.signal_mouse_move.connect(self.update_callout)
 
-    def slice_hovered(self, state: bool, slice_: QPieSlice) -> None:  # noqa: FBT001
+    def slice_hovered(self, state: bool, slice_: QPieSlice) -> None:
         label = slice_.label()
         value = slice_.value()
         percentage = 100 * slice_.percentage()

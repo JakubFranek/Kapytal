@@ -195,7 +195,7 @@ class SecurityFormPresenter:
                 currency_code=currency_code,
                 shares_decimals=shares_decimals,
             )
-        except Exception as exception:  # noqa: BLE001
+        except Exception as exception:
             handle_exception(exception)
             return
 
@@ -226,7 +226,7 @@ class SecurityFormPresenter:
             self._record_keeper.edit_security(
                 uuid_=uuid, name=name, symbol=symbol, type_=type_
             )
-        except Exception as exception:  # noqa: BLE001
+        except Exception as exception:
             handle_exception(exception)
             return
 
@@ -255,7 +255,7 @@ class SecurityFormPresenter:
         logging.info(f"Removing {security}")
         try:
             self._record_keeper.remove_security(uuid)
-        except Exception as exception:  # noqa: BLE001
+        except Exception as exception:
             handle_exception(exception)
             return
 
@@ -331,7 +331,7 @@ class SecurityFormPresenter:
             security.set_price(date_, CashAmount(value, security.currency))
             if date_edited:
                 security.delete_price(self._dialog.original_date)
-        except Exception as exception:  # noqa: BLE001
+        except Exception as exception:
             handle_exception(exception)
             return
 
@@ -395,7 +395,7 @@ class SecurityFormPresenter:
             for date_, _ in selected_data_points:
                 security.delete_price(date_, update=False)
                 any_deleted = True
-        except Exception as exception:  # noqa: BLE001
+        except Exception as exception:
             handle_exception(exception)
 
         if any_deleted:
@@ -436,10 +436,10 @@ class SecurityFormPresenter:
             with path.open("r") as file:
                 reader = csv.reader(file)
                 for _date, _value in reader:
-                    date_ = datetime.strptime(_date, "%Y-%m-%d").date()  # noqa: DTZ007
+                    date_ = datetime.strptime(_date, "%Y-%m-%d").date()
                     value = CashAmount(_value, security.currency)
                     data.append((date_, value))
-        except Exception as exception:  # noqa: BLE001
+        except Exception as exception:
             handle_exception(exception)
             return
 
@@ -456,7 +456,7 @@ class SecurityFormPresenter:
 
         try:
             security.set_prices(filtered_data)
-        except Exception as exception:  # noqa: BLE001
+        except Exception as exception:
             handle_exception(exception)
             return
 

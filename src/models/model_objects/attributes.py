@@ -106,10 +106,10 @@ class Category(NameMixin, UUIDMixin):
             if self._parent == parent:
                 return
             if self._parent is not None:
-                self._parent._remove_child(self)  # noqa: SLF001
+                self._parent._remove_child(self)
 
         if parent is not None:
-            parent._add_child(self)  # noqa: SLF001
+            parent._add_child(self)
 
         self._parent = parent
 
@@ -133,7 +133,7 @@ class Category(NameMixin, UUIDMixin):
         node = self._parent
         while node is not None:
             ancestors.add(node)
-            node = node._parent  # noqa: SLF001
+            node = node._parent
         return frozenset(ancestors)
 
     @property
@@ -156,7 +156,7 @@ class Category(NameMixin, UUIDMixin):
             return True
         if len(self._children_tuple) == 0 or self == category:
             return False
-        for child in self._children_tuple:  # noqa: SIM110
+        for child in self._children_tuple:
             if child.is_ancestor_of(category):
                 return True
         return False
@@ -238,6 +238,6 @@ class Category(NameMixin, UUIDMixin):
         obj = Category(name, type_)
         if parent_path:
             obj._parent = categories[parent_path]
-            obj._parent._children_dict[index] = obj  # noqa: SLF001
-            obj._parent._update_children_tuple()  # noqa: SLF001
+            obj._parent._children_dict[index] = obj
+            obj._parent._update_children_tuple()
         return obj

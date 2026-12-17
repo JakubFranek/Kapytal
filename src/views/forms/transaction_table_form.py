@@ -64,7 +64,7 @@ class TransactionTableForm(CustomWidget, Ui_TransactionTableForm):
         self.selectedTransactionsLabel.setText(f"Selected Transactions: {count}")
         self.selectedTotalLabel.setText(f"Selected Total: {amount}")
 
-    def _create_context_menu(self, event: QContextMenuEvent) -> None:  # noqa: ARG002
+    def _create_context_menu(self, event: QContextMenuEvent) -> None:
         self.menu = QMenu(self)
         self.menu.addAction(self.actionEdit)
         self.menu.addAction(self.actionAddTags)

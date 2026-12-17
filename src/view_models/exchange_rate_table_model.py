@@ -79,7 +79,7 @@ class ExchangeRateTableModel(QAbstractTableModel):
             return 0
         return len(self._exchange_rates)
 
-    def columnCount(self, parent: QModelIndex = ...) -> int:  # noqa: ARG002
+    def columnCount(self, parent: QModelIndex = ...) -> int:
         if not hasattr(self, "_column_count"):
             self._column_count = len(COLUMN_HEADERS)
         return self._column_count

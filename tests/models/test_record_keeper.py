@@ -283,7 +283,7 @@ def test_add_security_account(
 @given(
     description=st.text(min_size=0, max_size=256),
     datetime_=st.datetimes(
-        min_value=datetime.now() + timedelta(days=1),  # noqa: DTZ005
+        min_value=datetime.now() + timedelta(days=1),
         timezones=st.just(user_settings.settings.time_zone),
     ),
     transaction_type=st.sampled_from(CashTransactionType),
@@ -358,7 +358,7 @@ def test_add_cash_transaction(
 @given(
     description=st.text(min_size=0, max_size=256),
     datetime_=st.datetimes(
-        min_value=datetime.now() + timedelta(days=1),  # noqa: DTZ005
+        min_value=datetime.now() + timedelta(days=1),
         timezones=st.just(user_settings.settings.time_zone),
     ),
     amount_sent=valid_decimals(min_value=Decimal("0.01")),

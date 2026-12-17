@@ -110,7 +110,7 @@ class StackedBarChartView(QChartView):
 
     def on_hover(
         self,
-        state: bool,  # noqa: FBT001
+        state: bool,
         index: int,
         bar_set: QBarSet,
     ) -> None:

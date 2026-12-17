@@ -72,7 +72,7 @@ class CategoryFormPresenter:
             QApplication.processEvents()
         try:
             self._update_model_data()
-        except:  # noqa: TRY203
+        except:
             raise
         finally:
             if no_of_transactions >= BUSY_DIALOG_TRANSACTION_LIMIT:
@@ -148,7 +148,7 @@ class CategoryFormPresenter:
         logging.info(f"Adding Category: {path=}, type={type_.name}, {index=}")
         try:
             self._record_keeper.add_category(path, type_, index)
-        except Exception as exception:  # noqa: BLE001
+        except Exception as exception:
             handle_exception(exception)
             return
 
@@ -184,7 +184,7 @@ class CategoryFormPresenter:
             self._record_keeper.edit_category(
                 current_path=previous_path, new_path=new_path, index=new_index
             )
-        except Exception as exception:  # noqa: BLE001
+        except Exception as exception:
             handle_exception(exception)
             return
 
@@ -217,7 +217,7 @@ class CategoryFormPresenter:
         logging.info(f"Removing Category at path='{item.path}'")
         try:
             self._record_keeper.remove_category(item.path)
-        except Exception as exception:  # noqa: BLE001
+        except Exception as exception:
             handle_exception(exception)
             return
 
@@ -430,8 +430,8 @@ class CategoryFormPresenter:
 
     def _transaction_table_form_data_changed(
         self,
-        *_: Any,  # noqa: ANN401
-        **__: Any,  # noqa: ANN401
+        *_: Any,
+        **__: Any,
     ) -> None:
         self._recalculate_data = True
 

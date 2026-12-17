@@ -79,7 +79,7 @@ class QuotesUpdateTableModel(QAbstractTableModel):
 
     def headerData(
         self, section: int, orientation: Qt.Orientation, role: int = ...
-    ) -> Any:  # noqa: ANN401
+    ) -> Any:
         if (
             role == Qt.ItemDataRole.DisplayRole
             and orientation == Qt.Orientation.Horizontal

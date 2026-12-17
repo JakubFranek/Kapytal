@@ -260,10 +260,10 @@ class CashAccount(Account):
 
         if parent_path:
             obj._parent = account_groups[parent_path]
-            obj._parent._children_dict[index] = obj  # noqa: SLF001
-            obj._parent._update_children_tuple()  # noqa: SLF001
+            obj._parent._children_dict[index] = obj
+            obj._parent._update_children_tuple()
             obj.event_balance_updated.append(
-                obj._parent._update_balances  # noqa: SLF001
+                obj._parent._update_balances
             )
             obj.event_balance_updated()
         return obj
@@ -1011,7 +1011,7 @@ class CashTransaction(CashRelatedTransaction):
             return frozenset((CategoryType.INCOME, CategoryType.DUAL_PURPOSE))
         return frozenset((CategoryType.EXPENSE, CategoryType.DUAL_PURPOSE))
 
-    def _get_amount(self, account: CashAccount) -> CashAmount:  # noqa: ARG002
+    def _get_amount(self, account: CashAccount) -> CashAmount:
         if self.type_ == CashTransactionType.INCOME:
             return self._amount
         return self._amount_negative
@@ -1527,10 +1527,10 @@ class RefundTransaction(CashRelatedTransaction):
         obj._datetime_created = datetime.fromisoformat(data["datetime_created"])
         return obj
 
-    def add_tags(self, tags: Collection[Attribute]) -> None:  # noqa: ARG002
+    def add_tags(self, tags: Collection[Attribute]) -> None:
         raise InvalidOperationError("Adding tags to RefundTransaction is forbidden.")
 
-    def remove_tags(self, tags: Collection[Attribute]) -> None:  # noqa: ARG002
+    def remove_tags(self, tags: Collection[Attribute]) -> None:
         raise InvalidOperationError(
             "Removing tags from RefundTransaction is forbidden."
         )
@@ -1814,7 +1814,7 @@ class RefundTransaction(CashRelatedTransaction):
                     f"{min_value} and {max_value}."
                 )
 
-    def _get_amount(self, account: CashAccount) -> CashAmount:  # noqa: ARG002
+    def _get_amount(self, account: CashAccount) -> CashAmount:
         return self._amount
 
 
@@ -1865,7 +1865,7 @@ def _is_category_related(category: Category, categories: Collection[Category]) -
         return True
     # check if 'category' is a parent of any of the Categories in 'categories'
     descendants = category.descendants
-    for _category in categories:  # noqa: SIM110
+    for _category in categories:
         if _category in descendants:
             return True
     return False

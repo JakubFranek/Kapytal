@@ -93,7 +93,7 @@ class TagFormPresenter:
             QApplication.processEvents()
         try:
             self._update_model_data()
-        except:  # noqa: TRY203
+        except:
             raise
         finally:
             if no_of_transactions >= BUSY_DIALOG_TRANSACTION_LIMIT:
@@ -121,7 +121,7 @@ class TagFormPresenter:
         logging.info(f"Adding Tag: {name=}")
         try:
             self._record_keeper.add_tag(name)
-        except Exception as exception:  # noqa: BLE001
+        except Exception as exception:
             handle_exception(exception)
             return
 
@@ -167,7 +167,7 @@ class TagFormPresenter:
             )
             self._update_model_data_with_busy_dialog()
             self._model.post_remove_item()
-        except Exception as exception:  # noqa: BLE001
+        except Exception as exception:
             handle_exception(exception)
             return
 
@@ -190,7 +190,7 @@ class TagFormPresenter:
                 self._update_model_data_with_busy_dialog()
                 self._model.post_remove_item()
                 any_deleted = True
-            except Exception as exception:  # noqa: BLE001
+            except Exception as exception:
                 handle_exception(exception)
         if any_deleted:
             self.event_data_changed()
@@ -232,7 +232,7 @@ class TagFormPresenter:
         )
 
     def _transaction_table_form_data_changed(
-        self, *_: Any, **__: Any  # noqa: ANN401
+        self, *_: Any, **__: Any
     ) -> None:
         self._recalculate_data = True
 

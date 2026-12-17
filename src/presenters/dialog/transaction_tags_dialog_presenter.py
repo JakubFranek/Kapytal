@@ -70,7 +70,7 @@ class TransactionTagsDialogPresenter:
             )
             self.event_data_changed(uuids)
             self._dialog.close()
-        except Exception as exception:  # noqa: BLE001
+        except Exception as exception:
             handle_exception(exception)
 
     def _remove_tags(self) -> None:
@@ -91,5 +91,5 @@ class TransactionTagsDialogPresenter:
             )
             self.event_data_changed(uuids)
             self._dialog.close()
-        except Exception as exception:  # noqa: BLE001
+        except Exception as exception:
             handle_exception(exception)

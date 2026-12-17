@@ -453,7 +453,7 @@ class TransactionsPresenter:
                 self._update_model_data()
                 self._model.post_remove_item()
                 any_deleted = True
-            except Exception as exception:  # noqa: BLE001
+            except Exception as exception:
                 handle_exception(exception)
         if any_deleted:
             self._update_number_of_shown_transactions()
@@ -620,7 +620,7 @@ class TransactionsPresenter:
             self._view.set_filter_tooltip(
                 self._transaction_filter_form_presenter.active_filter_names
             )
-        except:  # noqa: TRY203
+        except:
             raise
         finally:
             self._busy_dialog.close()

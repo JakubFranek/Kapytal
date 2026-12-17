@@ -138,7 +138,7 @@ class TransactionTableFormPresenter:
             self._form.setParent(parent, Qt.WindowType.Window)
             self._form.table_view.resizeColumnsToContents()
             self._form.show_form()
-        except:  # noqa: TRY203
+        except:
             raise
         finally:
             self._busy_dialog.close()
@@ -185,7 +185,7 @@ class TransactionTableFormPresenter:
             if column == TransactionTableColumn.AMOUNT_NATIVE:
                 self._form.table_view.setColumnHidden(column, not any_non_base_amount)
             if column in COLUMNS_HIDDEN_BY_DEFAULT:
-                self._form.table_view.setColumnHidden(column, True)  # noqa: FBT003
+                self._form.table_view.setColumnHidden(column, True)
 
     def _initialize_presenters(self) -> None:
         self._cash_transaction_dialog_presenter = CashTransactionDialogPresenter(

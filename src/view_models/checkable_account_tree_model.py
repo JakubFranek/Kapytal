@@ -52,7 +52,7 @@ class AccountTreeNode:
     def _set_check_state_recursive(self, check_state: Qt.CheckState) -> None:
         self._set_check_state(check_state)
         for child in self.children:
-            child._set_check_state_recursive(check_state)  # noqa: SLF001
+            child._set_check_state_recursive(check_state)
 
     def update_check_state(self) -> None:
         """Updates check state of this node and its parents."""
@@ -206,7 +206,7 @@ class CheckableAccountTreeModel(QAbstractItemModel):
             parent_row = grandparent.children.index(parent)
         return QAbstractItemModel.createIndex(self, parent_row, 0, parent)
 
-    def data(  # noqa: PLR0911, C901
+    def data(
         self, index: QModelIndex, role: int = ...
     ) -> str | Qt.AlignmentFlag | None:
         if not index.isValid():

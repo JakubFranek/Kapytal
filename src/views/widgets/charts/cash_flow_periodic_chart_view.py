@@ -31,7 +31,7 @@ class ChartData(Enum):
 
 
 class BarSet(QBarSet):
-    def __init__(self, *args: Any, **kwargs: Any) -> None:  # noqa: ANN401
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
         self.extra_text: list[str] = []
 
@@ -188,7 +188,7 @@ class CashFlowPeriodicChartView(QChartView):
 
     def on_hover(
         self,
-        state: bool,  # noqa: FBT001
+        state: bool,
         index: int,
         bar_set: BarSet,
     ) -> None:

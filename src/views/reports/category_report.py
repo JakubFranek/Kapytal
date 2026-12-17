@@ -219,12 +219,12 @@ class CategoryReport(CustomWidget, Ui_CategoryReport):
             else:
                 for column in range(1, self.treeView.model().columnCount() - 2):
                     self.treeView.hideColumn(column)
-        except:  # noqa: TRY203
+        except:
             raise
         finally:
             self._busy_dialog.close()
 
-    def _create_context_menu(self, event: QContextMenuEvent) -> None:  # noqa: ARG002
+    def _create_context_menu(self, event: QContextMenuEvent) -> None:
         self.menu = QMenu(self)
         self.menu.addAction(self.actionShow_Transactions)
         self.menu.popup(QCursor.pos())

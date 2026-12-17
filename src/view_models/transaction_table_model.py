@@ -120,12 +120,12 @@ class TransactionTableModel(QAbstractTableModel):
             return 0
         return self._row_count
 
-    def columnCount(self, parent: QModelIndex | None = None) -> int:  # noqa: ARG002
+    def columnCount(self, parent: QModelIndex | None = None) -> int:
         if not hasattr(self, "_column_count"):
             self._column_count = len(TRANSACTION_TABLE_COLUMN_HEADERS)
         return self._column_count
 
-    def data(  # noqa: PLR0911
+    def data(
         self, index: QModelIndex, role: int = ...
     ) -> str | float | QIcon | Qt.AlignmentFlag | QBrush | QFont | None:
         if not index.isValid():
@@ -237,7 +237,7 @@ class TransactionTableModel(QAbstractTableModel):
         row = self._transactions.index(item)
         return QAbstractTableModel.createIndex(self, row, 0)
 
-    def _get_display_role_data(  # noqa: PLR0911, PLR0912, C901
+    def _get_display_role_data(
         self, transaction: Transaction, column: int
     ) -> str | None:
         if column == TransactionTableColumn.DATETIME:
@@ -306,7 +306,7 @@ class TransactionTableModel(QAbstractTableModel):
             return transaction.datetime_created.strftime("%Y-%m-%d %H:%M:%S")
         return None
 
-    def _get_decoration_role_data(  # noqa: PLR0911, PLR0912, C901
+    def _get_decoration_role_data(
         self, transaction: Transaction, column: int
     ) -> QIcon | None:
         if column == TransactionTableColumn.TYPE:
@@ -370,7 +370,7 @@ class TransactionTableModel(QAbstractTableModel):
             return icons.split_attribute
         return None
 
-    def _get_user_role_data(  # noqa: PLR0911
+    def _get_user_role_data(
         self, transaction: Transaction, column: int
     ) -> float | str:
         if column == TransactionTableColumn.DATETIME:
@@ -424,7 +424,7 @@ class TransactionTableModel(QAbstractTableModel):
             return ALIGNMENT_RIGHT
         return None
 
-    def _get_foreground_role_data(  # noqa: PLR0911, C901, PLR0912
+    def _get_foreground_role_data(
         self, transaction: Transaction, column: int
     ) -> QBrush | None:
         if column in COLUMNS_TRANSACTION_AMOUNTS:
@@ -561,7 +561,7 @@ class TransactionTableModel(QAbstractTableModel):
     ) -> str:
         try:
             amount: CashAmount = transaction.get_amount()
-        except Exception:  # noqa: BLE001
+        except Exception:
             return ""  # probably a CashTransfer or SecurityTransfer
 
         if base:

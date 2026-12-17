@@ -236,7 +236,7 @@ class PeriodicCategoryStatsTreeModel(QAbstractItemModel):
             return len(item.children)
         return len(self._root_row_objects)
 
-    def columnCount(self, parent: QModelIndex = ...) -> int:  # noqa: ARG002
+    def columnCount(self, parent: QModelIndex = ...) -> int:
         if not hasattr(self, "_column_count"):
             self._column_count = len(self._column_headers)
         return self._column_count

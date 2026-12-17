@@ -77,7 +77,7 @@ class SecurityAccountDialogPresenter:
         logging.info(f"Adding SecurityAccount: {path=}, {index=}")
         try:
             self._record_keeper.add_security_account(path, index)
-        except Exception as exception:  # noqa: BLE001
+        except Exception as exception:
             handle_exception(exception)
             return
 
@@ -111,7 +111,7 @@ class SecurityAccountDialogPresenter:
             self._record_keeper.edit_security_account(
                 current_path=previous_path, new_path=new_path, index=new_index
             )
-        except Exception as exception:  # noqa: BLE001
+        except Exception as exception:
             handle_exception(exception)
             return
 

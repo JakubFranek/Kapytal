@@ -307,7 +307,7 @@ class TransactionFilterFormPresenter:
             return
         try:
             self._update_filter_from_form()
-        except Exception as exception:  # noqa: BLE001
+        except Exception as exception:
             handle_exception(exception)
             return
         self._account_filter_mode = self._form.account_filter_mode
@@ -458,7 +458,7 @@ class TransactionFilterFormPresenter:
             )
         return filter_
 
-    def _log_filter_differences(  # noqa: C901, PLR0912
+    def _log_filter_differences(
         self, new_filter: TransactionFilter
     ) -> None:
         old_filter = self._transaction_filter
@@ -622,7 +622,7 @@ class TransactionFilterFormPresenter:
         for uuid_string in self._form.uuids:
             try:
                 UUID(uuid_string)
-            except Exception:  # noqa: BLE001
+            except Exception:
                 display_error_message(
                     "<html>Invalid UUID format specified in UUID Filter:<br/>"
                     f"<tt>{uuid_string}</tt>",

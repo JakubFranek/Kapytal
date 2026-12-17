@@ -66,7 +66,7 @@ class CashFlowReportPresenter:
         QApplication.processEvents()
         try:
             self._create_total_cash_flow_report()
-        except Exception as exception:  # noqa: BLE001
+        except Exception as exception:
             handle_exception(exception)
         finally:
             self._busy_dialog.close()
@@ -81,7 +81,7 @@ class CashFlowReportPresenter:
         QApplication.processEvents()
         try:
             self._create_periodic_cash_flow_report(period_type, title)
-        except Exception as exception:  # noqa: BLE001
+        except Exception as exception:
             handle_exception(exception)
         finally:
             self._busy_dialog.close()
@@ -332,7 +332,7 @@ class CashFlowReportPresenter:
 
     def _activate_recalculate_action(
         self,
-        *_: Any,  # noqa: ANN401
+        *_: Any,
     ) -> None:
         # *_ due to event_data_changed being called with argument UUIDs
         self._report.set_recalculate_report_action_state(enabled=True)

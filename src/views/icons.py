@@ -96,34 +96,34 @@ password: QIcon | None = None
 document_import: QIcon | None = None
 
 
-def setup() -> None:  # noqa: PLR0915
-    global folder_open, folder_closed, security_account  # noqa: PLW0603
-    global cash_account, cash_account_empty  # noqa: PLW0603
-    global select_all, unselect_all  # noqa: PLW0603
-    global select_cash_accounts, select_security_accounts, select_this  # noqa: PLW0603
-    global income, expense, refund, cash_transfer, buy, sell, dividend  # noqa: PLW0603
-    global security_transfer, payee, split_attribute  # noqa: PLW0603
-    global base_currency, question, disk, disk_warning, disks  # noqa: PLW0603
-    global open_file, currency, quit_, security, category, settings  # noqa: PLW0603
-    global about, account_tree, add_account_group, edit_account_group  # noqa: PLW0603
-    global exchange_rate, add_cash_account, edit_cash_account  # noqa: PLW0603
-    global add_cash_transaction, edit_cash_transaction  # noqa: PLW0603
-    global add_category, edit_category, add_currency  # noqa: PLW0603
-    global add_payee, edit_payee  # noqa: PLW0603
-    global add_security_account, edit_security_account  # noqa: PLW0603
-    global add_security, edit_security, set_security_price  # noqa: PLW0603
-    global magnifier  # noqa: PLW0603
-    global tag, add_tag, edit_tag, remove_tag  # noqa: PLW0603
-    global filter_, filter_warning  # noqa: PLW0603
-    global expand, expand_below, collapse  # noqa: PLW0603
-    global add, edit, remove, duplicate  # noqa: PLW0603
-    global hourglass  # noqa: PLW0603
-    global arrow_right, arrow_left, home  # noqa: PLW0603
-    global bar_chart, pie_chart, calendar  # noqa: PLW0603
-    global document_smiley, document_clock, document_plus  # noqa: PLW0603
-    global book_question, table, percent  # noqa: PLW0603
-    global swap, refresh, clipboard_text, globe, sum_, securities  # noqa: PLW0603
-    global password, document_import  # noqa: PLW0603
+def setup() -> None:
+    global folder_open, folder_closed, security_account
+    global cash_account, cash_account_empty
+    global select_all, unselect_all
+    global select_cash_accounts, select_security_accounts, select_this
+    global income, expense, refund, cash_transfer, buy, sell, dividend
+    global security_transfer, payee, split_attribute
+    global base_currency, question, disk, disk_warning, disks
+    global open_file, currency, quit_, security, category, settings
+    global about, account_tree, add_account_group, edit_account_group
+    global exchange_rate, add_cash_account, edit_cash_account
+    global add_cash_transaction, edit_cash_transaction
+    global add_category, edit_category, add_currency
+    global add_payee, edit_payee
+    global add_security_account, edit_security_account
+    global add_security, edit_security, set_security_price
+    global magnifier
+    global tag, add_tag, edit_tag, remove_tag
+    global filter_, filter_warning
+    global expand, expand_below, collapse
+    global add, edit, remove, duplicate
+    global hourglass
+    global arrow_right, arrow_left, home
+    global bar_chart, pie_chart, calendar
+    global document_smiley, document_clock, document_plus
+    global book_question, table, percent
+    global swap, refresh, clipboard_text, globe, sum_, securities
+    global password, document_import
 
     QDir.addSearchPath(
         "icons_32",

@@ -902,7 +902,7 @@ class TransactionFilterForm(CustomWidget, Ui_TransactionFilterForm):
 
     def _create_account_filter_context_menu(
         self,
-        event: QContextMenuEvent,  # noqa: ARG002
+        event: QContextMenuEvent,
     ) -> None:
         self.menu = QMenu(self)
         self.menu.addAction(self.actionSelectAllCashAccountsBelow)

@@ -71,7 +71,7 @@ class NetWorthReportPresenter:
         QApplication.processEvents()
         try:
             self._create_accounts_report()
-        except:  # noqa: TRY203
+        except:
             raise
         finally:
             self._busy_dialog.close()
@@ -84,7 +84,7 @@ class NetWorthReportPresenter:
         QApplication.processEvents()
         try:
             self._create_asset_type_report()
-        except:  # noqa: TRY203
+        except:
             raise
         finally:
             self._busy_dialog.close()
@@ -97,7 +97,7 @@ class NetWorthReportPresenter:
         QApplication.processEvents()
         try:
             self._create_time_report()
-        except:  # noqa: TRY203
+        except:
             raise
         finally:
             self._busy_dialog.close()

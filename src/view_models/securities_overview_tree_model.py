@@ -539,7 +539,7 @@ class SecuritiesOverviewTreeModel(QAbstractItemModel):
     def _get_tooltip_role_header_data(
         self,
         column: int,
-        item: SecurityStatsItem | None,  # noqa: ARG002
+        item: SecurityStatsItem | None,
     ) -> str | None:
         if column in COLUMN_HEADER_TOOLTIPS:
             return COLUMN_HEADER_TOOLTIPS[column]

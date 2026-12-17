@@ -126,7 +126,7 @@ class Currency(CopyableMixin, JSONSerializableMixin):
             if factor is not None:
                 return factor
             reversed_cache_key = f"{target_currency.code}/{self._code}"
-            factor = target_currency._factor_cache.get(  # noqa: SLF001
+            factor = target_currency._factor_cache.get(
                 reversed_cache_key
             )
             if factor is not None:
@@ -542,14 +542,14 @@ class CashAmount(CopyableMixin):
 
     def __neg__(self) -> CashAmount:
         obj = object.__new__(CashAmount)
-        obj._raw_value = -self._raw_value  # noqa: SLF001
-        obj._currency = self._currency  # noqa: SLF001
+        obj._raw_value = -self._raw_value
+        obj._currency = self._currency
         return obj
 
     def __abs__(self) -> CashAmount:
         obj = object.__new__(CashAmount)
-        obj._raw_value = abs(self._raw_value)  # noqa: SLF001
-        obj._currency = self._currency  # noqa: SLF001
+        obj._raw_value = abs(self._raw_value)
+        obj._currency = self._currency
         return obj
 
     def __add__(self, /, __o: object) -> CashAmount:
@@ -669,8 +669,8 @@ class CashAmount(CopyableMixin):
             return target_currency.zero_amount
         factor = self._currency.get_conversion_factor(target_currency, date_)
         obj = object.__new__(CashAmount)
-        obj._raw_value = self._raw_value * factor  # noqa: SLF001
-        obj._currency = target_currency  # noqa: SLF001
+        obj._raw_value = self._raw_value * factor
+        obj._currency = target_currency
         return obj
 
     def serialize(self) -> str:

@@ -88,7 +88,7 @@ def contains_timestamp(path: Path, suffix: str) -> bool:
     stem = str(path).removesuffix(suffix)
     timestamp = stem[-len(constants.TIMESTAMP_EXAMPLE) :]
     try:
-        datetime.strptime(timestamp, constants.TIMESTAMP_FORMAT)  # noqa: DTZ007
+        datetime.strptime(timestamp, constants.TIMESTAMP_FORMAT)
     except ValueError:
         return False
     else:

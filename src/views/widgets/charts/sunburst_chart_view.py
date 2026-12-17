@@ -262,7 +262,7 @@ class SunburstChartView(QChartView):
                 empty=True,
             )
 
-    def slice_hovered(self, enter: bool, slice_: SunburstSlice) -> None:  # noqa: FBT001
+    def slice_hovered(self, enter: bool, slice_: SunburstSlice) -> None:
         node = slice_.node
 
         self._update_callout(node.get_callout_text())

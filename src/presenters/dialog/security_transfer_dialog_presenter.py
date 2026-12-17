@@ -24,7 +24,7 @@ from src.views.utilities.handle_exception import display_error_message
 class SecurityTransferDialogPresenter(TransactionDialogPresenter):
     def run_add_dialog(self, selected_accounts: Collection[Account]) -> None:
         logging.debug("Running SecurityTransferDialog (edit_mode=ADD)")
-        if len(self._record_keeper.security_accounts) < 2:  # noqa: PLR2004
+        if len(self._record_keeper.security_accounts) < 2:
             display_error_message(
                 "Create at least two Security Accounts before creating a "
                 "Security Transfer.",
@@ -178,7 +178,7 @@ class SecurityTransferDialogPresenter(TransactionDialogPresenter):
                 recipient_path,
                 tag_names,
             )
-        except Exception as exception:  # noqa: BLE001
+        except Exception as exception:
             handle_exception(exception)
             return
 
@@ -241,7 +241,7 @@ class SecurityTransferDialogPresenter(TransactionDialogPresenter):
                 recipient_path,
                 tag_names,
             )
-        except Exception as exception:  # noqa: BLE001
+        except Exception as exception:
             handle_exception(exception)
             return
 
@@ -289,7 +289,7 @@ class SecurityTransferDialogPresenter(TransactionDialogPresenter):
             else:
                 self._dialog.set_shares_suffix("")
                 return
-        except Exception:  # noqa: BLE001
+        except Exception:
             self._dialog.set_shares_suffix("")
             return
 

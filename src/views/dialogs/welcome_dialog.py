@@ -84,7 +84,7 @@ class WelcomeDialog(CustomDialog, Ui_WelcomeDialog):
 
         self.menu_demo_template = None
 
-    def closeEvent(self, a0: QCloseEvent) -> None:  # noqa: ARG002
+    def closeEvent(self, a0: QCloseEvent) -> None:
         self.signal_close.emit()  # needed to re-enable MainView
 
     def set_open_recent_file_button(

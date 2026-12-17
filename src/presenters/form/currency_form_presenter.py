@@ -134,7 +134,7 @@ class CurrencyFormPresenter:
         logging.info(f"Adding Currency: {code=}, {decimals=}")
         try:
             self._record_keeper.add_currency(code, decimals)
-        except Exception as exception:  # noqa: BLE001
+        except Exception as exception:
             handle_exception(exception)
             return
 
@@ -156,7 +156,7 @@ class CurrencyFormPresenter:
         logging.info(f"Setting {currency.code} as base currency")
         try:
             self._record_keeper.set_base_currency(currency.code)
-        except Exception as exception:  # noqa: BLE001
+        except Exception as exception:
             handle_exception(exception)
             return
 
@@ -176,7 +176,7 @@ class CurrencyFormPresenter:
         logging.info(f"Removing Currency: {currency.code}")
         try:
             self._record_keeper.remove_currency(currency.code)
-        except Exception as exception:  # noqa: BLE001
+        except Exception as exception:
             handle_exception(exception)
             return
 
@@ -214,7 +214,7 @@ class CurrencyFormPresenter:
         logging.info(f"Adding ExchangeRate: {primary_code}/{secondary_code}")
         try:
             self._record_keeper.add_exchange_rate(primary_code, secondary_code)
-        except Exception as exception:  # noqa: BLE001
+        except Exception as exception:
             handle_exception(exception)
             return
 
@@ -244,7 +244,7 @@ class CurrencyFormPresenter:
         logging.info(f"Removing ExchangeRate: {exchange_rate!s}")
         try:
             self._record_keeper.remove_exchange_rate(str(exchange_rate))
-        except Exception as exception:  # noqa: BLE001
+        except Exception as exception:
             handle_exception(exception)
             return
 
@@ -323,7 +323,7 @@ class CurrencyFormPresenter:
             exchange_rate.set_rate(date_, value)
             if date_edited:
                 exchange_rate.delete_rate(self._dialog.original_date)
-        except Exception as exception:  # noqa: BLE001
+        except Exception as exception:
             handle_exception(exception)
             return
 
@@ -388,7 +388,7 @@ class CurrencyFormPresenter:
             for date_, _ in selected_data_points:
                 exchange_rate.delete_rate(date_, update=False)
                 any_deleted = True
-        except Exception as exception:  # noqa: BLE001
+        except Exception as exception:
             handle_exception(exception)
 
         if any_deleted:
@@ -428,10 +428,10 @@ class CurrencyFormPresenter:
             with path.open("r") as file:
                 reader = csv.reader(file)
                 for _date, _value in reader:
-                    date_ = datetime.strptime(_date, "%Y-%m-%d").date()  # noqa: DTZ007
+                    date_ = datetime.strptime(_date, "%Y-%m-%d").date()
                     value = Decimal(_value)
                     data.append((date_, value))
-        except Exception as exception:  # noqa: BLE001
+        except Exception as exception:
             handle_exception(exception)
             return
 
@@ -448,7 +448,7 @@ class CurrencyFormPresenter:
 
         try:
             exchange_rate.set_rates(filtered_data)
-        except Exception as exception:  # noqa: BLE001
+        except Exception as exception:
             handle_exception(exception)
             return
 

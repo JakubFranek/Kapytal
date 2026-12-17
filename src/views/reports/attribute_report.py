@@ -229,12 +229,12 @@ class AttributeReport(CustomWidget, Ui_AttributeReport):
             else:
                 for column in range(self.tableView.model().columnCount() - 2):
                     self.tableView.hideColumn(column)
-        except:  # noqa: TRY203
+        except:
             raise
         finally:
             self._busy_dialog.close()
 
-    def _create_context_menu(self, event: QContextMenuEvent) -> None:  # noqa: ARG002
+    def _create_context_menu(self, event: QContextMenuEvent) -> None:
         self.menu = QMenu(self)
         self.menu.addAction(self.actionShow_Transactions)
         self.menu.popup(QCursor.pos())

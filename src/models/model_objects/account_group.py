@@ -44,10 +44,10 @@ class AccountGroup(NameMixin, BalanceMixin, UUIDMixin):
             if self._parent == parent:
                 return
             if self._parent is not None:
-                self._parent._remove_child(self)  # noqa: SLF001
+                self._parent._remove_child(self)
 
         if parent is not None:
-            parent._add_child(self)  # noqa: SLF001
+            parent._add_child(self)
 
         self._parent = parent
 
@@ -83,7 +83,7 @@ class AccountGroup(NameMixin, BalanceMixin, UUIDMixin):
         currencies = set()
         for child in self._children_tuple:
             if isinstance(child, AccountGroup):
-                currencies.union(child._get_children_currencies())  # noqa: SLF001
+                currencies.union(child._get_children_currencies())
             elif child.currency is not None:
                 currencies.add(child.currency)
         return frozenset(currencies)
@@ -182,10 +182,10 @@ class AccountGroup(NameMixin, BalanceMixin, UUIDMixin):
         obj._uuid = UUID(data["uuid"])
         if parent_path and index is not None:
             obj._parent = account_groups[parent_path]
-            obj._parent._children_dict[index] = obj  # noqa: SLF001
-            obj._parent._update_children_tuple()  # noqa: SLF001
+            obj._parent._children_dict[index] = obj
+            obj._parent._update_children_tuple()
             obj.event_balance_updated.append(
-                obj._parent._update_balances  # noqa: SLF001
+                obj._parent._update_balances
             )
         return obj
 

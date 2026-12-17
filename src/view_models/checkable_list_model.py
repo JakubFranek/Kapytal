@@ -80,7 +80,7 @@ class CheckableListModel(QAbstractListModel):
     def setData(  # type: ignore[override]
         self,
         index: QModelIndex,
-        value: Any,  # noqa: ANN401
+        value: Any,
         role: int = ...,
     ) -> bool | None:
         if role == Qt.ItemDataRole.CheckStateRole:
@@ -100,7 +100,7 @@ class CheckableListModel(QAbstractListModel):
             return Qt.ItemFlag.NoItemFlags
         return FLAGS_CHECKABLE
 
-    def get_selected_item(self) -> Any | None:  # noqa: ANN401
+    def get_selected_item(self) -> Any | None:
         indexes = self._list_view.selectedIndexes()
         if self._proxy is not None:
             indexes = [self._proxy.mapToSource(index) for index in indexes]

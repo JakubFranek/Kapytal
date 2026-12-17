@@ -347,7 +347,7 @@ def test_invalid_shares_decimals(
     security=securities(),
     security_account=security_accounts(),
     datetime_=st.datetimes(
-        min_value=datetime(1900, 1, 1),  # noqa: DTZ001
+        min_value=datetime(1900, 1, 1),
         timezones=st.just(user_settings.settings.time_zone),
     ),
     data=st.data(),

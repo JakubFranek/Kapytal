@@ -69,7 +69,7 @@ class SecurityAccountTableModel(QAbstractTableModel):
             return 0
         return len(self._securities)
 
-    def columnCount(self, parent: QModelIndex | None = None) -> int:  # noqa: ARG002
+    def columnCount(self, parent: QModelIndex | None = None) -> int:
         if not hasattr(self, "_column_count"):
             self._column_count = len(COLUMN_HEADERS)
         return self._column_count
@@ -105,7 +105,7 @@ class SecurityAccountTableModel(QAbstractTableModel):
             return ALIGNMENT_RIGHT
         return None
 
-    def _get_display_role_data(  # noqa: PLR0911
+    def _get_display_role_data(
         self, column: int, security: Security, shares: Decimal
     ) -> str | None:
         if column == SecurityAccountTableColumn.SECURITY_NAME:
@@ -129,7 +129,7 @@ class SecurityAccountTableModel(QAbstractTableModel):
                 return "Error!"
         return None
 
-    def _get_foreground_role_data(  # noqa: PLR0911
+    def _get_foreground_role_data(
         self, column: int, security: Security, shares: Decimal
     ) -> QBrush | None:
         if column == SecurityAccountTableColumn.SHARES:
@@ -150,7 +150,7 @@ class SecurityAccountTableModel(QAbstractTableModel):
             return None
         return None
 
-    def _get_user_role_data(  # noqa: PLR0911
+    def _get_user_role_data(
         self, column: int, security: Security, shares: Decimal
     ) -> str | float | None:
         if column == SecurityAccountTableColumn.SECURITY_NAME:

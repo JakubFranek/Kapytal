@@ -43,11 +43,11 @@ class Account(CopyableMixin, NameMixin, UUIDMixin, BalanceMixin, ABC):
             if self._parent == parent:
                 return
             if self._parent is not None:
-                self._parent._remove_child(self)  # noqa: SLF001
+                self._parent._remove_child(self)
                 self.event_balance_updated()
 
         if parent is not None:
-            parent._add_child(self)  # noqa: SLF001
+            parent._add_child(self)
 
         self._parent = parent
 

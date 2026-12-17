@@ -96,7 +96,7 @@ class QuotesUpdateFormPresenter:
         QApplication.processEvents()
         try:
             self._download_quotes()
-        except:  # noqa: TRY203
+        except:
             raise
         finally:
             self._busy_dialog.close()
@@ -129,7 +129,7 @@ class QuotesUpdateFormPresenter:
             data = (security, "Error!", "Error!")
             self._model.load_single_data(data)
             return
-        except Exception as exception:  # noqa: BLE001
+        except Exception as exception:
             handle_exception(exception)
             return
 
@@ -150,7 +150,7 @@ class QuotesUpdateFormPresenter:
         try:
             date_, rate = get_latest_quote(exchange_rate_ticker)
             logging.debug(f"Downloaded {exchange_rate} quote: {rate} on {date_}")
-        except Exception:  # noqa: BLE001
+        except Exception:
             try:
                 exchange_rate_ticker = (
                     exchange_rate.primary_currency.code
@@ -163,7 +163,7 @@ class QuotesUpdateFormPresenter:
                 data = (exchange_rate, "Error!", "Error!")
                 self._model.load_single_data(data)
                 return
-            except Exception as exception:  # noqa: BLE001
+            except Exception as exception:
                 handle_exception(exception)
                 return
 

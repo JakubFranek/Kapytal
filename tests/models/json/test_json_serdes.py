@@ -53,12 +53,12 @@ def test_record_keeper_currencies_exchange_rates() -> None:
     record_keeper.add_currency("USD", 2)
     record_keeper.add_exchange_rate("EUR", "CZK")
     record_keeper.add_exchange_rate("USD", "EUR")
-    serialized = record_keeper.serialize(lambda *args, **kwargs: None)  # noqa: ARG005
+    serialized = record_keeper.serialize(lambda *args, **kwargs: None)
     serialized = json.dumps(serialized, cls=CustomJSONEncoder)
     decoded = json.loads(serialized, cls=CustomJSONDecoder)
     decoded = RecordKeeper.deserialize(
         decoded,
-        lambda *args, **kwargs: None,  # noqa: ARG005
+        lambda *args, **kwargs: None,
     )
 
     assert isinstance(decoded, RecordKeeper)
@@ -77,12 +77,12 @@ def test_record_keeper_account_groups() -> None:
     record_keeper.add_account_group("A1/A2/A3")
     record_keeper.add_account_group("B1")
     record_keeper.add_account_group("C1")
-    serialized = record_keeper.serialize(lambda *args, **kwargs: None)  # noqa: ARG005
+    serialized = record_keeper.serialize(lambda *args, **kwargs: None)
     serialized = json.dumps(serialized, cls=CustomJSONEncoder)
     decoded = json.loads(serialized, cls=CustomJSONDecoder)
     decoded = RecordKeeper.deserialize(
         decoded,
-        lambda *args, **kwargs: None,  # noqa: ARG005
+        lambda *args, **kwargs: None,
     )
     assert isinstance(decoded, RecordKeeper)
     assert len(record_keeper.account_groups) == len(decoded.account_groups)
@@ -101,12 +101,12 @@ def test_record_keeper_accounts() -> None:
         "Cash Accounts/EUR Account", "EUR", 0, IBANS_VALID[1]
     )
     record_keeper.add_security_account("Security Accounts/Degiro")
-    serialized = record_keeper.serialize(lambda *args, **kwargs: None)  # noqa: ARG005
+    serialized = record_keeper.serialize(lambda *args, **kwargs: None)
     serialized = json.dumps(serialized, cls=CustomJSONEncoder)
     decoded = json.loads(serialized, cls=CustomJSONDecoder)
     decoded = RecordKeeper.deserialize(
         decoded,
-        lambda *args, **kwargs: None,  # noqa: ARG005
+        lambda *args, **kwargs: None,
     )
     assert isinstance(decoded, RecordKeeper)
     assert len(record_keeper.accounts) == len(decoded.accounts)
@@ -134,12 +134,12 @@ def test_record_keeper_securities() -> None:
     record_keeper.add_security(
         "ČSOB Dynamický penzijní fond", "CSOB.DYN", "Pension Fund", "CZK", 1
     )
-    serialized = record_keeper.serialize(lambda *args, **kwargs: None)  # noqa: ARG005
+    serialized = record_keeper.serialize(lambda *args, **kwargs: None)
     serialized = json.dumps(serialized, cls=CustomJSONEncoder)
     decoded = json.loads(serialized, cls=CustomJSONDecoder)
     decoded = RecordKeeper.deserialize(
         decoded,
-        lambda *args, **kwargs: None,  # noqa: ARG005
+        lambda *args, **kwargs: None,
     )
     assert isinstance(decoded, RecordKeeper)
     assert len(record_keeper.securities) == len(decoded.securities)
@@ -155,12 +155,12 @@ def test_record_keeper_tags_and_payees(
     record_keeper = RecordKeeper()
     record_keeper._tags = tags
     record_keeper._payees = payees
-    serialized = record_keeper.serialize(lambda *args, **kwargs: None)  # noqa: ARG005
+    serialized = record_keeper.serialize(lambda *args, **kwargs: None)
     serialized = json.dumps(serialized, cls=CustomJSONEncoder)
     decoded = json.loads(serialized, cls=CustomJSONDecoder)
     decoded = RecordKeeper.deserialize(
         decoded,
-        lambda *args, **kwargs: None,  # noqa: ARG005
+        lambda *args, **kwargs: None,
     )
     assert isinstance(decoded, RecordKeeper)
     assert len(record_keeper.tags) == len(decoded.tags)
@@ -179,12 +179,12 @@ def test_record_keeper_categories() -> None:
     record_keeper.add_category("Housing/Water")
     record_keeper.add_category("Food/Work lunch")
     record_keeper.add_category("Splitting costs", CategoryType.DUAL_PURPOSE)
-    serialized = record_keeper.serialize(lambda *args, **kwargs: None)  # noqa: ARG005
+    serialized = record_keeper.serialize(lambda *args, **kwargs: None)
     serialized = json.dumps(serialized, cls=CustomJSONEncoder)
     decoded = json.loads(serialized, cls=CustomJSONDecoder)
     decoded = RecordKeeper.deserialize(
         decoded,
-        lambda *args, **kwargs: None,  # noqa: ARG005
+        lambda *args, **kwargs: None,
     )
     assert isinstance(decoded, RecordKeeper)
     assert len(record_keeper.categories) == len(decoded.categories)
@@ -268,12 +268,12 @@ def test_record_keeper_transactions() -> None:
         "ČSOB penzijní účet 2",
     )
 
-    serialized = record_keeper.serialize(lambda *args, **kwargs: None)  # noqa: ARG005
+    serialized = record_keeper.serialize(lambda *args, **kwargs: None)
     serialized = json.dumps(serialized, cls=CustomJSONEncoder)
     decoded = json.loads(serialized, cls=CustomJSONDecoder)
     decoded = RecordKeeper.deserialize(
         decoded,
-        lambda *args, **kwargs: None,  # noqa: ARG005
+        lambda *args, **kwargs: None,
     )
     assert isinstance(decoded, RecordKeeper)
     assert decoded.currencies == record_keeper.currencies
@@ -298,7 +298,7 @@ def test_record_keeper_transactions_invalid_datatype() -> None:
             None,
             None,
             None,
-            lambda *args, **kwargs: None,  # noqa: ARG005
+            lambda *args, **kwargs: None,
         )
 
 
@@ -343,17 +343,17 @@ def test_user_settings_missing_keys() -> None:
 
 def test_record_keeper_with_extra_data() -> None:
     record_keeper = RecordKeeper()
-    serialized = record_keeper.serialize(lambda *args, **kwargs: None)  # noqa: ARG005
+    serialized = record_keeper.serialize(lambda *args, **kwargs: None)
     data = {
         "version": "0.0.0",
         "datetime_saved": datetime.now(user_settings.settings.time_zone),
-        "data": record_keeper.serialize(lambda *args, **kwargs: None),  # noqa: ARG005
+        "data": record_keeper.serialize(lambda *args, **kwargs: None),
     }
     serialized = json.dumps(data, cls=CustomJSONEncoder)
     decoded = json.loads(serialized, cls=CustomJSONDecoder)
     decoded = RecordKeeper.deserialize(
         decoded["data"],
-        lambda *args, **kwargs: None,  # noqa: ARG005
+        lambda *args, **kwargs: None,
     )
 
     assert isinstance(decoded, RecordKeeper)

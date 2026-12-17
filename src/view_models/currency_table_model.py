@@ -41,7 +41,7 @@ class CurrencyTableModel(QAbstractTableModel):
             return 0
         return len(self._currencies)
 
-    def columnCount(self, parent: QModelIndex = ...) -> int:  # noqa: ARG002
+    def columnCount(self, parent: QModelIndex = ...) -> int:
         if not hasattr(self, "_column_count"):
             self._column_count = len(COLUMN_HEADERS)
         return self._column_count
@@ -55,7 +55,7 @@ class CurrencyTableModel(QAbstractTableModel):
             return str(section)
         return None
 
-    def data(  # noqa: PLR0911
+    def data(
         self, index: QModelIndex, role: int = ...
     ) -> str | QIcon | None:
         if not index.isValid():

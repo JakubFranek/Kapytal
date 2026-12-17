@@ -63,7 +63,7 @@ class CategoryTreeNode:
     def _set_check_state_recursive(self, check_state: Qt.CheckState) -> None:
         self._set_check_state(check_state)
         for child in self.children:
-            child._set_check_state_recursive(check_state)  # noqa: SLF001
+            child._set_check_state_recursive(check_state)
 
     def update_check_state(self) -> None:
         """Updates check state of this node and its parents."""

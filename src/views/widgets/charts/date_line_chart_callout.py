@@ -38,8 +38,8 @@ class DateLineChartCallout(QGraphicsItem):
     def paint(
         self,
         painter: QPainter | None,
-        option: QStyleOptionGraphicsItem | None,  # noqa: ARG002
-        widget: QWidget | None = ...,  # noqa: ARG002
+        option: QStyleOptionGraphicsItem | None,
+        widget: QWidget | None = ...,
     ) -> None:
         path = QPainterPath()
         path.addRoundedRect(self._rect, 5, 5)

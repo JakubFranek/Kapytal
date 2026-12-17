@@ -11,7 +11,7 @@ _json_decoder: type[json.JSONDecoder] | None = None
 
 
 def set_json_encoder(encoder: type[json.JSONEncoder]) -> None:
-    global _json_encoder  # noqa: PLW0603
+    global _json_encoder
 
     if not isinstance(encoder, type(json.JSONEncoder)):
         raise TypeError("Parameter 'encoder' must be a type of JSONEncoder.")
@@ -20,7 +20,7 @@ def set_json_encoder(encoder: type[json.JSONEncoder]) -> None:
 
 
 def set_json_decoder(decoder: type[json.JSONDecoder]) -> None:
-    global _json_decoder  # noqa: PLW0603
+    global _json_decoder
 
     if not isinstance(decoder, type(json.JSONEncoder)):
         raise TypeError("Parameter 'decoder' must be a type of JSONDecoder.")
@@ -29,7 +29,7 @@ def set_json_decoder(decoder: type[json.JSONDecoder]) -> None:
 
 
 def load() -> None:
-    global settings  # noqa: PLW0603
+    global settings
 
     with constants.settings_path.open(encoding="UTF-8") as file:
         logging.debug(f"Loading UserSettings: {constants.settings_path}")

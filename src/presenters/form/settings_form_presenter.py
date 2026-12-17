@@ -90,7 +90,7 @@ class SettingsFormPresenter:
         logging.debug(f"Removing backup path from staging list: {path}")
         try:
             self._backup_paths.remove(path)
-        except Exception as exception:  # noqa: BLE001
+        except Exception as exception:
             handle_exception(exception)
             return
 
@@ -134,7 +134,7 @@ class SettingsFormPresenter:
                 self._view.check_for_updates_on_startup
             )
             user_settings.settings.number_format = self._view.number_format
-        except Exception as exception:  # noqa: BLE001
+        except Exception as exception:
             handle_exception(exception)
             user_settings.settings = settings_copy
             return

@@ -57,7 +57,7 @@ class ImportTransactionsDialogPresenter(TransactionDialogPresenter):
             profile_dict = _read_json(path_import_profile)
             payee_map = _read_json(path_payee_map)
             column_dict = profile_dict["columns"]
-        except Exception as exception:  # noqa: BLE001
+        except Exception as exception:
             handle_exception(exception)
             return
 
@@ -125,7 +125,7 @@ class ImportTransactionsDialogPresenter(TransactionDialogPresenter):
                         )
 
                     transactions_added += 1
-                except Exception as exception:  # noqa: BLE001
+                except Exception as exception:
                     handle_exception(exception)
                     break  # Stop adding transactions upon error
 
@@ -268,4 +268,4 @@ def _parse_amount(raw: str, profile: dict[str, Any]) -> Decimal:
 
 def _parse_date(raw: str, profile: dict[str, Any]) -> datetime:
     date_format = profile["format"]
-    return datetime.strptime(raw.strip(), date_format)  # noqa: DTZ007
+    return datetime.strptime(raw.strip(), date_format)

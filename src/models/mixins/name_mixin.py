@@ -16,9 +16,9 @@ class NameMixin:
     def __init__(
         self,
         name: str,
-        allow_slash: bool,  # noqa: FBT001
-        *args: Any,  # noqa: ANN401
-        **kwargs: Any,  # noqa: ANN401
+        allow_slash: bool,
+        *args: Any,
+        **kwargs: Any,
     ) -> None:
         super().__init__(*args, **kwargs)
 

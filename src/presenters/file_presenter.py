@@ -108,7 +108,7 @@ class LoadFileWorker(QObject):
             )
             logging.disable(logging.NOTSET)
             self.finished.emit()
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             self.exception = exc
             self.failed.emit()
 
@@ -151,7 +151,7 @@ class SaveFileWorker(QObject):
             else:
                 self._save_json(data)
             self.finished.emit()
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             self.exception = exc
             self.failed.emit()
 

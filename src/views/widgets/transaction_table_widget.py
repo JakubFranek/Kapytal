@@ -24,7 +24,7 @@ class EventFilter(QObject):
         super().__init__(parent)
         self.table = QTableView(parent)  # dummy QTableView to test events on
 
-    def eventFilter(self, source: QObject, event: QEvent) -> bool:  # noqa: ARG002
+    def eventFilter(self, source: QObject, event: QEvent) -> bool:
         if isinstance(event, QKeyEvent):
             text_cleared_event = QKeyEvent(
                 event.type(),
@@ -399,7 +399,7 @@ class TransactionTableWidget(QWidget, Ui_TransactionTableWidget):
                 f"order={sort_order.name}"
             )
             self.tableView.sortByColumn(section, sort_order)
-        except:  # noqa: TRY203
+        except:
             raise
         finally:
             self._busy_dialog.close()
@@ -425,9 +425,9 @@ class TransactionTableWidget(QWidget, Ui_TransactionTableWidget):
 
     def _header_section_moved(
         self,
-        section: int,  # noqa: ARG002
-        old_index: int,  # noqa: ARG002
-        new_index: int,  # noqa: ARG002
+        section: int,
+        old_index: int,
+        new_index: int,
     ) -> None:
         self.actionSave_Column_Order.setEnabled(True)
 

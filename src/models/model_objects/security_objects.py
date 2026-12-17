@@ -519,9 +519,9 @@ class SecurityAccount(Account):
 
         if parent_path:
             parent = account_group_dict[parent_path]
-            parent._children_dict[index] = obj  # noqa: SLF001
-            parent._update_children_tuple()  # noqa: SLF001
-            obj.event_balance_updated.append(parent._update_balances)  # noqa: SLF001
+            parent._children_dict[index] = obj
+            parent._update_children_tuple()
+            obj.event_balance_updated.append(parent._update_balances)
             obj._parent = parent
         return obj
 
@@ -1070,7 +1070,7 @@ class SecurityTransaction(CashRelatedTransaction, SecurityRelatedTransaction):
         if amount.currency != currency:
             raise CurrencyError("Invalid CashAmount currency.")
 
-    def _get_amount(self, account: CashAccount | None) -> CashAmount:  # noqa: ARG002
+    def _get_amount(self, account: CashAccount | None) -> CashAmount:
         if self._type == SecurityTransactionType.BUY:
             return self._amount_negative
         return self._amount

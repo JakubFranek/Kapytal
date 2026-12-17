@@ -555,10 +555,10 @@ def get_currencies() -> dict[str, Currency]:
     exchange_eur_czk = ExchangeRate(eur, czk)
     exchange_eur_czk.set_rate(today, Decimal(25))
     exchange_eur_czk.set_rate(yesterday, Decimal(20))
-    exchange_eur_pln = ExchangeRate(eur, pln)  # noqa: F841
-    exchange_pln_rub = ExchangeRate(pln, rub)  # noqa: F841
-    exchange_eur_dkk = ExchangeRate(eur, dkk)  # noqa: F841
-    exchange_eur_rub = ExchangeRate(eur, rub)  # noqa: F841
+    exchange_eur_pln = ExchangeRate(eur, pln)
+    exchange_pln_rub = ExchangeRate(pln, rub)
+    exchange_eur_dkk = ExchangeRate(eur, dkk)
+    exchange_eur_rub = ExchangeRate(eur, rub)
     exchange_eur_usd = ExchangeRate(eur, usd)
     exchange_eur_usd.set_rate(today, Decimal("0.9"))
     exchange_eur_usd.set_rate(yesterday, Decimal(1))
@@ -566,9 +566,9 @@ def get_currencies() -> dict[str, Currency]:
     exchange_btc_usd.set_rate(today, Decimal(40000))
     exchange_btc_usd.set_rate(yesterday, Decimal(50000))
 
-    exchange_usd_rub = ExchangeRate(usd, rub)  # noqa: F841
-    exchange_rub_byn = ExchangeRate(rub, byn)  # noqa: F841
-    exchange_dkk_nok = ExchangeRate(dkk, nok)  # noqa: F841
+    exchange_usd_rub = ExchangeRate(usd, rub)
+    exchange_rub_byn = ExchangeRate(rub, byn)
+    exchange_dkk_nok = ExchangeRate(dkk, nok)
 
     return {
         "BTC": btc,

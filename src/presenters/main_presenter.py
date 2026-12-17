@@ -330,7 +330,7 @@ class MainPresenter:
     def _update_report_presenter_filter_end_datetime(self) -> None:
         """Update the end datetime of the ReportPresenter for Time Report purposes."""
 
-        datetime_filter = self._transactions_presenter.transaction_filter_form_presenter.transaction_filter.datetime_filter  # noqa: E501
+        datetime_filter = self._transactions_presenter.transaction_filter_form_presenter.transaction_filter.datetime_filter
         end_date = (
             datetime_filter.end if datetime_filter.mode != FilterMode.OFF else None
         )
