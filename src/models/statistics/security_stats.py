@@ -270,7 +270,7 @@ class SecurityStats(SecurityStatsItem):
     def is_base(self) -> bool:
         return self.security.currency == self.base_currency
 
-    def set_parent(self, parent: "TotalSecurityStats") -> None:
+    def set_parent(self, parent: TotalSecurityStats) -> None:
         self.parent = parent
 
 

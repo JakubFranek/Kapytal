@@ -42,7 +42,7 @@ class EditMode(Enum):
     EDIT_MULTIPLE_MIXED_CURRENCY = auto()
 
     @staticmethod
-    def get_multiple_edit_values() -> tuple["EditMode", ...]:
+    def get_multiple_edit_values() -> tuple[EditMode, ...]:
         return (
             EditMode.EDIT_MULTIPLE,
             EditMode.EDIT_MULTIPLE_MIXED_CURRENCY,

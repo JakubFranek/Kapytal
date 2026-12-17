@@ -59,7 +59,7 @@ class InvalidCashTransactionTypeError(ValueError):
 class CashRelatedTransaction(Transaction, ABC):
     __slots__ = ()
 
-    def get_amount(self, account: "CashAccount | None" = None) -> CashAmount:
+    def get_amount(self, account: CashAccount | None = None) -> CashAmount:
         """Parameter 'account' is only mandatory for CashTransfer."""
 
         if isinstance(self, CashTransfer):
@@ -73,7 +73,7 @@ class CashRelatedTransaction(Transaction, ABC):
         return self._get_amount(account)
 
     @abstractmethod
-    def _get_amount(self, account: "CashAccount") -> CashAmount:
+    def _get_amount(self, account: CashAccount) -> CashAmount:
         raise NotImplementedError
 
     @property
@@ -245,7 +245,7 @@ class CashAccount(Account):
         data: dict[str, Any],
         account_groups: dict[str, AccountGroup],
         currencies: dict[str, Currency],
-    ) -> "CashAccount":
+    ) -> CashAccount:
         path: str = data["path"]
         index: int | None = data["index"]
         parent_path, _, name = path.rpartition("/")
@@ -417,7 +417,7 @@ class CashTransaction(CashRelatedTransaction):
         return self._are_tags_split
 
     @property
-    def refunds(self) -> tuple["RefundTransaction", ...]:
+    def refunds(self) -> tuple[RefundTransaction, ...]:
         return tuple(self._refunds)
 
     @property
@@ -469,7 +469,7 @@ class CashTransaction(CashRelatedTransaction):
         categories: dict[str, Category],
         tags: dict[str, Attribute],
         currencies: dict[str, Currency],
-    ) -> "CashTransaction":
+    ) -> CashTransaction:
         description = data["description"]
         datetime_ = datetime.fromisoformat(data["datetime"])
         if datetime_.tzinfo is None:
@@ -508,18 +508,18 @@ class CashTransaction(CashRelatedTransaction):
         obj._datetime_created = datetime.fromisoformat(data["datetime_created"])
         return obj
 
-    def add_refund(self, refund: "RefundTransaction") -> None:
+    def add_refund(self, refund: RefundTransaction) -> None:
         self._validate_refund(refund)
         self._refunds.append(refund)
         self._update_refunded_ratio()
 
-    def remove_refund(self, refund: "RefundTransaction") -> None:
+    def remove_refund(self, refund: RefundTransaction) -> None:
         self._validate_refund(refund)
         self._refunds.remove(refund)
         self._update_refunded_ratio()
 
     def get_max_refundable_for_category(
-        self, category: Category, ignore_refund: "RefundTransaction|None"
+        self, category: Category, ignore_refund: RefundTransaction|None
     ) -> CashAmount:
         for _category, amount in self._category_amount_pairs:
             if _category == category:
@@ -542,7 +542,7 @@ class CashTransaction(CashRelatedTransaction):
     def get_max_refundable_for_tag(
         self,
         tag: Attribute,
-        ignore_refund: "RefundTransaction|None",
+        ignore_refund: RefundTransaction|None,
         refund_amount: CashAmount | None,
     ) -> CashAmount:
         if tag not in self.tags:
@@ -566,7 +566,7 @@ class CashTransaction(CashRelatedTransaction):
     def get_min_refundable_for_tag(
         self,
         tag: Attribute,
-        ignored_refund: "RefundTransaction|None",
+        ignored_refund: RefundTransaction|None,
         refund_amount: CashAmount | None,
     ) -> CashAmount:
         if tag not in self.tags:
@@ -993,7 +993,7 @@ class CashTransaction(CashRelatedTransaction):
 
         return _tag_amount_pairs
 
-    def _validate_refund(self, refund: "RefundTransaction") -> None:
+    def _validate_refund(self, refund: RefundTransaction) -> None:
         if not isinstance(refund, RefundTransaction):
             raise TypeError("Parameter 'refund' must be a RefundTransaction.")
         if refund.refunded_transaction != self:
@@ -1124,7 +1124,7 @@ class CashTransfer(CashRelatedTransaction):
         data: dict[str, Any],
         accounts: dict[str, Account],
         currencies: dict[str, Currency],
-    ) -> "CashTransaction":
+    ) -> CashTransaction:
         description = data["description"]
         datetime_ = datetime.fromisoformat(data["datetime"])
         if datetime_.tzinfo is None:
@@ -1435,7 +1435,7 @@ class RefundTransaction(CashRelatedTransaction):
             f"{self.datetime_.strftime('%Y-%m-%d')})"
         )
 
-    def is_account_related(self, account: "Account") -> bool:
+    def is_account_related(self, account: Account) -> bool:
         return self._account == account
 
     def is_accounts_related(self, accounts: Collection[Account]) -> bool:
@@ -1487,7 +1487,7 @@ class RefundTransaction(CashRelatedTransaction):
         categories: dict[str, Category],
         tags: dict[str, Attribute],
         currencies: dict[str, Currency],
-    ) -> "CashTransaction":
+    ) -> CashTransaction:
         description = data["description"]
         datetime_ = datetime.fromisoformat(data["datetime"])
         if datetime_.tzinfo is None:

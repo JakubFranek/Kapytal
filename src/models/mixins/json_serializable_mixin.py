@@ -12,6 +12,6 @@ class JSONSerializableMixin(ABC):
 
     @staticmethod
     @abstractmethod
-    def deserialize(data: dict[str, Any]) -> "JSONSerializableMixin":
+    def deserialize(data: dict[str, Any]) -> JSONSerializableMixin:
         """Deserialize object from a JSON compatible dictionary."""
         raise NotImplementedError

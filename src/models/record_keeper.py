@@ -1510,7 +1510,7 @@ class RecordKeeper:
     @staticmethod
     def deserialize(
         data: dict[str, Any], progress_callable: Callable[[int], None]
-    ) -> "RecordKeeper":
+    ) -> RecordKeeper:
         obj = RecordKeeper()
         obj._currencies = data["currencies"]
         currencies: dict[str, Currency] = {

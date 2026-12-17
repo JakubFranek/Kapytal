@@ -25,7 +25,7 @@ class ConcreteTransaction(Transaction):
         return super().serialize()
 
     @staticmethod
-    def deserialize(data: dict[str, Any]) -> "ConcreteTransaction":
+    def deserialize(data: dict[str, Any]) -> ConcreteTransaction:
         return Transaction().deserialize(data)
 
 
@@ -45,5 +45,5 @@ class ConcreteAccount(Account):
         return super().serialize()
 
     @staticmethod
-    def deserialize(data: dict[str, Any]) -> "ConcreteAccount":
+    def deserialize(data: dict[str, Any]) -> ConcreteAccount:
         return Account().deserialize(data)

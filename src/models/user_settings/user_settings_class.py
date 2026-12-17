@@ -328,7 +328,7 @@ class UserSettings(JSONSerializableMixin, CopyableMixin):
         }
 
     @staticmethod
-    def deserialize(data: dict[str, Any]) -> "UserSettings":
+    def deserialize(data: dict[str, Any]) -> UserSettings:
         time_zone = ZoneInfo(data["time_zone"])
         logs_max_size_bytes: int = data["logs_max_size_bytes"]
         backups_max_size_bytes: int = data["backups_max_size_bytes"]

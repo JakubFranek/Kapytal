@@ -25,18 +25,18 @@ class AccountGroup(NameMixin, BalanceMixin, UUIDMixin):
         "event_balance_updated",
     )
 
-    def __init__(self, name: str, parent: "AccountGroup | None" = None) -> None:
+    def __init__(self, name: str, parent: AccountGroup | None = None) -> None:
         super().__init__(name=name, allow_slash=False)
         self.parent = parent
         self._children_dict: dict[int, AccountGroup | Account] = {}
         self._children_tuple: tuple[AccountGroup | Account, ...] = ()
 
     @property
-    def parent(self) -> "AccountGroup | None":
+    def parent(self) -> AccountGroup | None:
         return self._parent
 
     @parent.setter
-    def parent(self, parent: "AccountGroup | None") -> None:
+    def parent(self, parent: AccountGroup | None) -> None:
         if parent is not None and not isinstance(parent, AccountGroup):
             raise TypeError("AccountGroup.parent must be an AccountGroup or a None.")
 
@@ -52,7 +52,7 @@ class AccountGroup(NameMixin, BalanceMixin, UUIDMixin):
         self._parent = parent
 
     @property
-    def children(self) -> tuple["Account | AccountGroup", ...]:
+    def children(self) -> tuple[Account | AccountGroup, ...]:
         return self._children_tuple
 
     @property
@@ -93,14 +93,14 @@ class AccountGroup(NameMixin, BalanceMixin, UUIDMixin):
             self._children_dict[key] for key in sorted(self._children_dict.keys())
         )
 
-    def _add_child(self, child: "AccountGroup | Account") -> None:
+    def _add_child(self, child: AccountGroup | Account) -> None:
         max_index = max(sorted(self._children_dict.keys()), default=-1)
         self._children_dict[max_index + 1] = child
         self._update_children_tuple()
         child.event_balance_updated.append(self._update_balances)
         self._update_balances()
 
-    def _remove_child(self, child: "AccountGroup | Account") -> None:
+    def _remove_child(self, child: AccountGroup | Account) -> None:
         index = self.get_child_index(child)
         aux_dict: dict[int, AccountGroup | Account | None] = {}
         for key, value in self._children_dict.items():
@@ -115,7 +115,7 @@ class AccountGroup(NameMixin, BalanceMixin, UUIDMixin):
         child.event_balance_updated.remove(self._update_balances)
         self._update_balances()
 
-    def set_child_index(self, child: "Account | AccountGroup", index: int) -> None:
+    def set_child_index(self, child: Account | AccountGroup, index: int) -> None:
         if index < 0:
             raise ValueError("Parameter 'index' must not be negative.")
         if child not in self._children_tuple:
@@ -140,7 +140,7 @@ class AccountGroup(NameMixin, BalanceMixin, UUIDMixin):
         self._update_children_tuple()
         self._update_balances()
 
-    def get_child_index(self, child: "Account|AccountGroup") -> int:
+    def get_child_index(self, child: Account|AccountGroup) -> int:
         return list(self._children_dict.keys())[
             list(self._children_dict.values()).index(child)
         ]
@@ -173,8 +173,8 @@ class AccountGroup(NameMixin, BalanceMixin, UUIDMixin):
 
     @staticmethod
     def deserialize(
-        data: dict[str, Any], account_groups: dict[str, "AccountGroup"]
-    ) -> "AccountGroup":
+        data: dict[str, Any], account_groups: dict[str, AccountGroup]
+    ) -> AccountGroup:
         path: str = data["path"]
         index: int | None = data["index"]
         parent_path, _, name = path.rpartition("/")

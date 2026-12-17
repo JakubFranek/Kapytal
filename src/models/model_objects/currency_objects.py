@@ -65,15 +65,15 @@ class Currency(CopyableMixin, JSONSerializableMixin):
         return self._decimals
 
     @property
-    def zero_amount(self) -> "CashAmount":
+    def zero_amount(self) -> CashAmount:
         return self._zero_amount
 
     @property
-    def convertible_to(self) -> set["Currency"]:
+    def convertible_to(self) -> set[Currency]:
         return set(self._exchange_rates)
 
     @property
-    def exchange_rates(self) -> dict["Currency", "ExchangeRate"]:
+    def exchange_rates(self) -> dict[Currency, ExchangeRate]:
         return self._exchange_rates
 
     def __repr__(self) -> str:
@@ -90,7 +90,7 @@ class Currency(CopyableMixin, JSONSerializableMixin):
             return NotImplemented
         return self._code == __o._code
 
-    def add_exchange_rate(self, exchange_rate: "ExchangeRate") -> None:
+    def add_exchange_rate(self, exchange_rate: ExchangeRate) -> None:
         """The class managing Currencies must reset all Currency caches
         after this method is called."""
 
@@ -104,7 +104,7 @@ class Currency(CopyableMixin, JSONSerializableMixin):
         other_currency = exchange_rate.currencies - {self}
         self._exchange_rates[other_currency.pop()] = exchange_rate
 
-    def remove_exchange_rate(self, exchange_rate: "ExchangeRate") -> None:
+    def remove_exchange_rate(self, exchange_rate: ExchangeRate) -> None:
         """The class managing Currencies must reset all Currency caches
         after this method is called."""
 
@@ -161,10 +161,10 @@ class Currency(CopyableMixin, JSONSerializableMixin):
 
     @staticmethod
     def _get_exchange_rates(
-        current_currency: "Currency",
-        target_currency: "Currency",
-        ignore_currencies: set["Currency"] | None = None,
-    ) -> list["ExchangeRate"] | None:
+        current_currency: Currency,
+        target_currency: Currency,
+        ignore_currencies: set[Currency] | None = None,
+    ) -> list[ExchangeRate] | None:
         if ignore_currencies is None:
             ignore_currencies = {current_currency}
 
@@ -200,7 +200,7 @@ class Currency(CopyableMixin, JSONSerializableMixin):
         }
 
     @staticmethod
-    def deserialize(data: dict[str, Any]) -> "Currency":
+    def deserialize(data: dict[str, Any]) -> Currency:
         return Currency(code=data["code"], decimals=data["decimals"])
 
 
@@ -378,7 +378,7 @@ class ExchangeRate(CopyableMixin):
     @staticmethod
     def deserialize(
         data: dict[str, Any], currencies: dict[str, Currency]
-    ) -> "ExchangeRate":
+    ) -> ExchangeRate:
         primary_code = data["primary_currency_code"]
         secondary_code = data["secondary_currency_code"]
         date_rate_pairs: list[list[str]] = data["date_rate_pairs"]
@@ -540,19 +540,19 @@ class CashAmount(CopyableMixin):
             raise CurrencyError("CashAmount.currency of operands must match.")
         return self._raw_value <= __o._raw_value
 
-    def __neg__(self) -> "CashAmount":
+    def __neg__(self) -> CashAmount:
         obj = object.__new__(CashAmount)
         obj._raw_value = -self._raw_value  # noqa: SLF001
         obj._currency = self._currency  # noqa: SLF001
         return obj
 
-    def __abs__(self) -> "CashAmount":
+    def __abs__(self) -> CashAmount:
         obj = object.__new__(CashAmount)
         obj._raw_value = abs(self._raw_value)  # noqa: SLF001
         obj._currency = self._currency  # noqa: SLF001
         return obj
 
-    def __add__(self, /, __o: object) -> "CashAmount":
+    def __add__(self, /, __o: object) -> CashAmount:
         if not isinstance(__o, CashAmount):
             return NotImplemented
         if self._currency != __o._currency:
@@ -562,10 +562,10 @@ class CashAmount(CopyableMixin):
         obj._currency = self._currency
         return obj
 
-    def __radd__(self, /, __o: object) -> "CashAmount":
+    def __radd__(self, /, __o: object) -> CashAmount:
         return self.__add__(__o)
 
-    def __sub__(self, /, __o: object) -> "CashAmount":
+    def __sub__(self, /, __o: object) -> CashAmount:
         if not isinstance(__o, CashAmount):
             return NotImplemented
         if self._currency != __o._currency:
@@ -575,7 +575,7 @@ class CashAmount(CopyableMixin):
         obj._currency = self._currency
         return obj
 
-    def __rsub__(self, /, __o: object) -> "CashAmount":
+    def __rsub__(self, /, __o: object) -> CashAmount:
         if not isinstance(__o, CashAmount):
             return NotImplemented
         if self._currency != __o._currency:
@@ -585,7 +585,7 @@ class CashAmount(CopyableMixin):
         obj._currency = self._currency
         return obj
 
-    def __mul__(self, /, __o: object) -> "CashAmount":
+    def __mul__(self, /, __o: object) -> CashAmount:
         if not isinstance(__o, int | Decimal):
             return NotImplemented
         obj = object.__new__(CashAmount)
@@ -593,16 +593,16 @@ class CashAmount(CopyableMixin):
         obj._currency = self._currency
         return obj
 
-    def __rmul__(self, /, __o: object) -> "CashAmount":
+    def __rmul__(self, /, __o: object) -> CashAmount:
         return self.__mul__(__o)
 
     @overload
-    def __truediv__(self, /, __o: "CashAmount") -> Decimal: ...
+    def __truediv__(self, /, __o: CashAmount) -> Decimal: ...
 
     @overload
-    def __truediv__(self, /, __o: int | Decimal) -> "CashAmount": ...
+    def __truediv__(self, /, __o: int | Decimal) -> CashAmount: ...
 
-    def __truediv__(self, /, __o: object) -> "Decimal | CashAmount":
+    def __truediv__(self, /, __o: object) -> Decimal | CashAmount:
         if isinstance(__o, CashAmount):
             if self._currency != __o._currency:
                 raise CurrencyError("CashAmount.currency of operands must match.")
@@ -662,7 +662,7 @@ class CashAmount(CopyableMixin):
 
     def convert(
         self, target_currency: Currency, date_: date | None = None
-    ) -> "CashAmount":
+    ) -> CashAmount:
         if target_currency == self._currency:
             return self
         if self._raw_value == 0:
@@ -679,7 +679,7 @@ class CashAmount(CopyableMixin):
     @staticmethod
     def deserialize(
         cash_amount_string: str, currencies: dict[str, Currency]
-    ) -> "CashAmount":
+    ) -> CashAmount:
         value, _, currency_code = cash_amount_string.partition(" ")
         currency = currencies[currency_code]
         return CashAmount(value, currency)

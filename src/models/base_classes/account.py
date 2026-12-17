@@ -64,7 +64,7 @@ class Account(CopyableMixin, NameMixin, UUIDMixin, BalanceMixin, ABC):
 
     @property
     @abstractmethod
-    def transactions(self) -> tuple["Transaction", ...]:
+    def transactions(self) -> tuple[Transaction, ...]:
         raise NotImplementedError
 
     @abstractmethod

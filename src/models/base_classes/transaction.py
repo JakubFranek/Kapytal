@@ -123,11 +123,11 @@ class Transaction(CopyableMixin, DatetimeCreatedMixin, UUIDMixin, ABC):
             )
 
     @abstractmethod
-    def is_account_related(self, account: "Account") -> bool:
+    def is_account_related(self, account: Account) -> bool:
         raise NotImplementedError
 
     @abstractmethod
-    def is_accounts_related(self, accounts: Collection["Account"]) -> bool:
+    def is_accounts_related(self, accounts: Collection[Account]) -> bool:
         raise NotImplementedError
 
     @abstractmethod

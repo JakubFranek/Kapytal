@@ -73,7 +73,7 @@ class Category(NameMixin, UUIDMixin):
     )
 
     def __init__(
-        self, name: str, type_: CategoryType, parent: "Category | None" = None
+        self, name: str, type_: CategoryType, parent: Category | None = None
     ) -> None:
         super().__init__(name, allow_slash=False)
         if name.lower() == "total":
@@ -88,11 +88,11 @@ class Category(NameMixin, UUIDMixin):
         self._children_tuple: tuple[Category, ...] = ()
 
     @property
-    def parent(self) -> "Category | None":
+    def parent(self) -> Category | None:
         return self._parent
 
     @parent.setter
-    def parent(self, parent: "Category | None") -> None:
+    def parent(self, parent: Category | None) -> None:
         if parent is not None:
             if not isinstance(parent, Category):
                 raise TypeError("Category.parent must be a Category or a None.")
@@ -114,7 +114,7 @@ class Category(NameMixin, UUIDMixin):
         self._parent = parent
 
     @property
-    def children(self) -> tuple["Category", ...]:
+    def children(self) -> tuple[Category, ...]:
         return self._children_tuple
 
     @property
@@ -128,7 +128,7 @@ class Category(NameMixin, UUIDMixin):
         return self._parent.path + "/" + self._name
 
     @property
-    def ancestors(self) -> frozenset["Category"]:
+    def ancestors(self) -> frozenset[Category]:
         ancestors = set()
         node = self._parent
         while node is not None:
@@ -137,7 +137,7 @@ class Category(NameMixin, UUIDMixin):
         return frozenset(ancestors)
 
     @property
-    def descendants(self) -> frozenset["Category"]:
+    def descendants(self) -> frozenset[Category]:
         if not self._children_tuple:
             return frozenset()
         descendants = set(self._children_tuple)
@@ -148,7 +148,7 @@ class Category(NameMixin, UUIDMixin):
     def __repr__(self) -> str:
         return f"Category('{self.path}', {self._type.name})"
 
-    def is_ancestor_of(self, category: "Category") -> bool:
+    def is_ancestor_of(self, category: Category) -> bool:
         """Check if this Category is an ancestor of the parameter Category.
         Seems to be slower than checking if category is in self.descendants."""
 
@@ -161,7 +161,7 @@ class Category(NameMixin, UUIDMixin):
                 return True
         return False
 
-    def is_descendant_of(self, category: "Category") -> bool:
+    def is_descendant_of(self, category: Category) -> bool:
         """Check if this Category is a descendant of the parameter Category."""
         if self._parent == category:
             return True
@@ -174,12 +174,12 @@ class Category(NameMixin, UUIDMixin):
             self._children_dict[key] for key in sorted(self._children_dict.keys())
         )
 
-    def _add_child(self, child: "Category") -> None:
+    def _add_child(self, child: Category) -> None:
         max_index = max(sorted(self._children_dict.keys()), default=-1)
         self._children_dict[max_index + 1] = child
         self._update_children_tuple()
 
-    def _remove_child(self, child: "Category") -> None:
+    def _remove_child(self, child: Category) -> None:
         index = self.get_child_index(child)
         aux_dict: dict[int, Category] = {}
         for key, value in self._children_dict.items():
@@ -192,7 +192,7 @@ class Category(NameMixin, UUIDMixin):
         self._children_dict = aux_dict
         self._update_children_tuple()
 
-    def set_child_index(self, child: "Category", index: int) -> None:
+    def set_child_index(self, child: Category, index: int) -> None:
         if index < 0:
             raise ValueError("Parameter 'index' must not be negative.")
         if child not in self._children_tuple:
@@ -213,7 +213,7 @@ class Category(NameMixin, UUIDMixin):
         self._children_dict = aux_dict
         self._update_children_tuple()
 
-    def get_child_index(self, child: "Category") -> int:
+    def get_child_index(self, child: Category) -> int:
         return list(self._children_dict.keys())[
             list(self._children_dict.values()).index(child)
         ]
@@ -229,8 +229,8 @@ class Category(NameMixin, UUIDMixin):
 
     @staticmethod
     def deserialize(
-        data: dict[str, Any], categories: dict[str, "Category"]
-    ) -> "Category":
+        data: dict[str, Any], categories: dict[str, Category]
+    ) -> Category:
         path: str = data["path"]
         parent_path, _, name = path.rpartition("/")
         type_ = CategoryType[data["type"]]

@@ -279,7 +279,7 @@ class Security(CopyableMixin, NameMixin, UUIDMixin):
     def deserialize(
         data: dict[str, Any],
         currencies: dict[str, Currency],
-    ) -> "Security":
+    ) -> Security:
         name = data["name"]
         symbol = data["symbol"]
         type_ = data["type"]
@@ -371,7 +371,7 @@ class SecurityAccount(Account):
         return copy.copy(self._securities_history[-1][1])
 
     @property
-    def transactions(self) -> tuple["SecurityRelatedTransaction", ...]:
+    def transactions(self) -> tuple[SecurityRelatedTransaction, ...]:
         return tuple(self._transactions)
 
     @property
@@ -445,13 +445,13 @@ class SecurityAccount(Account):
             balances[currency] += amount
         return tuple(balances.values())
 
-    def add_transaction(self, transaction: "SecurityRelatedTransaction") -> None:
+    def add_transaction(self, transaction: SecurityRelatedTransaction) -> None:
         self._validate_transaction(transaction)
         self._transactions.append(transaction)
         if self.allow_update_balance:
             self.update_securities()
 
-    def remove_transaction(self, transaction: "SecurityRelatedTransaction") -> None:
+    def remove_transaction(self, transaction: SecurityRelatedTransaction) -> None:
         self._validate_transaction(transaction)
         self._transactions.remove(transaction)
         if self.allow_update_balance:
@@ -509,7 +509,7 @@ class SecurityAccount(Account):
     @staticmethod
     def deserialize(
         data: dict[str, Any], account_group_dict: dict[str, AccountGroup]
-    ) -> "SecurityAccount":
+    ) -> SecurityAccount:
         path: str = data["path"]
         index: int | None = data["index"]
         parent_path, _, name = path.rpartition("/")
@@ -626,7 +626,7 @@ class SecurityAccount(Account):
             start=Decimal(0),
         )
 
-    def _validate_transaction(self, transaction: "SecurityRelatedTransaction") -> None:
+    def _validate_transaction(self, transaction: SecurityRelatedTransaction) -> None:
         if not isinstance(transaction, SecurityRelatedTransaction):
             raise TypeError(
                 "Parameter 'transaction' must be a SecurityRelatedTransaction."
@@ -810,7 +810,7 @@ class SecurityTransaction(CashRelatedTransaction, SecurityRelatedTransaction):
         accounts: dict[str, Account],
         currencies: dict[str, Currency],
         securities: dict[str, Security],
-    ) -> "SecurityTransaction":
+    ) -> SecurityTransaction:
         description = data["description"]
         datetime_ = datetime.fromisoformat(data["datetime"])
         if datetime_.tzinfo is None:
@@ -1166,7 +1166,7 @@ class SecurityTransfer(SecurityRelatedTransaction):
         data: dict[str, Any],
         accounts: dict[str, Account],
         securities: dict[str, Security],
-    ) -> "SecurityTransfer":
+    ) -> SecurityTransfer:
         description = data["description"]
         datetime_ = datetime.fromisoformat(data["datetime"])
         if datetime_.tzinfo is None:
