@@ -139,7 +139,7 @@ class CashTransferDialog(CustomDialog, Ui_CashTransferDialog):
     def description(self) -> str | None:
         text = self.descriptionPlainTextEdit.toPlainText()
         if self._edit_mode in EditMode.get_multiple_edit_values():
-            return text if text else None
+            return text or None
         return text
 
     @description.setter

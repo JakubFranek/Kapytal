@@ -205,7 +205,7 @@ class CashTransactionDialogPresenter(TransactionDialogPresenter):
         if not validate_datetime(datetime_, self._dialog):
             return
 
-        description = self._dialog.description if self._dialog.description else ""
+        description = self._dialog.description or ""
 
         total_amount = self._dialog.amount
         if total_amount is None:

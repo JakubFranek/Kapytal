@@ -153,7 +153,7 @@ class SecurityTransferDialog(CustomDialog, Ui_SecurityTransferDialog):
     def description(self) -> str | None:
         text = self.descriptionPlainTextEdit.toPlainText()
         if self.edit_mode == EditMode.EDIT_MULTIPLE:
-            return text if text else None
+            return text or None
         return text
 
     @description.setter

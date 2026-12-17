@@ -157,7 +157,7 @@ class CashTransactionDialog(CustomDialog, Ui_CashTransactionDialog):
     @property
     def payee(self) -> str | None:
         text = self.payeeComboBox.currentText()
-        return text if text else None
+        return text or None
 
     @payee.setter
     def payee(self, payee: str) -> None:
@@ -196,7 +196,7 @@ class CashTransactionDialog(CustomDialog, Ui_CashTransactionDialog):
     def description(self) -> str | None:
         text = self.descriptionPlainTextEdit.toPlainText()
         if self._edit_mode in EditMode.get_multiple_edit_values():
-            return text if text else None
+            return text or None
         return text
 
     @description.setter
