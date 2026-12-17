@@ -1,12 +1,10 @@
 import logging
-from collections.abc import Collection, Iterable
 from copy import copy
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 from PyQt6.QtWidgets import QMessageBox, QWidget
 from src.models.base_classes.account import Account
-from src.models.base_classes.transaction import Transaction
-from src.models.model_objects.account_group import AccountGroup
 from src.models.model_objects.cash_objects import (
     CashTransactionType,
     CashTransfer,
@@ -17,7 +15,6 @@ from src.models.model_objects.security_objects import (
     SecurityTransactionType,
     SecurityTransfer,
 )
-from src.models.record_keeper import RecordKeeper
 from src.models.transaction_filters.base_transaction_filter import (
     BaseTransactionFilter,
     FilterMode,
@@ -56,6 +53,12 @@ from src.views.utilities.message_box_functions import (
     ask_yes_no_cancel_question,
     ask_yes_no_question,
 )
+lazy from src.models.base_classes.transaction import Transaction
+lazy from src.models.model_objects.account_group import AccountGroup
+lazy from src.models.record_keeper import RecordKeeper
+
+if TYPE_CHECKING:
+    from collections.abc import Collection, Iterable
 
 currency_related_types = {
     CashTransactionType.EXPENSE,
@@ -458,9 +461,7 @@ class TransactionFilterFormPresenter:
             )
         return filter_
 
-    def _log_filter_differences(
-        self, new_filter: TransactionFilter
-    ) -> None:
+    def _log_filter_differences(self, new_filter: TransactionFilter) -> None:
         old_filter = self._transaction_filter
 
         if new_filter == self._default_filter:

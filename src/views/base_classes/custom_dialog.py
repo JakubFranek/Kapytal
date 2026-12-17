@@ -1,8 +1,11 @@
 import logging
+from typing import TYPE_CHECKING
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QCloseEvent, QKeyEvent
 from PyQt6.QtWidgets import QDialog
+
+if TYPE_CHECKING:
+    from PyQt6.QtGui import QCloseEvent, QKeyEvent
 
 
 class CustomDialog(QDialog):

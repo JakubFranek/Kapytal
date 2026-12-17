@@ -35,7 +35,7 @@ class PayeeForm(CustomWidget, Ui_PayeeForm):
         *,
         is_payee_selected: bool,
         is_one_payee_selected: bool,
-        show_transactions: bool
+        show_transactions: bool,
     ) -> None:
         self.actionRename_Payee.setEnabled(is_one_payee_selected)
         self.actionRemove_Payee.setEnabled(is_payee_selected)

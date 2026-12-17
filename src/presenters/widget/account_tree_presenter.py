@@ -1,7 +1,6 @@
 import logging
 
 from PyQt6.QtCore import QSortFilterProxyModel, Qt
-from src.models.base_classes.account import Account
 from src.models.custom_exceptions import InvalidOperationError
 from src.models.model_objects.account_group import AccountGroup
 from src.models.model_objects.cash_objects import CashAccount
@@ -9,7 +8,6 @@ from src.models.model_objects.currency_objects import (
     ConversionFactorNotFoundError,
 )
 from src.models.model_objects.security_objects import SecurityAccount
-from src.models.record_keeper import RecordKeeper
 from src.presenters.dialog.account_group_dialog_presenter import (
     AccountGroupDialogPresenter,
 )
@@ -27,7 +25,9 @@ from src.presenters.utilities.handle_exception import handle_exception
 from src.view_models.account_tree_model import AccountTreeModel
 from src.views.constants import AccountTreeColumn
 from src.views.utilities.message_box_functions import ask_yes_no_question
-from src.views.widgets.account_tree_widget import AccountTreeWidget
+lazy from src.models.base_classes.account import Account
+lazy from src.models.record_keeper import RecordKeeper
+lazy from src.views.widgets.account_tree_widget import AccountTreeWidget
 
 
 class AccountTreePresenter:

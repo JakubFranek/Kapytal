@@ -1,13 +1,13 @@
-from collections.abc import Sequence
-from datetime import date
-from decimal import Decimal
 from enum import Enum, auto
+lazy from collections.abc import Sequence
+lazy from datetime import date
+lazy from decimal import Decimal
 
 from PyQt6.QtCore import QAbstractTableModel, QModelIndex, QSortFilterProxyModel, Qt
-from PyQt6.QtWidgets import QTableView
 from src.models.user_settings import user_settings
 from src.utilities.formatting import format_real
 from src.views.constants import ValueTableColumn
+lazy from PyQt6.QtWidgets import QTableView
 
 ALIGNMENT_RIGHT = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
 

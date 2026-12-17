@@ -4,7 +4,6 @@ from typing import Any
 import pytest
 from hypothesis import assume, given
 from hypothesis import strategies as st
-from src.models.base_classes.transaction import Transaction
 from src.models.transaction_filters.base_transaction_filter import FilterMode
 from src.models.transaction_filters.datetime_filter import DatetimeFilter
 from src.models.user_settings import user_settings
@@ -18,6 +17,7 @@ from tests.models.test_assets.transaction_list import (
     latest_datetime,
     transaction_list,
 )
+lazy from src.models.base_classes.transaction import Transaction
 
 
 def check_transaction(filter_: DatetimeFilter, transaction: Transaction) -> bool:

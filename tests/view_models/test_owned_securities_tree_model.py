@@ -2,8 +2,6 @@ from pathlib import Path
 
 from PyQt6.QtCore import QSortFilterProxyModel
 from PyQt6.QtWidgets import QTreeView, QWidget
-from pytestqt.modeltest import ModelTester
-from pytestqt.qtbot import QtBot
 from src.models.statistics.security_stats import SecurityStatsData
 from src.utilities import constants
 from src.view_models.securities_overview_tree_model import SecuritiesOverviewTreeModel
@@ -11,6 +9,8 @@ from src.views import icons
 from tests.models.test_record_keeper import (
     get_preloaded_record_keeper_with_various_transactions,
 )
+lazy from pytestqt.modeltest import ModelTester
+lazy from pytestqt.qtbot import QtBot
 
 
 def test_owned_securities_tree_model(qtbot: QtBot, qtmodeltester: ModelTester) -> None:

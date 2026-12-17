@@ -1,6 +1,6 @@
-from collections.abc import Sequence
 from dataclasses import dataclass
 from functools import partial
+lazy from collections.abc import Sequence
 
 from PyQt6.QtCharts import (
     QBarCategoryAxis,
@@ -13,10 +13,10 @@ from PyQt6.QtCharts import (
 from PyQt6.QtCore import QMargins, QPointF, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QCursor, QFont, QMouseEvent, QPainter, QPen
 from PyQt6.QtWidgets import QGraphicsScene, QWidget
-from src.models.model_objects.currency_objects import CashAmount
 from src.utilities.formatting import format_real
 from src.views import colors
 from src.views.widgets.charts.general_chart_callout import GeneralChartCallout
+lazy from src.models.model_objects.currency_objects import CashAmount
 
 
 @dataclass

@@ -1,11 +1,11 @@
 from PyQt6.QtCore import Qt, pyqtSignal
-from PyQt6.QtGui import QCloseEvent
 from PyQt6.QtWidgets import QHeaderView, QLineEdit, QTableView, QWidget
 from src.views import icons
 from src.views.base_classes.custom_widget import CustomWidget
 from src.views.constants import QuotesUpdateTableColumn
 from src.views.ui_files.forms.Ui_quotes_update_form import Ui_QuotesUpdateForm
 from src.views.utilities.message_box_functions import show_info_box
+lazy from PyQt6.QtGui import QCloseEvent
 
 
 class QuotesUpdateForm(CustomWidget, Ui_QuotesUpdateForm):

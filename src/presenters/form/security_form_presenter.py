@@ -9,8 +9,6 @@ from PyQt6.QtCore import QSortFilterProxyModel, Qt
 from PyQt6.QtWidgets import QApplication
 from src.models.custom_exceptions import InvalidOperationError
 from src.models.model_objects.currency_objects import CashAmount
-from src.models.model_objects.security_objects import Security
-from src.models.record_keeper import RecordKeeper
 from src.models.statistics.security_stats import SecurityStatsData
 from src.models.user_settings import user_settings
 from src.presenters.utilities.event import Event
@@ -33,6 +31,8 @@ from src.views.dialogs.security_dialog import SecurityDialog
 from src.views.dialogs.set_security_price_dialog import SetSecurityPriceDialog
 from src.views.forms.security_form import PerformanceStats, SecurityForm
 from src.views.utilities.message_box_functions import ask_yes_no_question
+lazy from src.models.model_objects.security_objects import Security
+lazy from src.models.record_keeper import RecordKeeper
 
 
 class SecurityFormPresenter:

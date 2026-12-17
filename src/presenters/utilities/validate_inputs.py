@@ -1,9 +1,9 @@
 import logging
 from datetime import datetime
 
-from PyQt6.QtWidgets import QWidget
 from src.models.user_settings import user_settings
 from src.views.utilities.message_box_functions import ask_yes_no_question
+lazy from PyQt6.QtWidgets import QWidget
 
 
 def validate_datetime(datetime_: datetime, parent: QWidget) -> bool:

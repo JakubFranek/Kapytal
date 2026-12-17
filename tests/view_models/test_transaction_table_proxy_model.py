@@ -1,8 +1,6 @@
 from pathlib import Path
 
 from PyQt6.QtWidgets import QWidget
-from pytestqt.modeltest import ModelTester
-from pytestqt.qtbot import QtBot
 from src.models.transaction_filters.transaction_filter import TransactionFilter
 from src.utilities import constants
 from src.view_models.proxy_models.transaction_table_proxy_model import (
@@ -10,6 +8,8 @@ from src.view_models.proxy_models.transaction_table_proxy_model import (
 )
 from src.views import icons
 from src.views.widgets.transaction_table_widget import TransactionTableWidget
+lazy from pytestqt.modeltest import ModelTester
+lazy from pytestqt.qtbot import QtBot
 
 
 def test_transaction_table_proxy_model(

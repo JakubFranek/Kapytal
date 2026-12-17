@@ -1,11 +1,9 @@
-from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
 from enum import Enum, auto
+lazy from collections.abc import Collection
 
-from src.models.base_classes.account import Account
-from src.models.base_classes.transaction import Transaction
 from src.models.model_objects.cash_objects import (
     CashAccount,
     CashTransaction,
@@ -13,13 +11,15 @@ from src.models.model_objects.cash_objects import (
     CashTransfer,
     RefundTransaction,
 )
-from src.models.model_objects.currency_objects import Currency
 from src.models.model_objects.security_objects import (
     SecurityTransaction,
     SecurityTransactionType,
     SecurityTransfer,
 )
 from src.models.statistics.common_classes import TransactionBalance
+lazy from src.models.base_classes.account import Account
+lazy from src.models.base_classes.transaction import Transaction
+lazy from src.models.model_objects.currency_objects import Currency
 
 
 class PeriodType(Enum):

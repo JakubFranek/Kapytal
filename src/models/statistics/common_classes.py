@@ -1,9 +1,9 @@
-from collections.abc import Collection
 from decimal import Decimal
 from typing import Self
+lazy from collections.abc import Collection
 
-from src.models.base_classes.transaction import Transaction
-from src.models.model_objects.currency_objects import CashAmount
+lazy from src.models.base_classes.transaction import Transaction
+lazy from src.models.model_objects.currency_objects import CashAmount
 
 
 class TransactionBalance:

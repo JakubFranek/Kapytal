@@ -1,15 +1,15 @@
-from collections.abc import Sequence
 from functools import partial
-from numbers import Real
 from typing import Self
+lazy from collections.abc import Sequence
+lazy from numbers import Real
 
 from PyQt6.QtCharts import QChart, QChartView, QPieSeries, QPieSlice
 from PyQt6.QtCore import QPointF, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QCursor, QFont, QMouseEvent, QPainter
-from PyQt6.QtWidgets import QWidget
 from src.utilities.formatting import format_percentage, format_real
 from src.views import colors
 from src.views.widgets.charts.general_chart_callout import GeneralChartCallout
+lazy from PyQt6.QtWidgets import QWidget
 
 MAX_SLICE_LABEL_LENGTH = 17
 

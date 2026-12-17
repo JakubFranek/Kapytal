@@ -228,9 +228,7 @@ class Category(NameMixin, UUIDMixin):
         }
 
     @staticmethod
-    def deserialize(
-        data: dict[str, Any], categories: dict[str, Category]
-    ) -> Category:
+    def deserialize(data: dict[str, Any], categories: dict[str, Category]) -> Category:
         path: str = data["path"]
         parent_path, _, name = path.rpartition("/")
         type_ = CategoryType[data["type"]]

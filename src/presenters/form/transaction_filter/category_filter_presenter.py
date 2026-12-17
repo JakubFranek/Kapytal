@@ -1,17 +1,17 @@
 import logging
 
 from PyQt6.QtCore import QSortFilterProxyModel, Qt
-from src.models.model_objects.attributes import Category
-from src.models.record_keeper import RecordKeeper
 from src.models.transaction_filters.base_transaction_filter import FilterMode
-from src.models.transaction_filters.multiple_categories_filter import (
+from src.view_models.checkable_category_tree_model import CheckableCategoryTreeModel
+lazy from src.models.model_objects.attributes import Category
+lazy from src.models.record_keeper import RecordKeeper
+lazy from src.models.transaction_filters.multiple_categories_filter import (
     MultipleCategoriesFilter,
 )
-from src.models.transaction_filters.specific_categories_filter import (
+lazy from src.models.transaction_filters.specific_categories_filter import (
     SpecificCategoriesFilter,
 )
-from src.view_models.checkable_category_tree_model import CheckableCategoryTreeModel
-from src.views.forms.transaction_filter_form import TransactionFilterForm
+lazy from src.views.forms.transaction_filter_form import TransactionFilterForm
 
 
 class CategoryFilterPresenter:

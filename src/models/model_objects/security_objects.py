@@ -4,13 +4,13 @@ import string
 from abc import ABC, abstractmethod
 from bisect import bisect_right
 from collections import defaultdict
-from collections.abc import Collection
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 from enum import Enum, auto
 from types import NoneType
 from typing import Any
 from uuid import UUID
+lazy from collections.abc import Collection
 
 from src.models.base_classes.account import Account, UnrelatedAccountError
 from src.models.base_classes.transaction import Transaction
@@ -18,8 +18,6 @@ from src.models.custom_exceptions import InvalidCharacterError, TransferSameAcco
 from src.models.mixins.copyable_mixin import CopyableMixin
 from src.models.mixins.name_mixin import NameMixin
 from src.models.mixins.uuid_mixin import UUIDMixin
-from src.models.model_objects.account_group import AccountGroup
-from src.models.model_objects.attributes import Attribute
 from src.models.model_objects.cash_objects import CashAccount, CashRelatedTransaction
 from src.models.model_objects.currency_objects import (
     CashAmount,
@@ -30,6 +28,8 @@ from src.models.model_objects.currency_objects import (
 from src.models.user_settings import user_settings
 from src.presenters.utilities.event import Event
 from src.utilities.number_utils import get_decimal_exponent
+lazy from src.models.model_objects.account_group import AccountGroup
+lazy from src.models.model_objects.attributes import Attribute
 
 
 class PriceNotFoundError(ValueError):

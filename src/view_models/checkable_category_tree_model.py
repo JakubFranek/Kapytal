@@ -1,12 +1,14 @@
-from collections.abc import Collection, Sequence
 from copy import copy
 from enum import Enum, auto
-from typing import Self
+from typing import TYPE_CHECKING, Self
 
 from PyQt6.QtCore import QAbstractItemModel, QModelIndex, Qt
 from PyQt6.QtGui import QFont
-from src.models.model_objects.attributes import Category
 from src.presenters.utilities.event import Event
+lazy from src.models.model_objects.attributes import Category
+
+if TYPE_CHECKING:
+    from collections.abc import Collection, Sequence
 
 bold_font = QFont()
 bold_font.setBold(True)

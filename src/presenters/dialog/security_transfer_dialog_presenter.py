@@ -1,9 +1,8 @@
 import logging
-from collections.abc import Collection, Sequence
 from datetime import datetime
 from decimal import Decimal
+lazy from collections.abc import Collection, Sequence
 
-from src.models.base_classes.account import Account
 from src.models.custom_exceptions import NotFoundError
 from src.models.model_objects.attributes import AttributeType
 from src.models.model_objects.security_objects import SecurityAccount, SecurityTransfer
@@ -19,6 +18,7 @@ from src.presenters.utilities.validate_inputs import validate_datetime
 from src.utilities.formatting import convert_decimal_to_string
 from src.views.dialogs.security_transfer_dialog import EditMode, SecurityTransferDialog
 from src.views.utilities.handle_exception import display_error_message
+lazy from src.models.base_classes.account import Account
 
 
 class SecurityTransferDialogPresenter(TransactionDialogPresenter):
@@ -268,7 +268,7 @@ class SecurityTransferDialogPresenter(TransactionDialogPresenter):
         try:
             security = self._record_keeper.get_security_by_name(security_name)
             sender = self._record_keeper.get_account(sender_path, SecurityAccount)
-        except (NotFoundError, TypeError):
+        except NotFoundError, TypeError:
             self._dialog.set_shares_suffix("")
             return
 

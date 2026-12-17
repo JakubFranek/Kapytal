@@ -1,4 +1,4 @@
-from collections.abc import Collection
+lazy from collections.abc import Collection
 
 from src.models.base_classes.transaction import Transaction
 from src.models.model_objects.cash_objects import (

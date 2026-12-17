@@ -1,9 +1,8 @@
 import logging
-from collections.abc import Collection, Sequence
 from datetime import datetime
 from decimal import Decimal
+lazy from collections.abc import Collection, Sequence
 
-from src.models.base_classes.account import Account
 from src.models.model_objects.attributes import AttributeType
 from src.models.model_objects.cash_objects import CashAccount, CashTransfer
 from src.models.user_settings import user_settings
@@ -17,6 +16,7 @@ from src.presenters.utilities.handle_exception import handle_exception
 from src.presenters.utilities.validate_inputs import validate_datetime
 from src.views.dialogs.cash_transfer_dialog import CashTransferDialog, EditMode
 from src.views.utilities.handle_exception import display_error_message
+lazy from src.models.base_classes.account import Account
 
 
 class CashTransferDialogPresenter(TransactionDialogPresenter):

@@ -1,18 +1,18 @@
 import unicodedata
-from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Self
-from uuid import UUID
+lazy from collections.abc import Sequence
+lazy from uuid import UUID
 
 from PyQt6.QtCore import QAbstractItemModel, QModelIndex, QSortFilterProxyModel, Qt
-from PyQt6.QtGui import QBrush
-from PyQt6.QtWidgets import QTreeView
-from src.models.base_classes.transaction import Transaction
-from src.models.model_objects.attributes import Category
-from src.models.model_objects.currency_objects import CashAmount
-from src.models.statistics.category_stats import CategoryStats
 from src.views import colors
 from src.views.constants import CategoryTreeColumn
+lazy from PyQt6.QtGui import QBrush
+lazy from PyQt6.QtWidgets import QTreeView
+lazy from src.models.base_classes.transaction import Transaction
+lazy from src.models.model_objects.attributes import Category
+lazy from src.models.model_objects.currency_objects import CashAmount
+lazy from src.models.statistics.category_stats import CategoryStats
 
 ALIGNMENT_RIGHT = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
 COLUMN_HEADERS = {

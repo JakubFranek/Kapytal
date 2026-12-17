@@ -1,15 +1,15 @@
 import unicodedata
-from collections.abc import Collection
-from decimal import Decimal
+lazy from collections.abc import Collection
+lazy from decimal import Decimal
 
 from PyQt6.QtCore import QAbstractTableModel, QModelIndex, QSortFilterProxyModel, Qt
-from PyQt6.QtGui import QBrush
-from PyQt6.QtWidgets import QTableView
-from src.models.model_objects.security_objects import Security
 from src.models.user_settings import user_settings
 from src.utilities.formatting import format_percentage
 from src.views import colors
 from src.views.constants import SecurityTableColumn
+lazy from PyQt6.QtGui import QBrush
+lazy from PyQt6.QtWidgets import QTableView
+lazy from src.models.model_objects.security_objects import Security
 
 ALIGNMENT_LEFT = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
 ALIGNMENT_RIGHT = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter

@@ -5,18 +5,18 @@ from PyQt6.QtCore import QSortFilterProxyModel, Qt
 from PyQt6.QtWidgets import QApplication
 from src.models.custom_exceptions import AlreadyExistsError, InvalidOperationError
 from src.models.model_objects.attributes import AttributeType
-from src.models.record_keeper import RecordKeeper
 from src.models.statistics.attribute_stats import calculate_attribute_stats
-from src.presenters.form.transaction_table_form_presenter import (
-    TransactionTableFormPresenter,
-)
 from src.presenters.utilities.event import Event
 from src.presenters.utilities.handle_exception import handle_exception
 from src.view_models.attribute_table_model import AttributeTableModel
 from src.views.dialogs.busy_dialog import create_simple_busy_indicator
 from src.views.dialogs.payee_dialog import PayeeDialog
-from src.views.forms.payee_form import PayeeForm
 from src.views.utilities.message_box_functions import ask_yes_no_question
+lazy from src.models.record_keeper import RecordKeeper
+lazy from src.presenters.form.transaction_table_form_presenter import (
+    TransactionTableFormPresenter,
+)
+lazy from src.views.forms.payee_form import PayeeForm
 
 BUSY_DIALOG_TRANSACTION_LIMIT = 20_000
 
@@ -233,9 +233,7 @@ class PayeeFormPresenter:
             transactions, title, self._view
         )
 
-    def _transaction_table_form_data_changed(
-        self, *_: Any, **__: Any
-    ) -> None:
+    def _transaction_table_form_data_changed(self, *_: Any, **__: Any) -> None:
         self._recalculate_data = True
 
     def _transaction_table_form_closed(self) -> None:

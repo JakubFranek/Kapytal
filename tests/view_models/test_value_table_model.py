@@ -3,9 +3,9 @@ from decimal import Decimal
 
 from PyQt6.QtCore import QSortFilterProxyModel
 from PyQt6.QtWidgets import QTableView, QWidget
-from pytestqt.modeltest import ModelTester
-from pytestqt.qtbot import QtBot
 from src.view_models.value_table_model import ValueTableModel, ValueType
+lazy from pytestqt.modeltest import ModelTester
+lazy from pytestqt.qtbot import QtBot
 
 
 def test_value_table_model(qtbot: QtBot, qtmodeltester: ModelTester) -> None:

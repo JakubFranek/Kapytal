@@ -1,6 +1,6 @@
 import logging
 from datetime import datetime
-from pathlib import Path
+lazy from pathlib import Path
 
 from src.models.user_settings import user_settings
 from src.utilities import constants
@@ -10,9 +10,7 @@ from src.utilities.general import contains_timestamp, get_datetime_from_file_pat
 class MyFormatter(logging.Formatter):
     converter = datetime.fromtimestamp
 
-    def formatTime(
-        self, record: logging.LogRecord, datefmt: str | None = None
-    ) -> str:
+    def formatTime(self, record: logging.LogRecord, datefmt: str | None = None) -> str:
         dt: datetime = self.converter(record.created)
         if datefmt:
             return dt.strftime(datefmt)
@@ -32,9 +30,7 @@ class DuplicateFilter(logging.Filter):
     def filter(self, record: logging.LogRecord) -> bool:
         self.formatter.format(record)
         current_log = (record.module, record.levelno, record.msg)
-        current_dt = datetime.strptime(
-            record.asctime, "%Y-%m-%d %H:%M:%S.%f"
-        )
+        current_dt = datetime.strptime(record.asctime, "%Y-%m-%d %H:%M:%S.%f")
 
         if current_log != getattr(self, "last_log", None):
             # New record

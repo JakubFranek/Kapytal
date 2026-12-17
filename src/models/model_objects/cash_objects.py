@@ -19,7 +19,6 @@ from src.models.custom_exceptions import (
     NotFoundError,
     TransferSameAccountError,
 )
-from src.models.model_objects.account_group import AccountGroup
 from src.models.model_objects.attributes import (
     Attribute,
     AttributeType,
@@ -36,6 +35,7 @@ from src.models.model_objects.currency_objects import (
 )
 from src.models.user_settings import user_settings
 from src.utilities.constants import IBAN_LENGTHS
+lazy from src.models.model_objects.account_group import AccountGroup
 
 
 class UnrelatedTransactionError(ValueError):
@@ -262,9 +262,7 @@ class CashAccount(Account):
             obj._parent = account_groups[parent_path]
             obj._parent._children_dict[index] = obj
             obj._parent._update_children_tuple()
-            obj.event_balance_updated.append(
-                obj._parent._update_balances
-            )
+            obj.event_balance_updated.append(obj._parent._update_balances)
             obj.event_balance_updated()
         return obj
 
@@ -519,7 +517,7 @@ class CashTransaction(CashRelatedTransaction):
         self._update_refunded_ratio()
 
     def get_max_refundable_for_category(
-        self, category: Category, ignore_refund: RefundTransaction|None
+        self, category: Category, ignore_refund: RefundTransaction | None
     ) -> CashAmount:
         for _category, amount in self._category_amount_pairs:
             if _category == category:
@@ -542,7 +540,7 @@ class CashTransaction(CashRelatedTransaction):
     def get_max_refundable_for_tag(
         self,
         tag: Attribute,
-        ignore_refund: RefundTransaction|None,
+        ignore_refund: RefundTransaction | None,
         refund_amount: CashAmount | None,
     ) -> CashAmount:
         if tag not in self.tags:
@@ -566,7 +564,7 @@ class CashTransaction(CashRelatedTransaction):
     def get_min_refundable_for_tag(
         self,
         tag: Attribute,
-        ignored_refund: RefundTransaction|None,
+        ignored_refund: RefundTransaction | None,
         refund_amount: CashAmount | None,
     ) -> CashAmount:
         if tag not in self.tags:

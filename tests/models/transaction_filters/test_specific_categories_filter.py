@@ -4,7 +4,6 @@ from typing import Any
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
-from src.models.base_classes.transaction import Transaction
 from src.models.model_objects.attributes import Category, CategoryType
 from src.models.model_objects.cash_objects import CashTransaction, RefundTransaction
 from src.models.transaction_filters.base_transaction_filter import FilterMode
@@ -18,6 +17,7 @@ from tests.models.test_assets.composites import (
     transactions,
 )
 from tests.models.test_assets.transaction_list import transaction_list
+lazy from src.models.base_classes.transaction import Transaction
 
 
 def check_transaction(

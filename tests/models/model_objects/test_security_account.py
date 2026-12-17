@@ -9,7 +9,6 @@ import pytest
 from hypothesis import assume, given
 from hypothesis import strategies as st
 from src.models.base_classes.account import UnrelatedAccountError
-from src.models.model_objects.account_group import AccountGroup
 from src.models.model_objects.cash_objects import CashAccount
 from src.models.model_objects.currency_objects import CashAmount, Currency, ExchangeRate
 from src.models.model_objects.security_objects import (
@@ -34,6 +33,7 @@ from tests.models.test_assets.composites import (
     security_transfers,
     valid_decimals,
 )
+lazy from src.models.model_objects.account_group import AccountGroup
 
 
 @given(name=names(), parent=st.none() | account_groups())

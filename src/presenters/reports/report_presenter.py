@@ -1,13 +1,13 @@
-from datetime import datetime
+lazy from datetime import datetime
 
-from src.models.record_keeper import RecordKeeper
 from src.presenters.reports.attribute_report_presenter import AttributeReportPresenter
 from src.presenters.reports.cash_flow_report_presenter import CashFlowReportPresenter
 from src.presenters.reports.category_report_presenter import CategoryReportPresenter
 from src.presenters.reports.net_worth_report_presenter import NetWorthReportPresenter
 from src.presenters.utilities.event import Event
-from src.presenters.widget.transactions_presenter import TransactionsPresenter
-from src.views.main_view import MainView
+lazy from src.models.record_keeper import RecordKeeper
+lazy from src.presenters.widget.transactions_presenter import TransactionsPresenter
+lazy from src.views.main_view import MainView
 
 
 class ReportPresenter:

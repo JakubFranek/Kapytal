@@ -1,18 +1,14 @@
 import logging
-from collections.abc import Collection
 from datetime import datetime, time
-from uuid import UUID
+lazy from collections.abc import Collection
+lazy from uuid import UUID
 
-from src.models.base_classes.account import Account
-from src.models.base_classes.transaction import Transaction
 from src.models.mixins.copyable_mixin import CopyableMixin
-from src.models.model_objects.attributes import Attribute, Category
 from src.models.model_objects.cash_objects import (
     CashTransactionType,
     CashTransfer,
     RefundTransaction,
 )
-from src.models.model_objects.currency_objects import CashAmount, Currency
 from src.models.model_objects.security_objects import (
     Security,
     SecurityTransactionType,
@@ -41,6 +37,10 @@ from src.models.transaction_filters.tagless_filter import TaglessFilter
 from src.models.transaction_filters.type_filter import TypeFilter
 from src.models.transaction_filters.uuid_filter import UUIDFilter
 from src.models.user_settings import user_settings
+lazy from src.models.base_classes.account import Account
+lazy from src.models.base_classes.transaction import Transaction
+lazy from src.models.model_objects.attributes import Attribute, Category
+lazy from src.models.model_objects.currency_objects import CashAmount, Currency
 
 all_transaction_types = frozenset(
     (

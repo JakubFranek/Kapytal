@@ -1,6 +1,6 @@
 import logging
-from collections.abc import Collection
-from pathlib import Path
+lazy from collections.abc import Collection
+lazy from pathlib import Path
 
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QAction, QCloseEvent, QIcon, QKeyEvent

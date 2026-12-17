@@ -1,8 +1,8 @@
-from src.models.base_classes.transaction import Transaction
 from src.models.transaction_filters.base_transaction_filter import (
     BaseTransactionFilter,
     FilterMode,
 )
+lazy from src.models.base_classes.transaction import Transaction
 
 
 class TaglessFilter(BaseTransactionFilter):

@@ -1,10 +1,13 @@
-from collections.abc import Collection
-from datetime import date, datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
+lazy from collections.abc import Collection
 
 from src.models.base_classes.account import Account
 from src.models.base_classes.transaction import Transaction
-from src.models.model_objects.currency_objects import CashAmount, Currency
+
+if TYPE_CHECKING:
+    from datetime import date, datetime
+
+    from src.models.model_objects.currency_objects import CashAmount, Currency
 
 
 class ConcreteTransaction(Transaction):

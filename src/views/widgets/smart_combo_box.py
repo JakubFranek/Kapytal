@@ -1,5 +1,5 @@
 import unicodedata
-from collections.abc import Collection
+lazy from collections.abc import Collection
 
 from PyQt6.QtGui import QAction, QIcon
 from PyQt6.QtWidgets import QComboBox, QCompleter, QLineEdit, QWidget
@@ -25,7 +25,7 @@ class SmartComboBox(QComboBox):
         icon: QIcon | None = None,
         placeholder_text: str | None = None,
         *,
-        keep_current_text: bool = False
+        keep_current_text: bool = False,
     ) -> None:
         current_text = self.currentText()
         _items = sorted(items, key=lambda s: unicodedata.normalize("NFD", s).lower())

@@ -1,15 +1,15 @@
-from collections.abc import Collection, Sequence
 from dataclasses import dataclass, field
 from datetime import timedelta
+lazy from collections.abc import Collection, Sequence
 
-from src.models.model_objects.attributes import Category
 from src.models.model_objects.cash_objects import (
     CashTransaction,
     CashTransactionType,
     RefundTransaction,
 )
-from src.models.model_objects.currency_objects import CashAmount, Currency
 from src.models.statistics.common_classes import TransactionBalance
+lazy from src.models.model_objects.attributes import Category
+lazy from src.models.model_objects.currency_objects import CashAmount, Currency
 
 
 @dataclass

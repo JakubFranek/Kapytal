@@ -2,11 +2,11 @@ import sys
 
 from PyQt6.QtCore import PYQT_VERSION_STR, QT_VERSION_STR, Qt
 from PyQt6.QtGui import QPixmap
-from PyQt6.QtWidgets import QWidget
 from src.utilities import constants
 from src.views import colors
 from src.views.base_classes.custom_dialog import CustomDialog
 from src.views.ui_files.dialogs.Ui_about_dialog import Ui_AboutDialog
+lazy from PyQt6.QtWidgets import QWidget
 
 
 class AboutDialog(CustomDialog, Ui_AboutDialog):

@@ -1,6 +1,6 @@
-from PyQt6.QtWidgets import QWidget
-from src.models.record_keeper import RecordKeeper
 from src.presenters.utilities.event import Event
+lazy from PyQt6.QtWidgets import QWidget
+lazy from src.models.record_keeper import RecordKeeper
 
 
 class TransactionDialogPresenter:

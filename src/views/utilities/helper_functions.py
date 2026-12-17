@@ -1,11 +1,14 @@
 import locale
 from datetime import datetime
 from decimal import Decimal
+from typing import TYPE_CHECKING
 
 from PyQt6.QtCore import QDateTime, Qt
-from PyQt6.QtGui import QKeyEvent, QWheelEvent
 from PyQt6.QtWidgets import QDateTimeEdit, QSpinBox, QTableView
 from src.models.user_settings import user_settings
+
+if TYPE_CHECKING:
+    from PyQt6.QtGui import QKeyEvent, QWheelEvent
 
 _qdatetimeedit_original_keyPressEvent = QDateTimeEdit.keyPressEvent
 _qdatetimeedit_original_wheelEvent = QDateTimeEdit.wheelEvent

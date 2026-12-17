@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
-from collections.abc import Collection
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
+lazy from collections.abc import Collection
 
 from pyxirr import InvalidPaymentsError, xirr
 from src.models.model_objects.currency_objects import (
@@ -70,7 +70,7 @@ class SecurityStatsData:
         )
 
     def __repr__(self) -> str:
-        return f"SecurityStatsData(len={len(self.stats)-1})"
+        return f"SecurityStatsData(len={len(self.stats) - 1})"
 
 
 class SecurityStats(SecurityStatsItem):

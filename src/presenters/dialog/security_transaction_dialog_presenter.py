@@ -1,7 +1,7 @@
 import logging
-from collections.abc import Sequence
 from datetime import datetime
 from decimal import Decimal
+lazy from collections.abc import Sequence
 
 from src.models.custom_exceptions import NotFoundError
 from src.models.model_objects.attributes import AttributeType
@@ -328,7 +328,7 @@ class SecurityTransactionDialogPresenter(TransactionDialogPresenter):
             security_account = self._record_keeper.get_account(
                 security_account_path, SecurityAccount
             )
-        except (NotFoundError, TypeError):
+        except NotFoundError, TypeError:
             self._dialog.set_shares_suffix("")
             return
 
@@ -354,5 +354,5 @@ class SecurityTransactionDialogPresenter(TransactionDialogPresenter):
             self._dialog.set_shares_suffix("")
             return
 
-        suffix = f" / {convert_decimal_to_string(shares,18,security.shares_decimals)}"
+        suffix = f" / {convert_decimal_to_string(shares, 18, security.shares_decimals)}"
         self._dialog.set_shares_suffix(suffix)

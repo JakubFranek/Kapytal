@@ -1,10 +1,10 @@
 import logging
 from abc import ABC, abstractmethod
-from collections.abc import Collection
 from enum import Enum
 from typing import Any, ParamSpec
+lazy from collections.abc import Collection
 
-from src.models.base_classes.transaction import Transaction
+lazy from src.models.base_classes.transaction import Transaction
 
 P = ParamSpec("P")
 

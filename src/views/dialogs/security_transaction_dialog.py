@@ -1,8 +1,8 @@
 import unicodedata
-from collections.abc import Collection
 from datetime import date, datetime
-from decimal import Decimal
 from enum import Enum, auto
+lazy from collections.abc import Collection
+lazy from decimal import Decimal
 
 from PyQt6.QtCore import QSignalBlocker, Qt, pyqtSignal
 from PyQt6.QtWidgets import (
@@ -14,7 +14,6 @@ from PyQt6.QtWidgets import (
     QLabel,
     QWidget,
 )
-from src.models.model_objects.cash_objects import CashAccount
 from src.models.model_objects.security_objects import (
     Security,
     SecurityAccount,
@@ -33,6 +32,7 @@ from src.views.utilities.helper_functions import (
 from src.views.widgets.description_plain_text_edit import DescriptionPlainTextEdit
 from src.views.widgets.multiple_tags_selector_widget import MultipleTagsSelectorWidget
 from src.views.widgets.smart_combo_box import SmartComboBox
+lazy from src.models.model_objects.cash_objects import CashAccount
 
 
 class EditMode(Enum):

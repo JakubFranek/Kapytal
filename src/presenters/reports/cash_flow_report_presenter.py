@@ -4,7 +4,6 @@ from typing import Any
 
 from PyQt6.QtWidgets import QApplication
 from src.models.custom_exceptions import InvalidOperationError
-from src.models.record_keeper import RecordKeeper
 from src.models.statistics.cashflow_stats import (
     PeriodType,
     calculate_cash_flow,
@@ -13,9 +12,7 @@ from src.models.statistics.cashflow_stats import (
 from src.models.transaction_filters.base_transaction_filter import FilterMode
 from src.models.user_settings import user_settings
 from src.presenters.utilities.handle_exception import handle_exception
-from src.presenters.widget.transactions_presenter import TransactionsPresenter
 from src.views.dialogs.busy_dialog import create_simple_busy_indicator
-from src.views.main_view import MainView
 from src.views.reports.cashflow_periodic_report import CashFlowPeriodicReport
 from src.views.reports.cashflow_total_report import (
     CashFlowTotalReport,
@@ -23,6 +20,9 @@ from src.views.reports.cashflow_total_report import (
 )
 from src.views.utilities.handle_exception import display_error_message
 from src.views.utilities.message_box_functions import ask_yes_no_question
+lazy from src.models.record_keeper import RecordKeeper
+lazy from src.presenters.widget.transactions_presenter import TransactionsPresenter
+lazy from src.views.main_view import MainView
 
 N_TRANSACTIONS_THRESHOLD_TOTAL = 50_000
 N_TRANSACTIONS_THRESHOLD_PERIODIC = 5_000
@@ -109,9 +109,7 @@ class CashFlowReportPresenter:
             logging.debug("User cancelled the report creation")
             return
 
-        datetime_filter = (
-            self._transactions_presenter.transaction_filter_form_presenter.transaction_filter.datetime_filter
-        )
+        datetime_filter = self._transactions_presenter.transaction_filter_form_presenter.transaction_filter.datetime_filter
         if datetime_filter.mode == FilterMode.OFF:
             start_date = None
             end_date = datetime.now(tz=user_settings.settings.time_zone).date()
@@ -124,9 +122,7 @@ class CashFlowReportPresenter:
                 "is not supported by this report."
             )
 
-        account_filter = (
-            self._transactions_presenter.transaction_filter_form_presenter.transaction_filter.account_filter
-        )
+        account_filter = self._transactions_presenter.transaction_filter_form_presenter.transaction_filter.account_filter
         if account_filter.mode == FilterMode.OFF:
             accounts = self._record_keeper.accounts
         elif account_filter.mode == FilterMode.KEEP:
@@ -192,9 +188,7 @@ class CashFlowReportPresenter:
             logging.debug("User cancelled the report creation")
             return
 
-        datetime_filter = (
-            self._transactions_presenter.transaction_filter_form_presenter.transaction_filter.datetime_filter
-        )
+        datetime_filter = self._transactions_presenter.transaction_filter_form_presenter.transaction_filter.datetime_filter
         if datetime_filter.mode == FilterMode.OFF:
             start_date = None
             end_date = datetime.now(tz=user_settings.settings.time_zone).date()
@@ -207,9 +201,7 @@ class CashFlowReportPresenter:
                 "is not supported by this report."
             )
 
-        account_filter = (
-            self._transactions_presenter.transaction_filter_form_presenter.transaction_filter.account_filter
-        )
+        account_filter = self._transactions_presenter.transaction_filter_form_presenter.transaction_filter.account_filter
         if account_filter.mode == FilterMode.OFF:
             accounts = self._record_keeper.accounts
         elif account_filter.mode == FilterMode.KEEP:

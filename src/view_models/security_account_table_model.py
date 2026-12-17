@@ -1,9 +1,7 @@
 import unicodedata
-from decimal import Decimal
+lazy from decimal import Decimal
 
 from PyQt6.QtCore import QAbstractTableModel, QModelIndex, QSortFilterProxyModel, Qt
-from PyQt6.QtGui import QBrush
-from PyQt6.QtWidgets import QTableView
 from src.models.model_objects.currency_objects import (
     ConversionFactorNotFoundError,
     Currency,
@@ -11,6 +9,8 @@ from src.models.model_objects.currency_objects import (
 from src.models.model_objects.security_objects import Security, SecurityAccount
 from src.views import colors
 from src.views.constants import SecurityAccountTableColumn
+lazy from PyQt6.QtGui import QBrush
+lazy from PyQt6.QtWidgets import QTableView
 
 ALIGNMENT_RIGHT = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
 COLUMN_HEADERS = {

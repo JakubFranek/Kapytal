@@ -1,5 +1,5 @@
 import unicodedata
-from collections.abc import Collection
+lazy from collections.abc import Collection
 
 from PyQt6.QtCore import QStringListModel
 from PyQt6.QtWidgets import QCompleter, QWidget

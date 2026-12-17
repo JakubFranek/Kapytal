@@ -1,5 +1,5 @@
-from collections.abc import Collection
 from enum import Enum
+lazy from collections.abc import Collection
 
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QHeaderView, QLineEdit, QWidget

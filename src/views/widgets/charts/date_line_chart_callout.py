@@ -1,4 +1,5 @@
-from PyQt6.QtCharts import QChart, QDateTimeAxis
+from typing import TYPE_CHECKING
+
 from PyQt6.QtCore import QPoint, QPointF, QRect, QRectF, Qt
 from PyQt6.QtGui import (
     QColor,
@@ -13,6 +14,9 @@ from PyQt6.QtWidgets import (
     QStyleOptionGraphicsItem,
     QWidget,
 )
+
+if TYPE_CHECKING:
+    from PyQt6.QtCharts import QChart, QDateTimeAxis
 
 
 class DateLineChartCallout(QGraphicsItem):

@@ -1,7 +1,6 @@
 from datetime import datetime
 from decimal import Decimal
 
-from src.models.base_classes.transaction import Transaction
 from src.models.model_objects.attributes import (
     Attribute,
     AttributeType,
@@ -24,6 +23,7 @@ from src.models.model_objects.security_objects import (
     SecurityTransfer,
 )
 from src.models.user_settings import user_settings
+lazy from src.models.base_classes.transaction import Transaction
 
 CZK = Currency("CZK", 2)
 USD = Currency("USD", 2)

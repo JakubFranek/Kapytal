@@ -1,11 +1,10 @@
-from datetime import datetime
 from typing import Any
 from uuid import UUID
+lazy from datetime import datetime
 
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
-from src.models.base_classes.transaction import Transaction
 from src.models.transaction_filters.base_transaction_filter import FilterMode
 from src.models.transaction_filters.uuid_filter import UUIDFilter
 from tests.models.test_assets.composites import (
@@ -14,6 +13,7 @@ from tests.models.test_assets.composites import (
     uuid_filters,
 )
 from tests.models.test_assets.transaction_list import transaction_list
+lazy from src.models.base_classes.transaction import Transaction
 
 uuids = [transaction.uuid for transaction in transaction_list]
 

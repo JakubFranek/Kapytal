@@ -1,5 +1,4 @@
 from collections import defaultdict
-from collections.abc import Collection, Sequence
 from enum import Enum, auto
 from typing import TYPE_CHECKING
 
@@ -8,7 +7,6 @@ from PyQt6.QtGui import QContextMenuEvent, QCursor
 from PyQt6.QtWidgets import QApplication, QHeaderView, QLineEdit, QMenu, QWidget
 from src.models.model_objects.attributes import AttributeType
 from src.models.model_objects.currency_objects import CashAmount
-from src.models.statistics.attribute_stats import AttributeStats
 from src.views import colors, icons
 from src.views.base_classes.custom_widget import CustomWidget
 from src.views.dialogs.busy_dialog import create_simple_busy_indicator
@@ -20,8 +18,11 @@ from src.views.widgets.charts.stacked_bar_chart_view import (
     DataSeries,
     StackedBarChartView,
 )
+lazy from src.models.statistics.attribute_stats import AttributeStats
 
 if TYPE_CHECKING:
+    from collections.abc import Collection, Sequence
+
     from src.models.model_objects.currency_objects import Currency
 
 

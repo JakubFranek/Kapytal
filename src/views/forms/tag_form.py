@@ -35,7 +35,7 @@ class TagForm(CustomWidget, Ui_TagForm):
         *,
         is_tag_selected: bool,
         is_one_tag_selected: bool,
-        show_transactions: bool
+        show_transactions: bool,
     ) -> None:
         self.actionRename_Tag.setEnabled(is_one_tag_selected)
         self.actionRemove_Tag.setEnabled(is_tag_selected)

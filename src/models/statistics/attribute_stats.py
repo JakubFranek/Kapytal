@@ -1,20 +1,20 @@
 from collections import defaultdict
-from collections.abc import Collection
 from dataclasses import dataclass, field
 from datetime import timedelta
+lazy from collections.abc import Collection
 
-from src.models.base_classes.transaction import Transaction
 from src.models.model_objects.attributes import Attribute, AttributeType
 from src.models.model_objects.cash_objects import (
     CashTransaction,
     RefundTransaction,
 )
-from src.models.model_objects.currency_objects import CashAmount, Currency
 from src.models.model_objects.security_objects import (
     SecurityTransaction,
     SecurityTransactionType,
 )
 from src.models.statistics.common_classes import TransactionBalance
+lazy from src.models.base_classes.transaction import Transaction
+lazy from src.models.model_objects.currency_objects import CashAmount, Currency
 
 
 @dataclass

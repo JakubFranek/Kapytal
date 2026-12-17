@@ -1,14 +1,9 @@
 import unicodedata
-from collections.abc import Collection, Sequence
 from decimal import Decimal
-from uuid import UUID
+from typing import TYPE_CHECKING
+lazy from uuid import UUID
 
 from PyQt6.QtCore import QAbstractTableModel, QModelIndex, QSortFilterProxyModel, Qt
-from PyQt6.QtGui import QBrush, QFont, QIcon
-from PyQt6.QtWidgets import QTableView
-from src.models.base_classes.account import Account
-from src.models.base_classes.transaction import Transaction
-from src.models.model_objects.attributes import Category
 from src.models.model_objects.cash_objects import (
     CashAccount,
     CashRelatedTransaction,
@@ -36,6 +31,15 @@ from src.views.constants import (
     TransactionTableColumn,
     monospace_font,
 )
+lazy from PyQt6.QtWidgets import QTableView
+lazy from src.models.base_classes.account import Account
+lazy from src.models.base_classes.transaction import Transaction
+lazy from src.models.model_objects.attributes import Category
+
+if TYPE_CHECKING:
+    from collections.abc import Collection, Sequence
+
+    from PyQt6.QtGui import QBrush, QFont, QIcon
 
 ALIGNMENT_RIGHT = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
 
@@ -370,9 +374,7 @@ class TransactionTableModel(QAbstractTableModel):
             return icons.split_attribute
         return None
 
-    def _get_user_role_data(
-        self, transaction: Transaction, column: int
-    ) -> float | str:
+    def _get_user_role_data(self, transaction: Transaction, column: int) -> float | str:
         if column == TransactionTableColumn.DATETIME:
             return transaction.timestamp
         if column == TransactionTableColumn.SHARES:

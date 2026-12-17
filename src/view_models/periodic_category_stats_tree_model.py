@@ -1,17 +1,20 @@
 import unicodedata
-from collections.abc import Collection, Sequence
 from decimal import Decimal
-from typing import Self
+from typing import TYPE_CHECKING, Self
 
 from PyQt6.QtCore import QAbstractItemModel, QModelIndex, QSortFilterProxyModel, Qt
 from PyQt6.QtGui import QBrush, QFont
-from PyQt6.QtWidgets import QTreeView
 from src.models.custom_exceptions import InvalidOperationError
-from src.models.model_objects.attributes import Category
-from src.models.model_objects.cash_objects import CashTransaction, RefundTransaction
-from src.models.model_objects.currency_objects import Currency
-from src.models.statistics.category_stats import CategoryStats, TransactionBalance
 from src.views import colors
+lazy from PyQt6.QtWidgets import QTreeView
+lazy from src.models.model_objects.attributes import Category
+lazy from src.models.model_objects.currency_objects import Currency
+
+if TYPE_CHECKING:
+    from collections.abc import Collection, Sequence
+
+    from src.models.model_objects.cash_objects import CashTransaction, RefundTransaction
+    from src.models.statistics.category_stats import CategoryStats, TransactionBalance
 
 overline_font = QFont()
 overline_font.setOverline(True)

@@ -1,8 +1,7 @@
 import logging
-from collections.abc import Collection
+lazy from collections.abc import Collection
 
 from PyQt6.QtCore import QSortFilterProxyModel, Qt
-from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import (
     QAbstractButton,
     QDialogButtonBox,
@@ -13,6 +12,7 @@ from src.view_models.simple_list_model import SimpleListModel
 from src.views import icons
 from src.views.base_classes.custom_dialog import CustomDialog
 from src.views.ui_files.dialogs.Ui_select_item_dialog import Ui_SelectItemDialog
+lazy from PyQt6.QtGui import QIcon
 
 
 class SelectItemDialog(CustomDialog, Ui_SelectItemDialog):

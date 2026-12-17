@@ -1,10 +1,8 @@
-from collections.abc import Collection
+lazy from collections.abc import Collection
 
 from PyQt6.QtCore import QSortFilterProxyModel, Qt, pyqtSignal
 from PyQt6.QtGui import QContextMenuEvent, QCursor
 from PyQt6.QtWidgets import QApplication, QMenu, QWidget
-from src.models.base_classes.transaction import Transaction
-from src.models.statistics.cashflow_stats import CashFlowStats
 from src.presenters.utilities.handle_exception import handle_exception
 from src.view_models.cash_flow_table_model import CashFlowTableModel
 from src.views import icons
@@ -17,6 +15,8 @@ from src.views.widgets.charts.cash_flow_periodic_chart_view import (
     CashFlowPeriodicChartView,
     ChartData,
 )
+lazy from src.models.base_classes.transaction import Transaction
+lazy from src.models.statistics.cashflow_stats import CashFlowStats
 
 STR_TO_CHART_DATA = {
     "All data": ChartData.ALL,
@@ -144,7 +144,8 @@ class CashFlowPeriodicReport(CustomWidget, Ui_CashFlowPeriodicReport):
         if not show_busy_indicator:
             chart_data = STR_TO_CHART_DATA[self.dataSelectorComboBox.currentText()]
             self.chart_widget.load_data(
-                self._stats[:-1], chart_data  # pass stats without Total
+                self._stats[:-1],
+                chart_data,  # pass stats without Total
             )
             return
 
@@ -156,7 +157,8 @@ class CashFlowPeriodicReport(CustomWidget, Ui_CashFlowPeriodicReport):
         try:
             chart_data = STR_TO_CHART_DATA[self.dataSelectorComboBox.currentText()]
             self.chart_widget.load_data(
-                self._stats[:-1], chart_data  # pass stats without Total
+                self._stats[:-1],
+                chart_data,  # pass stats without Total
             )
         except Exception as exception:
             handle_exception(exception)

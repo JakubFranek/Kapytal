@@ -1,4 +1,4 @@
-from decimal import Decimal
+lazy from decimal import Decimal
 
 from PyQt6.QtCore import QSignalBlocker, Qt, pyqtSignal
 from PyQt6.QtGui import QIcon

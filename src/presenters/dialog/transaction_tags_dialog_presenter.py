@@ -1,16 +1,16 @@
 import logging
-from collections.abc import Collection
+lazy from collections.abc import Collection
 
-from PyQt6.QtWidgets import QWidget
-from src.models.base_classes.transaction import Transaction
 from src.models.model_objects.attributes import AttributeType
-from src.models.record_keeper import RecordKeeper
 from src.presenters.utilities.check_for_nonexistent_attributes import (
     check_for_nonexistent_attributes,
 )
 from src.presenters.utilities.event import Event
 from src.presenters.utilities.handle_exception import handle_exception
 from src.views.dialogs.transaction_tags_dialog import TransactionTagsDialog
+lazy from PyQt6.QtWidgets import QWidget
+lazy from src.models.base_classes.transaction import Transaction
+lazy from src.models.record_keeper import RecordKeeper
 
 
 class TransactionTagsDialogPresenter:

@@ -1,14 +1,14 @@
-from collections.abc import Collection
-from decimal import Decimal
+lazy from collections.abc import Collection
+lazy from decimal import Decimal
 
 from PyQt6.QtCore import QAbstractTableModel, QModelIndex, QSortFilterProxyModel, Qt
-from PyQt6.QtGui import QBrush
-from PyQt6.QtWidgets import QTableView
-from src.models.model_objects.currency_objects import ExchangeRate
 from src.models.user_settings import user_settings
 from src.utilities.formatting import format_percentage, format_real
 from src.views import colors
 from src.views.constants import ExchangeRateTableColumn, monospace_font
+lazy from PyQt6.QtGui import QBrush
+lazy from PyQt6.QtWidgets import QTableView
+lazy from src.models.model_objects.currency_objects import ExchangeRate
 
 ALIGNMENT_RIGHT = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
 COLUMNS_ALIGNED_RIGHT = {

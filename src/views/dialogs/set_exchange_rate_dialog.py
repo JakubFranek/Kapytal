@@ -1,6 +1,6 @@
 import logging
-from datetime import date
-from decimal import Decimal
+lazy from datetime import date
+lazy from decimal import Decimal
 
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QAbstractButton, QDialogButtonBox, QWidget

@@ -1,6 +1,6 @@
 import locale
-import numbers
 from decimal import Decimal
+lazy import numbers
 
 from src.utilities.number_utils import get_decimal_exponent
 

@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING
 
 from PyQt6.QtCore import QModelIndex, QObject, QSortFilterProxyModel
-from src.models.transaction_filters.transaction_filter import TransactionFilter
+lazy from src.models.transaction_filters.transaction_filter import TransactionFilter
 
 if TYPE_CHECKING:
     from src.view_models.transaction_table_model import TransactionTableModel
@@ -21,9 +21,7 @@ class TransactionTableProxyModel(QSortFilterProxyModel):
         self._transaction_filter = transaction_filter
         self.invalidateFilter()
 
-    def filterAcceptsRow(
-        self, source_row: int, source_parent: QModelIndex
-    ) -> bool:
+    def filterAcceptsRow(self, source_row: int, source_parent: QModelIndex) -> bool:
         source_model: TransactionTableModel = self.sourceModel()
         transaction = source_model._transactions[source_row]
 

@@ -1,8 +1,8 @@
-from collections.abc import Collection
-from pathlib import Path
+lazy from collections.abc import Collection
+lazy from pathlib import Path
 
 from PyQt6.QtCore import QAbstractListModel, QModelIndex, Qt
-from PyQt6.QtWidgets import QListView
+lazy from PyQt6.QtWidgets import QListView
 
 
 class BackupPathsListModel(QAbstractListModel):

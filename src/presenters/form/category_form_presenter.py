@@ -5,19 +5,19 @@ from PyQt6.QtCore import QSortFilterProxyModel, Qt
 from PyQt6.QtWidgets import QApplication
 from src.models.custom_exceptions import NotFoundError
 from src.models.model_objects.attributes import Category, CategoryType
-from src.models.record_keeper import RecordKeeper
 from src.models.statistics.category_stats import (
     calculate_category_stats,
-)
-from src.presenters.form.transaction_table_form_presenter import (
-    TransactionTableFormPresenter,
 )
 from src.presenters.utilities.event import Event
 from src.presenters.utilities.handle_exception import handle_exception
 from src.view_models.category_tree_model import CategoryTreeModel
 from src.views.dialogs.busy_dialog import create_simple_busy_indicator
 from src.views.dialogs.category_dialog import CategoryDialog
-from src.views.forms.category_form import CategoryForm
+lazy from src.models.record_keeper import RecordKeeper
+lazy from src.presenters.form.transaction_table_form_presenter import (
+    TransactionTableFormPresenter,
+)
+lazy from src.views.forms.category_form import CategoryForm
 
 BUSY_DIALOG_TRANSACTION_LIMIT = 20_000
 

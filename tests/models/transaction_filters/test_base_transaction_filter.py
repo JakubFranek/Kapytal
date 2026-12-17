@@ -2,12 +2,12 @@ from typing import Any
 
 import pytest
 from hypothesis import given
-from src.models.base_classes.transaction import Transaction
 from src.models.transaction_filters.base_transaction_filter import (
     BaseTransactionFilter,
     FilterMode,
 )
 from tests.models.test_assets.composites import everything_except, transactions
+lazy from src.models.base_classes.transaction import Transaction
 
 
 class ConcreteTransactionFilter(BaseTransactionFilter):

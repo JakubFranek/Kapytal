@@ -1,10 +1,10 @@
 import logging
 from collections import defaultdict
-from collections.abc import Callable, Collection
-from datetime import datetime
 from decimal import Decimal
 from typing import Any, TypeVar
 from uuid import UUID
+lazy from collections.abc import Callable, Collection
+lazy from datetime import datetime
 
 from src.models.base_classes.account import Account
 from src.models.base_classes.transaction import Transaction

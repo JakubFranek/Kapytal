@@ -1,7 +1,8 @@
 import logging
-from collections.abc import Collection
-from datetime import datetime
 from decimal import Decimal
+from typing import TYPE_CHECKING
+lazy from collections.abc import Collection
+lazy from datetime import datetime
 
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import (
@@ -10,12 +11,6 @@ from PyQt6.QtWidgets import (
     QLabel,
     QVBoxLayout,
     QWidget,
-)
-from src.models.base_classes.account import Account
-from src.models.model_objects.cash_objects import (
-    CashAccount,
-    CashTransaction,
-    RefundTransaction,
 )
 from src.models.model_objects.currency_objects import CashAmount
 from src.models.user_settings import user_settings
@@ -32,6 +27,14 @@ from src.views.widgets.description_plain_text_edit import DescriptionPlainTextEd
 from src.views.widgets.label_widget import LabelWidget
 from src.views.widgets.refund_row_widget import RefundRowWidget
 from src.views.widgets.smart_combo_box import SmartComboBox
+lazy from src.models.base_classes.account import Account
+
+if TYPE_CHECKING:
+    from src.models.model_objects.cash_objects import (
+        CashAccount,
+        CashTransaction,
+        RefundTransaction,
+    )
 
 
 class RefundTransactionDialog(CustomDialog, Ui_RefundTransactionDialog):

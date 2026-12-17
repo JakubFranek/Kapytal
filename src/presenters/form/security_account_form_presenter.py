@@ -1,10 +1,10 @@
 from PyQt6.QtCore import QSortFilterProxyModel, Qt
-from PyQt6.QtWidgets import QWidget
-from src.models.model_objects.security_objects import SecurityAccount
-from src.models.record_keeper import RecordKeeper
 from src.view_models.security_account_table_model import SecurityAccountTableModel
 from src.views.constants import SecurityAccountTableColumn
 from src.views.forms.security_account_form import SecurityAccountForm
+lazy from PyQt6.QtWidgets import QWidget
+lazy from src.models.model_objects.security_objects import SecurityAccount
+lazy from src.models.record_keeper import RecordKeeper
 
 
 class SecurityAccountFormPresenter:

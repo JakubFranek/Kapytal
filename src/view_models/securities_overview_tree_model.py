@@ -1,10 +1,9 @@
 import math
 import unicodedata
-from decimal import Decimal
+lazy from decimal import Decimal
 
 from PyQt6.QtCore import QAbstractItemModel, QModelIndex, QSortFilterProxyModel, Qt
 from PyQt6.QtGui import QBrush, QFont, QIcon
-from PyQt6.QtWidgets import QTreeView
 from src.models.model_objects.currency_objects import CashAmount
 from src.models.statistics.security_stats import (
     SecurityAccountStats,
@@ -16,6 +15,7 @@ from src.models.statistics.security_stats import (
 from src.utilities.formatting import format_percentage
 from src.views import colors, icons
 from src.views.constants import SecuritiesOverviewTreeColumn
+lazy from PyQt6.QtWidgets import QTreeView
 
 ALIGNMENT_FLAGS_AMOUNTS = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
 

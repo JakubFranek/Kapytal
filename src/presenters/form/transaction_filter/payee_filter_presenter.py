@@ -1,11 +1,11 @@
 from PyQt6.QtCore import QSortFilterProxyModel, Qt
-from src.models.model_objects.attributes import Attribute
-from src.models.record_keeper import RecordKeeper
 from src.models.transaction_filters.base_transaction_filter import FilterMode
-from src.models.transaction_filters.payee_filter import PayeeFilter
 from src.presenters.utilities.event import Event
 from src.view_models.checkable_list_model import CheckableListModel
-from src.views.forms.transaction_filter_form import TransactionFilterForm
+lazy from src.models.model_objects.attributes import Attribute
+lazy from src.models.record_keeper import RecordKeeper
+lazy from src.models.transaction_filters.payee_filter import PayeeFilter
+lazy from src.views.forms.transaction_filter_form import TransactionFilterForm
 
 
 class PayeeFilterPresenter:

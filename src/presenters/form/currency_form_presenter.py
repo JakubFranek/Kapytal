@@ -1,16 +1,14 @@
 import csv
 import logging
-from collections.abc import Collection
 from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
+lazy from collections.abc import Collection
 
 from dateutil.relativedelta import relativedelta
 from PyQt6.QtCore import QSortFilterProxyModel, Qt
 from PyQt6.QtWidgets import QApplication
 from src.models.custom_exceptions import InvalidOperationError
-from src.models.model_objects.currency_objects import ExchangeRate
-from src.models.record_keeper import RecordKeeper
 from src.models.user_settings import user_settings
 from src.presenters.utilities.event import Event
 from src.presenters.utilities.handle_exception import handle_exception
@@ -22,9 +20,11 @@ from src.views.dialogs.busy_dialog import create_simple_busy_indicator
 from src.views.dialogs.currency_dialog import CurrencyDialog
 from src.views.dialogs.load_data_dialog import ConflictResolutionMode, LoadDataDialog
 from src.views.dialogs.set_exchange_rate_dialog import SetExchangeRateDialog
-from src.views.forms.currency_form import CurrencyForm
 from src.views.utilities.handle_exception import display_error_message
 from src.views.utilities.message_box_functions import ask_yes_no_question
+lazy from src.models.model_objects.currency_objects import ExchangeRate
+lazy from src.models.record_keeper import RecordKeeper
+lazy from src.views.forms.currency_form import CurrencyForm
 
 
 class CurrencyFormPresenter:

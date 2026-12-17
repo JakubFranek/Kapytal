@@ -1,16 +1,13 @@
 from abc import ABC, abstractmethod
-from datetime import date
-from typing import TYPE_CHECKING
+lazy from datetime import date
 
 from src.models.mixins.balance_mixin import BalanceMixin
 from src.models.mixins.copyable_mixin import CopyableMixin
 from src.models.mixins.name_mixin import NameMixin
 from src.models.mixins.uuid_mixin import UUIDMixin
 from src.models.model_objects.account_group import AccountGroup
-from src.models.model_objects.currency_objects import CashAmount, Currency
-
-if TYPE_CHECKING:
-    from src.models.base_classes.transaction import Transaction
+lazy from src.models.base_classes.transaction import Transaction
+lazy from src.models.model_objects.currency_objects import CashAmount, Currency
 
 
 class UnrelatedAccountError(ValueError):

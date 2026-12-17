@@ -1,6 +1,5 @@
-from collections.abc import Collection
+lazy from collections.abc import Collection
 
-from src.models.base_classes.transaction import Transaction
 from src.models.model_objects.attributes import (
     Attribute,
     AttributeType,
@@ -11,6 +10,7 @@ from src.models.transaction_filters.base_transaction_filter import (
     BaseTransactionFilter,
     FilterMode,
 )
+lazy from src.models.base_classes.transaction import Transaction
 
 
 class PayeeFilter(BaseTransactionFilter):

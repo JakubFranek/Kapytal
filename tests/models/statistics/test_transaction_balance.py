@@ -2,8 +2,6 @@ from decimal import Decimal
 
 from hypothesis import given
 from hypothesis import strategies as st
-from src.models.base_classes.transaction import Transaction
-from src.models.model_objects.currency_objects import CashAmount
 from src.models.statistics.common_classes import TransactionBalance
 from tests.models.test_assets.composites import (
     cash_amounts,
@@ -12,6 +10,8 @@ from tests.models.test_assets.composites import (
     transaction_balances,
     transactions,
 )
+lazy from src.models.base_classes.transaction import Transaction
+lazy from src.models.model_objects.currency_objects import CashAmount
 
 
 @given(balance=cash_amounts(), transactions=st.one_of(st.just(None), transactions()))

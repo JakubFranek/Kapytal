@@ -1,29 +1,29 @@
 import logging
-from collections.abc import Collection
+lazy from collections.abc import Collection
 
 from PyQt6.QtCore import QSortFilterProxyModel, Qt
 from PyQt6.QtWidgets import QApplication
-from src.models.base_classes.transaction import Transaction
 from src.models.custom_exceptions import InvalidOperationError
 from src.models.model_objects.attributes import AttributeType
 from src.models.model_objects.cash_objects import CashTransaction, RefundTransaction
-from src.models.model_objects.security_objects import SecurityTransaction
-from src.models.record_keeper import RecordKeeper
 from src.models.statistics.attribute_stats import (
     AttributeStats,
     calculate_periodic_attribute_stats,
     calculate_periodic_totals_and_averages,
     split_attribute_stats,
 )
-from src.presenters.widget.transactions_presenter import TransactionsPresenter
 from src.view_models.periodic_attribute_stats_table_model import (
     PeriodicAttributeStatsTableModel,
 )
 from src.views.dialogs.busy_dialog import create_simple_busy_indicator
-from src.views.main_view import MainView
 from src.views.reports.attribute_report import AttributeReport, StatsType
 from src.views.utilities.handle_exception import display_error_message
 from src.views.utilities.message_box_functions import ask_yes_no_question
+lazy from src.models.base_classes.transaction import Transaction
+lazy from src.models.model_objects.security_objects import SecurityTransaction
+lazy from src.models.record_keeper import RecordKeeper
+lazy from src.presenters.widget.transactions_presenter import TransactionsPresenter
+lazy from src.views.main_view import MainView
 
 N_TRANSACTIONS_THRESHOLD = 500
 

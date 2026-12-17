@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta
-from decimal import Decimal
 from typing import Any
+lazy from decimal import Decimal
 
 import pytest
 from hypothesis import assume, given

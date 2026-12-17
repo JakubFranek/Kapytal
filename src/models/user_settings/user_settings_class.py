@@ -158,7 +158,7 @@ class UserSettings(JSONSerializableMixin, CopyableMixin):
             raise TypeError("UserSettings.transaction_date_format must be a str.")
 
         # Validate the format string
-        _validate_strftime_format(value,timezone=self._time_zone)
+        _validate_strftime_format(value, timezone=self._time_zone)
 
         if self._transaction_date_format == value:
             return
@@ -178,7 +178,7 @@ class UserSettings(JSONSerializableMixin, CopyableMixin):
         if not isinstance(value, str):
             raise TypeError("UserSettings.general_date_format must be a str.")
 
-        _validate_strftime_format(value,timezone=self._time_zone)
+        _validate_strftime_format(value, timezone=self._time_zone)
 
         if self._general_date_format == value:
             return
@@ -413,13 +413,37 @@ def get_locale_codes_for_number_format(number_format: NumberFormat) -> tuple[str
             raise ValueError(f"Unknown number format: {number_format}")
 
 
-def _validate_strftime_format(fmt: str,timezone: ZoneInfo) -> None:
+def _validate_strftime_format(fmt: str, timezone: ZoneInfo) -> None:
     """Validate that the format string is valid for strftime."""
     # Valid strftime directives (based on Python documentation)
     valid_directives = {
-        "%a", "%A", "%w", "%d", "%b", "%B", "%m", "%y", "%Y",
-        "%H", "%I", "%p", "%M", "%S", "%f", "%z", "%Z", "%j",
-        "%U", "%W", "%c", "%x", "%X", "%%", "%G", "%u", "%V"
+        "%a",
+        "%A",
+        "%w",
+        "%d",
+        "%b",
+        "%B",
+        "%m",
+        "%y",
+        "%Y",
+        "%H",
+        "%I",
+        "%p",
+        "%M",
+        "%S",
+        "%f",
+        "%z",
+        "%Z",
+        "%j",
+        "%U",
+        "%W",
+        "%c",
+        "%x",
+        "%X",
+        "%%",
+        "%G",
+        "%u",
+        "%V",
     }
 
     # Find all potential format codes (% followed by a character)
@@ -428,9 +452,7 @@ def _validate_strftime_format(fmt: str,timezone: ZoneInfo) -> None:
 
     # Check for trailing % without a directive
     if fmt.endswith("%") and not fmt.endswith("%%"):
-        raise ValueError(
-            "UserSettings.transaction_date_format must be a valid format."
-        )
+        raise ValueError("UserSettings.transaction_date_format must be a valid format.")
 
     # Check each directive
     for match in matches:

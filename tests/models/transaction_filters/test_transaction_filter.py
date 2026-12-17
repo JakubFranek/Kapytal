@@ -1,12 +1,10 @@
 import re
 from datetime import timedelta
 from typing import Any
-from uuid import UUID
+lazy from uuid import UUID
 
 from hypothesis import assume, given
 from hypothesis import strategies as st
-from src.models.base_classes.account import Account
-from src.models.base_classes.transaction import Transaction
 from src.models.model_objects.attributes import Attribute, AttributeType, Category
 from src.models.model_objects.cash_objects import (
     CashTransactionType,
@@ -34,6 +32,8 @@ from tests.models.test_assets.composites import (
     transactions,
 )
 from tests.models.test_assets.transaction_list import transaction_list
+lazy from src.models.base_classes.account import Account
+lazy from src.models.base_classes.transaction import Transaction
 
 valid_types = (
     CashTransactionType.INCOME,

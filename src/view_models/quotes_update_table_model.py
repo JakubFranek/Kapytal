@@ -1,5 +1,5 @@
-from collections.abc import Collection
 from typing import Any
+lazy from collections.abc import Collection
 
 from PyQt6.QtCore import QAbstractTableModel, QModelIndex, Qt
 from PyQt6.QtWidgets import QApplication, QTableView

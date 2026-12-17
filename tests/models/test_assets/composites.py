@@ -1,15 +1,14 @@
-import numbers
 import re
 import string
-from collections.abc import Collection
 from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any
-from uuid import UUID
+lazy import numbers
+lazy from collections.abc import Collection
+lazy from uuid import UUID
 
 from hypothesis import assume
 from hypothesis import strategies as st
-from src.models.base_classes.transaction import Transaction
 from src.models.model_objects.account_group import AccountGroup
 from src.models.model_objects.attributes import (
     Attribute,
@@ -53,6 +52,7 @@ from src.models.transaction_filters.transaction_filter import FilterMode, TypeFi
 from src.models.transaction_filters.uuid_filter import UUIDFilter
 from src.models.user_settings import user_settings
 from tests.models.test_assets.constants import MIN_DATETIME
+lazy from src.models.base_classes.transaction import Transaction
 
 
 def everything_except(excluded_types: type | tuple[type, ...]) -> Any:

@@ -1,12 +1,12 @@
 from pathlib import Path
 
 from PyQt6.QtWidgets import QWidget
-from pytestqt.modeltest import ModelTester
-from pytestqt.qtbot import QtBot
 from src.utilities import constants
 from src.view_models.backup_paths_list_model import BackupPathsListModel
 from src.views import icons
 from src.views.forms.settings_form import SettingsForm
+lazy from pytestqt.modeltest import ModelTester
+lazy from pytestqt.qtbot import QtBot
 
 
 def test_backup_paths_list_model(qtbot: QtBot, qtmodeltester: ModelTester) -> None:

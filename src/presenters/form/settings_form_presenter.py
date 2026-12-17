@@ -6,8 +6,8 @@ from src.models.user_settings import user_settings
 from src.presenters.utilities.handle_exception import handle_exception
 from src.utilities import constants
 from src.view_models.backup_paths_list_model import BackupPathsListModel
-from src.views.forms.settings_form import SettingsForm
 from src.views.utilities.message_box_functions import show_info_box
+lazy from src.views.forms.settings_form import SettingsForm
 
 
 class SettingsFormPresenter:

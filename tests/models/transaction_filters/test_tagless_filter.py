@@ -2,7 +2,6 @@ from typing import Any
 
 from hypothesis import given
 from hypothesis import strategies as st
-from src.models.base_classes.transaction import Transaction
 from src.models.transaction_filters.base_transaction_filter import FilterMode
 from src.models.transaction_filters.tagless_filter import TaglessFilter
 from tests.models.test_assets.composites import (
@@ -11,6 +10,7 @@ from tests.models.test_assets.composites import (
     transactions,
 )
 from tests.models.test_assets.transaction_list import transaction_list
+lazy from src.models.base_classes.transaction import Transaction
 
 
 def check_transaction(filter_: TaglessFilter, transaction: Transaction) -> bool:

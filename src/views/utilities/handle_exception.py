@@ -1,6 +1,6 @@
 import logging
 import sys
-from types import TracebackType
+lazy from types import TracebackType
 
 from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import QApplication, QMessageBox

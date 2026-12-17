@@ -1,15 +1,17 @@
-from collections.abc import Collection, Sequence
 from copy import copy
-from typing import Self
+from typing import TYPE_CHECKING, Self
 
 from PyQt6.QtCore import QAbstractItemModel, QModelIndex, QSortFilterProxyModel, Qt
-from PyQt6.QtWidgets import QTreeView
 from src.models.base_classes.account import Account
 from src.models.model_objects.account_group import AccountGroup
 from src.models.model_objects.cash_objects import CashAccount
 from src.models.model_objects.security_objects import SecurityAccount
 from src.presenters.utilities.event import Event
 from src.views import icons
+lazy from PyQt6.QtWidgets import QTreeView
+
+if TYPE_CHECKING:
+    from collections.abc import Collection, Sequence
 
 FLAGS_CHECKABLE = (
     Qt.ItemFlag.ItemIsSelectable

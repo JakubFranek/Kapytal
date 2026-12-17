@@ -1,4 +1,4 @@
-from decimal import Decimal
+lazy from decimal import Decimal
 
 
 def get_decimal_exponent(value: Decimal) -> int:

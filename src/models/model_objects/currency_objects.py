@@ -1,11 +1,11 @@
 import logging
 import operator
 from bisect import bisect_right
-from collections.abc import Collection
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from functools import total_ordering
 from typing import Any, Self, overload
+lazy from collections.abc import Collection
 
 from src.models.mixins.copyable_mixin import CopyableMixin
 from src.models.mixins.json_serializable_mixin import JSONSerializableMixin
@@ -126,9 +126,7 @@ class Currency(CopyableMixin, JSONSerializableMixin):
             if factor is not None:
                 return factor
             reversed_cache_key = f"{target_currency.code}/{self._code}"
-            factor = target_currency._factor_cache.get(
-                reversed_cache_key
-            )
+            factor = target_currency._factor_cache.get(reversed_cache_key)
             if factor is not None:
                 return 1 / factor
 

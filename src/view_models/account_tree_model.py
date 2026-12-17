@@ -1,9 +1,9 @@
 import logging
 import unicodedata
-from collections.abc import Sequence
-from decimal import Decimal
-from typing import Any, Self
+from typing import TYPE_CHECKING, Any, Self
 from uuid import UUID
+lazy from collections.abc import Sequence
+lazy from decimal import Decimal
 
 from PyQt6.QtCore import (
     QAbstractItemModel,
@@ -12,8 +12,6 @@ from PyQt6.QtCore import (
     Qt,
     pyqtSignal,
 )
-from PyQt6.QtGui import QBrush, QIcon
-from PyQt6.QtWidgets import QTreeView
 from src.models.base_classes.account import Account
 from src.models.model_objects.account_group import AccountGroup
 from src.models.model_objects.cash_objects import CashAccount
@@ -26,6 +24,10 @@ from src.models.model_objects.security_objects import SecurityAccount
 from src.presenters.utilities.event import Event
 from src.views import colors, icons
 from src.views.constants import AccountTreeColumn
+lazy from PyQt6.QtWidgets import QTreeView
+
+if TYPE_CHECKING:
+    from PyQt6.QtGui import QBrush, QIcon
 
 TEXT_ALIGNMENT_BALANCE = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
 FLAGS_SHOW = (
@@ -142,7 +144,7 @@ def sync_nodes(
         if node is None:
             try:
                 balance_base = item.get_balance(currency=base_currency)
-            except (ConversionFactorNotFoundError, AttributeError):
+            except ConversionFactorNotFoundError, AttributeError:
                 balance_base = None
             if (
                 isinstance(item, CashAccount)
@@ -167,7 +169,7 @@ def sync_nodes(
             node.path = item.path
             try:
                 node.balance_base = item.get_balance(currency=base_currency)
-            except (ConversionFactorNotFoundError, AttributeError):
+            except ConversionFactorNotFoundError, AttributeError:
                 node.balance_base = None
             if (
                 isinstance(item, CashAccount)

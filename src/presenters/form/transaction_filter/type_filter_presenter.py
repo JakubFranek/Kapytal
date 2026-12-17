@@ -1,15 +1,15 @@
-from PyQt6.QtGui import QIcon
-from src.models.base_classes.transaction import Transaction
-from src.models.model_objects.cash_objects import CashTransactionType
-from src.models.model_objects.security_objects import (
-    SecurityTransactionType,
-)
 from src.models.transaction_filters.base_transaction_filter import FilterMode
 from src.models.transaction_filters.type_filter import TYPE_NAME_DICT, TypeFilter
 from src.presenters.utilities.event import Event
 from src.view_models.checkable_list_model import CheckableListModel
 from src.views import icons
-from src.views.forms.transaction_filter_form import TransactionFilterForm
+lazy from PyQt6.QtGui import QIcon
+lazy from src.models.base_classes.transaction import Transaction
+lazy from src.models.model_objects.cash_objects import CashTransactionType
+lazy from src.models.model_objects.security_objects import (
+    SecurityTransactionType,
+)
+lazy from src.views.forms.transaction_filter_form import TransactionFilterForm
 
 
 class TypeFilterPresenter:

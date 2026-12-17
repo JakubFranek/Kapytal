@@ -1,8 +1,8 @@
 from abc import ABC, abstractmethod
 from typing import Any
 
-from src.models.model_objects.currency_objects import CashAmount, Currency
 from src.presenters.utilities.event import Event
+lazy from src.models.model_objects.currency_objects import CashAmount, Currency
 
 
 class BalanceMixin(ABC):

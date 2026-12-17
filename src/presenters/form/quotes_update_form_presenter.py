@@ -7,7 +7,6 @@ from PyQt6.QtWidgets import QApplication, QWidget
 from src.models.model_objects.currency_objects import CashAmount, ExchangeRate
 from src.models.model_objects.security_objects import Security
 from src.models.online_quotes.functions import QuoteUpdateError, get_latest_quote
-from src.models.record_keeper import RecordKeeper
 from src.models.user_settings import user_settings
 from src.presenters.utilities.event import Event
 from src.presenters.utilities.handle_exception import handle_exception
@@ -15,9 +14,10 @@ from src.view_models.quotes_update_table_model import QuotesUpdateTableModel
 from src.views.dialogs.busy_dialog import (
     create_multi_step_busy_indicator,
 )
-from src.views.forms.quotes_update_form import QuotesUpdateForm
 from src.views.utilities.handle_exception import display_error_message
 from src.views.utilities.message_box_functions import ask_yes_no_question, show_info_box
+lazy from src.models.record_keeper import RecordKeeper
+lazy from src.views.forms.quotes_update_form import QuotesUpdateForm
 
 if TYPE_CHECKING:
     from datetime import date

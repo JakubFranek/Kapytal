@@ -1,6 +1,6 @@
 import logging
-from collections.abc import Collection
-from decimal import Decimal
+lazy from collections.abc import Collection
+lazy from decimal import Decimal
 
 from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtWidgets import (

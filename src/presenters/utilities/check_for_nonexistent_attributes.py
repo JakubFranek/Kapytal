@@ -1,9 +1,12 @@
 import logging
-from collections.abc import Collection
+from typing import TYPE_CHECKING
+lazy from collections.abc import Collection
 
-from PyQt6.QtWidgets import QWidget
-from src.models.model_objects.attributes import Attribute, AttributeType, Category
 from src.views.utilities.message_box_functions import ask_yes_no_question
+lazy from PyQt6.QtWidgets import QWidget
+
+if TYPE_CHECKING:
+    from src.models.model_objects.attributes import Attribute, AttributeType, Category
 
 
 def check_for_nonexistent_attributes(

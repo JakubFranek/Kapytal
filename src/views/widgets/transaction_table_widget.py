@@ -1,5 +1,5 @@
 import logging
-from collections.abc import Sequence
+lazy from collections.abc import Sequence
 
 from PyQt6.QtCore import QEvent, QObject, Qt, pyqtSignal
 from PyQt6.QtGui import QAction, QContextMenuEvent, QCursor, QKeyEvent

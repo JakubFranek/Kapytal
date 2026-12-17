@@ -579,7 +579,9 @@ def test_validate_attributes_same_values() -> None:
 def test_set_attributes_invalid_amount_value(data: st.DataObject) -> None:
     transaction = get_buy()
     amount = data.draw(
-        cash_amounts(max_value=Decimal("-0.01"), currency=transaction.cash_account.currency)
+        cash_amounts(
+            max_value=Decimal("-0.01"), currency=transaction.cash_account.currency
+        )
     )
     with pytest.raises(
         ValueError, match="SecurityTransaction amounts must not be negative."

@@ -369,6 +369,7 @@ locale_data_set = {
 @pytest.mark.parametrize("test_data", locale_data_set.items())
 def test_get_number_format_for_locale(test_data: tuple[str, NumberFormat]) -> None:
     import locale
+
     locale_name = test_data[0]
 
     # Try different locale name formats (Windows vs Linux)

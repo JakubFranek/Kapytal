@@ -1,6 +1,6 @@
 from collections import defaultdict
-from collections.abc import Collection, Sequence
 from enum import Enum, auto
+from typing import TYPE_CHECKING
 
 from PyQt6.QtCore import QSignalBlocker, Qt, pyqtSignal
 from PyQt6.QtGui import QContextMenuEvent, QCursor
@@ -12,7 +12,6 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 from src.models.model_objects.currency_objects import CashAmount, Currency
-from src.models.statistics.category_stats import CategoryStats
 from src.views import colors, icons
 from src.views.base_classes.custom_widget import CustomWidget
 from src.views.dialogs.busy_dialog import create_simple_busy_indicator
@@ -25,6 +24,10 @@ from src.views.widgets.charts.sunburst_chart_view import (
     SunburstChartView,
     SunburstNode,
 )
+lazy from src.models.statistics.category_stats import CategoryStats
+
+if TYPE_CHECKING:
+    from collections.abc import Collection, Sequence
 
 
 class StatsType(Enum):

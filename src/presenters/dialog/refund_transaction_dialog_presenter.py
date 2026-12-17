@@ -1,12 +1,8 @@
 import logging
-from collections.abc import Collection
 from datetime import datetime, timedelta
+lazy from collections.abc import Collection
 
 from src.models.model_objects.attributes import AttributeType
-from src.models.model_objects.cash_objects import (
-    CashTransaction,
-    RefundTransaction,
-)
 from src.models.user_settings import user_settings
 from src.presenters.dialog.transaction_dialog_presenter import (
     TransactionDialogPresenter,
@@ -18,6 +14,10 @@ from src.presenters.utilities.handle_exception import handle_exception
 from src.presenters.utilities.validate_inputs import validate_datetime
 from src.views.dialogs.refund_transaction_dialog import RefundTransactionDialog
 from src.views.utilities.handle_exception import display_error_message
+lazy from src.models.model_objects.cash_objects import (
+    CashTransaction,
+    RefundTransaction,
+)
 
 
 class RefundTransactionDialogPresenter(TransactionDialogPresenter):

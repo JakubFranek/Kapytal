@@ -1,8 +1,8 @@
 import unicodedata
-from collections.abc import Collection
+lazy from collections.abc import Collection
 
 from PyQt6.QtCore import QAbstractListModel, QModelIndex, QSortFilterProxyModel, Qt
-from PyQt6.QtWidgets import QListView
+lazy from PyQt6.QtWidgets import QListView
 
 
 class SimpleListModel(QAbstractListModel):

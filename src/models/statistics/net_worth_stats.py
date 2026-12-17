@@ -1,13 +1,13 @@
-from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import date, timedelta
 from enum import Enum, auto
 from typing import Self
+lazy from collections.abc import Collection
 
-from src.models.base_classes.account import Account
 from src.models.model_objects.cash_objects import CashAccount
-from src.models.model_objects.currency_objects import CashAmount, Currency
-from src.models.model_objects.security_objects import SecurityAccount
+lazy from src.models.base_classes.account import Account
+lazy from src.models.model_objects.currency_objects import CashAmount, Currency
+lazy from src.models.model_objects.security_objects import SecurityAccount
 
 
 class AssetType(Enum):

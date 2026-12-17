@@ -1,18 +1,15 @@
 import unicodedata
-from collections.abc import Collection
 from datetime import date, datetime
-from decimal import Decimal
 from enum import Enum, auto
+from typing import TYPE_CHECKING
+lazy from collections.abc import Collection
+lazy from decimal import Decimal
 
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import (
     QAbstractButton,
     QDialogButtonBox,
     QWidget,
-)
-from src.models.model_objects.security_objects import (
-    Security,
-    SecurityAccount,
 )
 from src.models.user_settings import user_settings
 from src.views import icons
@@ -27,6 +24,12 @@ from src.views.utilities.helper_functions import (
 from src.views.widgets.description_plain_text_edit import DescriptionPlainTextEdit
 from src.views.widgets.multiple_tags_selector_widget import MultipleTagsSelectorWidget
 from src.views.widgets.smart_combo_box import SmartComboBox
+
+if TYPE_CHECKING:
+    from src.models.model_objects.security_objects import (
+        Security,
+        SecurityAccount,
+    )
 
 
 class EditMode(Enum):

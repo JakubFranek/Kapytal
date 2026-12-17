@@ -1,8 +1,8 @@
 from PyQt6.QtCore import QSortFilterProxyModel
 from PyQt6.QtWidgets import QListView, QWidget
-from pytestqt.modeltest import ModelTester
-from pytestqt.qtbot import QtBot
 from src.view_models.simple_list_model import SimpleListModel
+lazy from pytestqt.modeltest import ModelTester
+lazy from pytestqt.qtbot import QtBot
 
 
 def test_simple_list_model(qtbot: QtBot, qtmodeltester: ModelTester) -> None:

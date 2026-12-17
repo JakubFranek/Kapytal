@@ -1,11 +1,11 @@
 import unicodedata
-from collections.abc import Collection
 from typing import Any
+lazy from collections.abc import Collection
 
 from PyQt6.QtCore import QAbstractListModel, QModelIndex, QSortFilterProxyModel, Qt
-from PyQt6.QtGui import QIcon
-from PyQt6.QtWidgets import QListView
 from src.presenters.utilities.event import Event
+lazy from PyQt6.QtGui import QIcon
+lazy from PyQt6.QtWidgets import QListView
 
 FLAGS_CHECKABLE = (
     Qt.ItemFlag.ItemIsSelectable

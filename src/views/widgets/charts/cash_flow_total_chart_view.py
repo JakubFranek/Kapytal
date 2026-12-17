@@ -11,9 +11,9 @@ from PyQt6.QtCharts import (
 from PyQt6.QtCore import QMargins, QPointF, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QCursor, QFont, QMouseEvent, QPainter
 from PyQt6.QtWidgets import QGraphicsScene, QWidget
-from src.models.statistics.cashflow_stats import CashFlowStats
 from src.utilities.formatting import format_real
 from src.views.widgets.charts.general_chart_callout import GeneralChartCallout
+lazy from src.models.statistics.cashflow_stats import CashFlowStats
 
 
 class CashFlowTotalChartView(QChartView):

@@ -1,4 +1,4 @@
-from pathlib import Path
+lazy from pathlib import Path
 
 from PyQt6.QtCore import Qt, QUrl, pyqtSignal
 from PyQt6.QtGui import QDesktopServices

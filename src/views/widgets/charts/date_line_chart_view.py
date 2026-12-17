@@ -1,7 +1,7 @@
 import math
-import numbers
-from collections.abc import Sequence
 from datetime import date, datetime
+lazy import numbers
+lazy from collections.abc import Sequence
 
 from PyQt6.QtCharts import (
     QChart,

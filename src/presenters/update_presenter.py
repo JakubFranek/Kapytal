@@ -6,9 +6,9 @@ import requests
 from PyQt6.QtWidgets import QApplication
 from src.utilities import constants
 from src.views.dialogs.busy_dialog import create_simple_busy_indicator
-from src.views.main_view import MainView
 from src.views.utilities.handle_exception import display_error_message
 from src.views.utilities.message_box_functions import ask_yes_no_question, show_info_box
+lazy from src.views.main_view import MainView
 
 API_STATUS_SUCCESS = 200
 

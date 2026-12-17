@@ -1,17 +1,19 @@
-from collections.abc import Collection
 from dataclasses import dataclass, field
 from decimal import Decimal
-from typing import Self
+from typing import TYPE_CHECKING, Self
+lazy from collections.abc import Collection
 
 from PyQt6.QtCore import QAbstractTableModel, QModelIndex, QSortFilterProxyModel, Qt
 from PyQt6.QtGui import QBrush, QFont
-from PyQt6.QtWidgets import QTableView
 from src.models.custom_exceptions import InvalidOperationError
-from src.models.model_objects.attributes import Attribute
-from src.models.model_objects.cash_objects import CashTransaction, RefundTransaction
-from src.models.statistics.attribute_stats import AttributeStats
-from src.models.statistics.common_classes import TransactionBalance
 from src.views import colors
+lazy from PyQt6.QtWidgets import QTableView
+lazy from src.models.model_objects.attributes import Attribute
+lazy from src.models.statistics.attribute_stats import AttributeStats
+lazy from src.models.statistics.common_classes import TransactionBalance
+
+if TYPE_CHECKING:
+    from src.models.model_objects.cash_objects import CashTransaction, RefundTransaction
 
 overline_font = QFont()
 overline_font.setOverline(True)

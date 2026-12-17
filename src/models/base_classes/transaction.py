@@ -1,14 +1,10 @@
 from abc import ABC, abstractmethod
 from collections.abc import Collection
 from datetime import date, datetime
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from src.models.custom_exceptions import NotFoundError
 from src.models.mixins.copyable_mixin import CopyableMixin
-
-if TYPE_CHECKING:
-    from src.models.base_classes.account import Account
-
 from src.models.mixins.datetime_created_mixin import DatetimeCreatedMixin
 from src.models.mixins.uuid_mixin import UUIDMixin
 from src.models.model_objects.attributes import (
@@ -16,6 +12,7 @@ from src.models.model_objects.attributes import (
     AttributeType,
     InvalidAttributeError,
 )
+lazy from src.models.base_classes.account import Account
 
 
 class Transaction(CopyableMixin, DatetimeCreatedMixin, UUIDMixin, ABC):

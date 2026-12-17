@@ -1,15 +1,15 @@
 import logging
 
-from src.models.base_classes.account import Account
 from src.models.custom_exceptions import NotFoundError
-from src.models.model_objects.account_group import AccountGroup
 from src.models.model_objects.security_objects import SecurityAccount
-from src.models.record_keeper import RecordKeeper
 from src.presenters.utilities.event import Event
 from src.presenters.utilities.handle_exception import handle_exception
-from src.view_models.account_tree_model import AccountTreeModel
 from src.views.dialogs.security_account_dialog import SecurityAccountDialog
-from src.views.widgets.account_tree_widget import AccountTreeWidget
+lazy from src.models.base_classes.account import Account
+lazy from src.models.model_objects.account_group import AccountGroup
+lazy from src.models.record_keeper import RecordKeeper
+lazy from src.view_models.account_tree_model import AccountTreeModel
+lazy from src.views.widgets.account_tree_widget import AccountTreeWidget
 
 
 class SecurityAccountDialogPresenter:

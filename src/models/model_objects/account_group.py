@@ -9,7 +9,7 @@ if TYPE_CHECKING:
 from src.models.mixins.balance_mixin import BalanceMixin
 from src.models.mixins.name_mixin import NameMixin
 from src.models.mixins.uuid_mixin import UUIDMixin
-from src.models.model_objects.currency_objects import CashAmount, Currency
+lazy from src.models.model_objects.currency_objects import CashAmount, Currency
 
 
 class AccountGroup(NameMixin, BalanceMixin, UUIDMixin):
@@ -140,7 +140,7 @@ class AccountGroup(NameMixin, BalanceMixin, UUIDMixin):
         self._update_children_tuple()
         self._update_balances()
 
-    def get_child_index(self, child: Account|AccountGroup) -> int:
+    def get_child_index(self, child: Account | AccountGroup) -> int:
         return list(self._children_dict.keys())[
             list(self._children_dict.values()).index(child)
         ]
@@ -184,9 +184,7 @@ class AccountGroup(NameMixin, BalanceMixin, UUIDMixin):
             obj._parent = account_groups[parent_path]
             obj._parent._children_dict[index] = obj
             obj._parent._update_children_tuple()
-            obj.event_balance_updated.append(
-                obj._parent._update_balances
-            )
+            obj.event_balance_updated.append(obj._parent._update_balances)
         return obj
 
 

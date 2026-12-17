@@ -4,11 +4,11 @@ import logging
 import os
 import shutil
 import sys
-from collections.abc import Callable
 from datetime import datetime
 from enum import Enum, auto
 from pathlib import Path
 from typing import Any
+lazy from collections.abc import Callable
 
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -25,8 +25,8 @@ from src.utilities import constants
 from src.utilities.general import backup_json_file
 from src.views.dialogs.busy_dialog import create_multi_step_busy_indicator
 from src.views.dialogs.password_dialog import PasswordDialog
-from src.views.main_view import MainView
 from src.views.utilities.handle_exception import display_error_message
+lazy from src.views.main_view import MainView
 
 
 class FileOperation(Enum):

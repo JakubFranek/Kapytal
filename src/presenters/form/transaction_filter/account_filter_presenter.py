@@ -1,16 +1,16 @@
 import logging
 
 from PyQt6.QtCore import QSortFilterProxyModel, Qt
-from src.models.base_classes.account import Account
 from src.models.model_objects.account_group import AccountGroup
-from src.models.record_keeper import RecordKeeper
-from src.models.transaction_filters.account_filter import AccountFilter
 from src.models.transaction_filters.base_transaction_filter import FilterMode
 from src.view_models.checkable_account_tree_model import CheckableAccountTreeModel
 from src.views.forms.transaction_filter_form import (
     AccountFilterMode,
     TransactionFilterForm,
 )
+lazy from src.models.base_classes.account import Account
+lazy from src.models.record_keeper import RecordKeeper
+lazy from src.models.transaction_filters.account_filter import AccountFilter
 
 
 class AccountFilterPresenter:

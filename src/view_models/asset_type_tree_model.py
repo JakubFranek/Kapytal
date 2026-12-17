@@ -1,12 +1,12 @@
 import unicodedata
-from collections.abc import Collection
+lazy from collections.abc import Collection
 
 from PyQt6.QtCore import QAbstractItemModel, QModelIndex, QSortFilterProxyModel, Qt
-from PyQt6.QtGui import QBrush, QIcon
-from PyQt6.QtWidgets import QTreeView
 from src.models.statistics.net_worth_stats import AssetStats, AssetType
 from src.views import colors, icons
 from src.views.constants import AssetTypeTreeColumn
+lazy from PyQt6.QtGui import QBrush, QIcon
+lazy from PyQt6.QtWidgets import QTreeView
 
 ALIGNMENT_AMOUNTS = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
 COLUMN_HEADERS = {

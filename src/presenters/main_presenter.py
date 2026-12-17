@@ -1,8 +1,7 @@
 import logging
 import webbrowser
-from pathlib import Path
+lazy from pathlib import Path
 
-from PyQt6.QtWidgets import QApplication
 from src.models.record_keeper import RecordKeeper
 from src.models.transaction_filters.base_transaction_filter import FilterMode
 from src.presenters.file_presenter import FilePresenter
@@ -28,7 +27,8 @@ from src.views.forms.quotes_update_form import QuotesUpdateForm
 from src.views.forms.security_form import SecurityForm
 from src.views.forms.settings_form import SettingsForm
 from src.views.forms.tag_form import TagForm
-from src.views.main_view import MainView
+lazy from PyQt6.QtWidgets import QApplication
+lazy from src.views.main_view import MainView
 
 
 class MainPresenter:

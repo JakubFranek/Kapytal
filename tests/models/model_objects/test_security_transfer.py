@@ -1,6 +1,6 @@
-from datetime import datetime
 from types import NoneType
 from typing import Any
+lazy from datetime import datetime
 
 import pytest
 from hypothesis import given

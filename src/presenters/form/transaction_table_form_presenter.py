@@ -1,10 +1,9 @@
-from collections.abc import Collection
 from typing import TYPE_CHECKING
-from uuid import UUID
+lazy from collections.abc import Collection
+lazy from uuid import UUID
 
 from PyQt6.QtCore import QSortFilterProxyModel, Qt
 from PyQt6.QtWidgets import QApplication, QWidget
-from src.models.base_classes.transaction import Transaction
 from src.models.custom_exceptions import InvalidOperationError
 from src.models.model_objects.cash_objects import (
     CashTransaction,
@@ -16,7 +15,6 @@ from src.models.model_objects.security_objects import (
     SecurityTransaction,
     SecurityTransfer,
 )
-from src.models.record_keeper import RecordKeeper
 from src.presenters.dialog.cash_transaction_dialog_presenter import (
     CashTransactionDialogPresenter,
 )
@@ -41,6 +39,8 @@ from src.views.constants import TransactionTableColumn
 from src.views.dialogs.busy_dialog import create_simple_busy_indicator
 from src.views.forms.transaction_table_form import TransactionTableForm
 from src.views.utilities.handle_exception import display_error_message
+lazy from src.models.base_classes.transaction import Transaction
+lazy from src.models.record_keeper import RecordKeeper
 
 if TYPE_CHECKING:
     from presenters.dialog.transaction_dialog_presenter import (

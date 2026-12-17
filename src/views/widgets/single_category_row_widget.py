@@ -1,4 +1,4 @@
-from collections.abc import Collection
+lazy from collections.abc import Collection
 
 from PyQt6.QtCore import QSignalBlocker, Qt, pyqtSignal
 from PyQt6.QtGui import QAction

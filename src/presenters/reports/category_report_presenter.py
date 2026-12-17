@@ -1,33 +1,33 @@
 import logging
-from collections.abc import Collection
+lazy from collections.abc import Collection
 
 from PyQt6.QtCore import QSortFilterProxyModel, Qt
 from PyQt6.QtWidgets import QApplication
-from src.models.base_classes.transaction import Transaction
 from src.models.custom_exceptions import InvalidOperationError
-from src.models.model_objects.attributes import Category
 from src.models.model_objects.cash_objects import (
     CashTransaction,
     CashTransactionType,
     RefundTransaction,
 )
-from src.models.model_objects.currency_objects import Currency
-from src.models.record_keeper import RecordKeeper
 from src.models.statistics.category_stats import (
     CategoryStats,
     calculate_periodic_category_stats,
     calculate_periodic_totals_and_averages,
 )
 from src.models.statistics.common_classes import TransactionBalance
-from src.presenters.widget.transactions_presenter import TransactionsPresenter
 from src.view_models.periodic_category_stats_tree_model import (
     PeriodicCategoryStatsTreeModel,
 )
 from src.views.dialogs.busy_dialog import create_simple_busy_indicator
-from src.views.main_view import MainView
 from src.views.reports.category_report import CategoryReport, StatsType
 from src.views.utilities.handle_exception import display_error_message
 from src.views.utilities.message_box_functions import ask_yes_no_question
+lazy from src.models.base_classes.transaction import Transaction
+lazy from src.models.model_objects.attributes import Category
+lazy from src.models.model_objects.currency_objects import Currency
+lazy from src.models.record_keeper import RecordKeeper
+lazy from src.presenters.widget.transactions_presenter import TransactionsPresenter
+lazy from src.views.main_view import MainView
 
 N_TRANSACTIONS_THRESHOLD = 1_000
 

@@ -1,15 +1,15 @@
 import unicodedata
-from collections.abc import Collection
+lazy from collections.abc import Collection
 
 from PyQt6.QtCore import QAbstractTableModel, QModelIndex, QSortFilterProxyModel, Qt
-from PyQt6.QtGui import QBrush
-from PyQt6.QtWidgets import QTableView
-from src.models.base_classes.transaction import Transaction
 from src.models.custom_exceptions import InvalidOperationError
-from src.models.model_objects.attributes import Attribute
-from src.models.statistics.attribute_stats import AttributeStats
 from src.views import colors
 from src.views.constants import AttributeTableColumn
+lazy from PyQt6.QtGui import QBrush
+lazy from PyQt6.QtWidgets import QTableView
+lazy from src.models.base_classes.transaction import Transaction
+lazy from src.models.model_objects.attributes import Attribute
+lazy from src.models.statistics.attribute_stats import AttributeStats
 
 ALIGNMENT_RIGHT = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
 COLUMN_HEADERS = {

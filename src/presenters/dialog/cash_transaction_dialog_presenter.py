@@ -1,7 +1,6 @@
 import logging
-from collections.abc import Collection, Sequence
 from datetime import datetime
-from typing import TYPE_CHECKING
+lazy from collections.abc import Collection, Sequence
 
 from src.models.model_objects.attributes import AttributeType
 from src.models.model_objects.cash_objects import (
@@ -21,9 +20,7 @@ from src.presenters.utilities.handle_exception import handle_exception
 from src.presenters.utilities.validate_inputs import validate_datetime
 from src.views.dialogs.cash_transaction_dialog import CashTransactionDialog, EditMode
 from src.views.utilities.handle_exception import display_error_message
-
-if TYPE_CHECKING:
-    from src.models.model_objects.attributes import Category
+lazy from src.models.model_objects.attributes import Category
 
 
 class CashTransactionDialogPresenter(TransactionDialogPresenter):

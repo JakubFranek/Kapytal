@@ -1,11 +1,11 @@
-from collections.abc import Collection
+lazy from collections.abc import Collection
 
 from PyQt6.QtCore import QAbstractTableModel, QModelIndex, QSortFilterProxyModel, Qt
-from PyQt6.QtGui import QIcon
-from PyQt6.QtWidgets import QTableView
-from src.models.model_objects.currency_objects import Currency
 from src.views import icons
 from src.views.constants import CurrencyTableColumn, monospace_font
+lazy from PyQt6.QtGui import QIcon
+lazy from PyQt6.QtWidgets import QTableView
+lazy from src.models.model_objects.currency_objects import Currency
 
 ALIGN_RIGHT = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
 COLUMN_HEADERS = {
@@ -55,9 +55,7 @@ class CurrencyTableModel(QAbstractTableModel):
             return str(section)
         return None
 
-    def data(
-        self, index: QModelIndex, role: int = ...
-    ) -> str | QIcon | None:
+    def data(self, index: QModelIndex, role: int = ...) -> str | QIcon | None:
         if not index.isValid():
             return None
         column = index.column()
