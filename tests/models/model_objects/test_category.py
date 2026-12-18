@@ -69,9 +69,7 @@ def test_set_same_parent(category: Category, parent: Category) -> None:
 
 @given(category=categories(), parent=everything_except((Category, type(None))))
 def test_parent_invalid_type(category: Category, parent: Any) -> None:
-    with pytest.raises(
-        TypeError, match=r"Category.parent must be a Category or a None."
-    ):
+    with pytest.raises(TypeError, match=r"Category.parent must be a Category or None."):
         category.parent = parent
 
 
@@ -160,14 +158,16 @@ def test_set_child_index_same_value(data: st.DataObject) -> None:
 
 def test_set_child_index_child_does_not_exist() -> None:
     parent = Category("test", CategoryType.EXPENSE)
+    not_child = Category("child", CategoryType.EXPENSE)
     with pytest.raises(NotFoundError):
-        parent.set_child_index(None, 0)
+        parent.set_child_index(not_child, 0)
 
 
 def test_set_child_index_negative() -> None:
     parent = Category("test", CategoryType.EXPENSE)
+    child = Category("child", CategoryType.EXPENSE, parent)
     with pytest.raises(ValueError, match=r"negative"):
-        parent.set_child_index(None, -1)
+        parent.set_child_index(child, -1)
 
 
 def test_is_ancestor_of() -> None:
