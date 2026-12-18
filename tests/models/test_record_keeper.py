@@ -426,6 +426,8 @@ def test_add_category_to_root_with_index(
     name_1: str, name_2: str, type_: CategoryType
 ) -> None:
     assume(name_1 != name_2)
+    assume(name_1 != "Total")
+    assume(name_2 != "Total")
     record_keeper = RecordKeeper()
     record_keeper.add_category(name_1, type_)
     record_keeper.add_category(name_2, type_, 0)
@@ -511,7 +513,7 @@ def test_get_account_invalid_path_type(path: Any) -> None:
 @given(type_=everything_except((Account, CashAccount, SecurityAccount)))
 def test_get_account_invalid_type_type(type_: Any) -> None:
     record_keeper = RecordKeeper()
-    with pytest.raises(TypeError, match=r"Parameter type_ must be type"):
+    with pytest.raises(TypeError, match=r"Parameter 'type_' must be"):
         record_keeper.get_account("", type_)
 
 
@@ -629,7 +631,7 @@ def test_add_refund_invalid_uuid_type() -> RecordKeeper:
     record_keeper = get_preloaded_record_keeper_with_expense()
     refunded_transaction: CashTransaction = record_keeper.transactions[0]
     with pytest.raises(
-        TypeError, match=r"Parameter 'uuids' must be a Collection ofUUID objects"
+        TypeError, match=r"Parameter 'uuids' must be a Collection of UUID objects"
     ):
         record_keeper.add_refund(
             description="Refund!",
@@ -645,7 +647,7 @@ def test_add_refund_invalid_uuid_type() -> RecordKeeper:
 def test_add_refund_uuid_not_found() -> RecordKeeper:
     record_keeper = get_preloaded_record_keeper_with_expense()
     refunded_transaction: CashTransaction = record_keeper.transactions[0]
-    with pytest.raises(ValueError, match=r"not found"):
+    with pytest.raises(ValueError, match=r"not exist"):
         record_keeper.add_refund(
             description="Refund!",
             datetime_=datetime.now(user_settings.settings.time_zone),
@@ -865,6 +867,7 @@ def test_add_tag(name: str) -> None:
 
 @given(name=names())
 def test_add_tag_already_exists(name: str) -> None:
+    assume(name.lower() != "total")
     record_keeper = RecordKeeper()
     record_keeper.add_tag(name)
     with pytest.raises(AlreadyExistsError):

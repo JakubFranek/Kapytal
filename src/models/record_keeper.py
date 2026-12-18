@@ -1,6 +1,8 @@
+import itertools
 import logging
 from collections import defaultdict
 from decimal import Decimal
+from types import MappingProxyType
 from typing import Any, TypeVar, overload
 from uuid import UUID
 lazy from collections.abc import Callable, Collection
@@ -36,7 +38,6 @@ from src.models.model_objects.currency_objects import (
 from src.models.model_objects.security_objects import (
     Security,
     SecurityAccount,
-    SecurityRelatedTransaction,
     SecurityTransaction,
     SecurityTransactionType,
     SecurityTransfer,
@@ -178,8 +179,8 @@ class RecordKeeper:
         return tuple(self._transactions)
 
     @property
-    def transaction_uuid_dict(self) -> dict[UUID, Transaction]:
-        return self._transactions_uuid_dict
+    def transaction_uuid_dict(self) -> MappingProxyType[UUID, Transaction]:
+        return MappingProxyType(self._transactions_uuid_dict)
 
     @property
     def cash_transactions(self) -> tuple[CashTransaction, ...]:
@@ -234,8 +235,10 @@ class RecordKeeper:
     def add_exchange_rate(
         self, primary_currency_code: str, secondary_currency_code: str
     ) -> None:
-        exchange_rate_str = f"{primary_currency_code}/{secondary_currency_code}"
-        exchange_rate_str_reverse = f"{secondary_currency_code}/{primary_currency_code}"
+        exchange_rate_str = f"{primary_currency_code}/{secondary_currency_code}".upper()
+        exchange_rate_str_reverse = (
+            f"{secondary_currency_code}/{primary_currency_code}".upper()
+        )
         for exchange_rate in self._exchange_rates:
             if (
                 str(exchange_rate) == exchange_rate_str
@@ -271,7 +274,7 @@ class RecordKeeper:
             )
 
         currency = self.get_currency(currency_code)
-        security = Security(name, symbol, type_, currency, shares_decimals)
+        security = Security(name, symbol_upper, type_, currency, shares_decimals)
         self._securities.append(security)
 
     def add_category(
@@ -538,6 +541,9 @@ class RecordKeeper:
     ) -> None:
         transactions = self._get_transactions(transaction_uuids, CashTransaction)
 
+        if len(transactions) == 0:
+            raise ValueError("No CashTransactions found for the provided UUIDs.")
+
         if (
             len(transactions) > 1
             and transaction_type is not None
@@ -589,9 +595,14 @@ class RecordKeeper:
             )
 
         if category_path_amount_pairs is not None:
+            _transaction_type = (
+                transaction_type
+                if transaction_type is not None
+                else transactions[0].type_
+            )
             category_type = (
                 CategoryType.INCOME
-                if transaction_type == CashTransactionType.INCOME
+                if _transaction_type == CashTransactionType.INCOME
                 else CategoryType.EXPENSE
             )
             category_amount_pairs = self._create_category_amount_pairs(
@@ -643,6 +654,9 @@ class RecordKeeper:
         tag_names: Collection[str] | None = None,
     ) -> None:
         transfers = self._get_transactions(transaction_uuids, CashTransfer)
+
+        if len(transfers) == 0:
+            raise ValueError("No CashTransfers found for the provided UUIDs.")
 
         if sender_path is not None:
             sender = self.get_account(sender_path, CashAccount)
@@ -725,6 +739,9 @@ class RecordKeeper:
     ) -> None:
         refunds = self._get_transactions(transaction_uuids, RefundTransaction)
 
+        if len(refunds) == 0:
+            raise ValueError("No RefundTransactions found for the provided UUIDs.")
+
         if not all(refund.currency == refunds[0].currency for refund in refunds):
             raise CurrencyError(
                 "Edited RefundTransactions must have the same currency."
@@ -792,6 +809,9 @@ class RecordKeeper:
         tag_names: Collection[str] | None = None,
     ) -> None:
         transactions = self._get_transactions(transaction_uuids, SecurityTransaction)
+
+        if len(transactions) == 0:
+            raise ValueError("No SecurityTransactions found for the provided UUIDs.")
 
         if any(
             transaction.currency != transactions[0].currency
@@ -891,6 +911,9 @@ class RecordKeeper:
     ) -> None:
         transactions = self._get_transactions(transaction_uuids, SecurityTransfer)
 
+        if len(transactions) == 0:
+            raise ValueError("No SecurityTransfers found for the provided UUIDs.")
+
         if security_name is not None:
             security = self.get_security_by_name(security_name)
         else:
@@ -956,8 +979,13 @@ class RecordKeeper:
             name = new_path
             new_parent = None
 
-        if new_parent == edited_category:
-            raise InvalidOperationError("A Category cannot be its own parent.")
+        ancestor = new_parent
+        while ancestor is not None:
+            if ancestor is edited_category:
+                raise InvalidOperationError(
+                    "A Category cannot be moved under its own descendant."
+                )
+            ancestor = ancestor.parent
 
         edited_category.name = name
         self._edit_category_parent(
@@ -1016,8 +1044,22 @@ class RecordKeeper:
     ) -> None:
         edited_security = self.get_security_by_uuid(uuid_)
         if name is not None:
+            if any(
+                security.name == name and security.uuid != uuid_
+                for security in self._securities
+            ):
+                raise AlreadyExistsError(
+                    f"A Security with name='{name}' already exists."
+                )
             edited_security.name = name
         if symbol is not None:
+            if any(
+                security.symbol == symbol and security.uuid != uuid_
+                for security in self._securities
+            ):
+                raise AlreadyExistsError(
+                    f"A Security with symbol='{symbol}' already exists."
+                )
             edited_security.symbol = symbol
         if type_ is not None:
             edited_security.type_ = type_
@@ -1071,8 +1113,15 @@ class RecordKeeper:
         edited_account_group = self.get_account_group(current_path)
         parent_path, _, name = new_path.rpartition("/")
         new_parent = self.get_account_group_or_none(parent_path)
-        if new_parent == edited_account_group:
-            raise InvalidOperationError("An AccountGroup cannot be its own parent.")
+
+        ancestor = new_parent
+        while ancestor is not None:
+            if ancestor is edited_account_group:
+                raise InvalidOperationError(
+                    "An AccountGroup cannot be moved under its own descendant."
+                )
+            ancestor = ancestor.parent
+
         edited_account_group.name = name
         self._edit_account_item_parent(
             item=edited_account_group, new_parent=new_parent, index=index
@@ -1147,34 +1196,58 @@ class RecordKeeper:
 
     def remove_transactions(self, transaction_uuids: Collection[UUID]) -> None:
         transactions = self._get_transactions(transaction_uuids, Transaction)
-        for transaction in transactions:
-            transaction.prepare_for_deletion()
-            self._transactions.remove(transaction)
-            if isinstance(transaction, CashTransaction):
-                self._cash_transactions.remove(transaction)
-            elif isinstance(transaction, RefundTransaction):
-                self._refund_transactions.remove(transaction)
-            elif isinstance(transaction, CashTransfer):
-                self._cash_transfers.remove(transaction)
-            elif isinstance(transaction, SecurityTransaction):
-                self._security_transactions.remove(transaction)
-            elif isinstance(transaction, SecurityTransfer):
-                self._security_transfers.remove(transaction)
-            else:
-                raise TypeError(  # pragma: no cover
-                    f"Unknown transaction type: {type(transaction)}"
-                )
+        to_remove = set(transactions)
+        types_of_removed_transactions = {type(transaction) for transaction in to_remove}
 
-            # delete transaction from dictionary
+        for transaction in to_remove:
+            transaction.prepare_for_deletion()
             del self._transactions_uuid_dict[transaction.uuid]
             self._remove_description(transaction.description)
+
+        self._transactions = [
+            transaction
+            for transaction in self._transactions
+            if transaction not in to_remove
+        ]
+
+        if CashTransaction in types_of_removed_transactions:
+            self._cash_transactions = [
+                transaction
+                for transaction in self._cash_transactions
+                if transaction not in to_remove
+            ]
+        if RefundTransaction in types_of_removed_transactions:
+            self._refund_transactions = [
+                transaction
+                for transaction in self._refund_transactions
+                if transaction not in to_remove
+            ]
+        if CashTransfer in types_of_removed_transactions:
+            self._cash_transfers = [
+                transaction
+                for transaction in self._cash_transfers
+                if transaction not in to_remove
+            ]
+        if SecurityTransaction in types_of_removed_transactions:
+            self._security_transactions = [
+                transaction
+                for transaction in self._security_transactions
+                if transaction not in to_remove
+            ]
+        if SecurityTransfer in types_of_removed_transactions:
+            self._security_transfers = [
+                transaction
+                for transaction in self._security_transfers
+                if transaction not in to_remove
+            ]
 
     def remove_security(self, uuid: UUID) -> None:
         security = self.get_security_by_uuid(uuid)
         if any(
             transaction.security == security
-            for transaction in self._transactions
-            if isinstance(transaction, SecurityRelatedTransaction)
+            for transaction in itertools.chain(
+                self._security_transactions, self._security_transfers
+            )
         ):
             raise InvalidOperationError(
                 "Cannot delete a Security referenced in any transaction."
@@ -1191,11 +1264,7 @@ class RecordKeeper:
             raise InvalidOperationError(
                 "Cannot delete a Currency referenced in any ExchangeRate."
             )
-        if any(
-            account.currency == currency
-            for account in self._accounts
-            if isinstance(account, CashAccount)
-        ):
+        if any(account.currency == currency for account in self._cash_accounts):
             raise InvalidOperationError(
                 "Cannot delete a Currency referenced in any CashAccount."
             )
@@ -1211,13 +1280,7 @@ class RecordKeeper:
         del currency
 
     def remove_exchange_rate(self, exchange_rate_code: str) -> None:
-        for exchange_rate in self._exchange_rates:
-            if str(exchange_rate) == exchange_rate_code:
-                removed_exchange_rate = exchange_rate
-                break
-        else:
-            raise NotFoundError(f"ExchangeRate '{exchange_rate_code}' does not exist.")
-
+        removed_exchange_rate = self.get_exchange_rate(exchange_rate_code)
         removed_exchange_rate.prepare_for_deletion()
         self._exchange_rates.remove(removed_exchange_rate)
         self._reset_currency_caches()
@@ -1257,8 +1320,9 @@ class RecordKeeper:
         payee = self.get_attribute(name, AttributeType.PAYEE)
         if any(
             payee == transaction.payee
-            for transaction in self._transactions
-            if isinstance(transaction, CashTransaction | RefundTransaction)
+            for transaction in itertools.chain(
+                self._cash_transactions, self._refund_transactions
+            )
         ):
             raise InvalidOperationError(
                 "Cannot delete a payee referenced in any CashTransaction "
@@ -1291,8 +1355,10 @@ class RecordKeeper:
     ) -> AccountType:
         if not isinstance(path, str):
             raise TypeError("Parameter 'path' must be a string.")
-        if not isinstance(type_, type(Account)):
-            raise TypeError("Parameter type_ must be type(Account).")
+        if not (isinstance(type_, type) and issubclass(type_, Account)):
+            raise TypeError(
+                "Parameter 'type_' must be Account or a subclass of Account."
+            )
         for account in self._accounts:
             if account.path == path:
                 if not isinstance(account, type_):
@@ -1352,6 +1418,14 @@ class RecordKeeper:
             raise TypeError("Parameter 'type_' must be a CategoryType.")
         for category in self._categories:
             if category.path == path:
+                if (
+                    category.type_ != type_
+                    and category.type_ is not CategoryType.DUAL_PURPOSE
+                ):
+                    raise TypeError(
+                        f"Category at path='{path}' is of type {category.type_}, "
+                        f"not {type_}."
+                    )
                 return category
 
         # Category with path not found... making it (along with any parents).
@@ -1483,8 +1557,8 @@ class RecordKeeper:
         no_of_transactions = len(sorted_transactions)
         step = no_of_transactions // 34
         step = 1 if step == 0 else step
-        for done, security in enumerate(sorted_transactions):
-            serialized_transaction = security.serialize()
+        for done, transaction in enumerate(sorted_transactions):
+            serialized_transaction = transaction.serialize()
             serialized_transactions.append(serialized_transaction)
             if (done + 1) % step == 0:
                 progress = int(66 + done / no_of_transactions * 34)
@@ -1872,16 +1946,22 @@ class RecordKeeper:
         self, uuids: Collection[UUID], type_: type[TransactionType]
     ) -> list[TransactionType]:
         transactions: list[RecordKeeper.TransactionType] = []
-        if any(not isinstance(uuid_, UUID) for uuid_ in uuids):
-            raise TypeError("Parameter 'uuids' must be a Collection ofUUID objects.")
-        for transaction in self._transactions:
-            if transaction.uuid in uuids:
-                if not isinstance(transaction, type_):
-                    raise TypeError(
-                        f"Type of Transaction at uuid='{transaction.uuid!s}' "
-                        f"is not {type_.__name__}."
-                    )
-                transactions.append(transaction)
+        _uuids = set(uuids)
+        for uuid_ in _uuids:
+            if not isinstance(uuid_, UUID):
+                raise TypeError(
+                    "Parameter 'uuids' must be a Collection of UUID objects."
+                )
+            transaction = self._transactions_uuid_dict.get(uuid_)
+            if transaction is None:
+                raise NotFoundError(
+                    f"A Transaction with uuid='{uuid_!s}' does not exist."
+                )
+            if not isinstance(transaction, type_):
+                raise TypeError(
+                    f"Type of Transaction at uuid='{uuid_!s}' is not {type_.__name__}."
+                )
+            transactions.append(transaction)
         return transactions
 
     def _set_account_item_index(
@@ -1968,8 +2048,8 @@ class RecordKeeper:
         for account_item in account_items:
             resulting_list.append(account_item)
             if isinstance(account_item, AccountGroup):
-                resulting_list = resulting_list + RecordKeeper._flatten_account_items(
-                    account_item.children
+                resulting_list.extend(
+                    RecordKeeper._flatten_account_items(account_item.children)
                 )
         return resulting_list
 
@@ -1980,8 +2060,8 @@ class RecordKeeper:
         for category in root_categories:
             resulting_list.append(category)
             if len(category.children) > 0:
-                resulting_list = resulting_list + RecordKeeper._flatten_categories(
-                    category.children
+                resulting_list.extend(
+                    RecordKeeper._flatten_categories(category.children)
                 )
         return resulting_list
 
@@ -1997,12 +2077,14 @@ class RecordKeeper:
             list_ref.append(category)
 
     def _add_description(self, description: str) -> None:
-        self._descriptions[description] += 1
+        if description:
+            self._descriptions[description] += 1
 
     def _remove_description(self, description: str) -> None:
-        self._descriptions[description] -= 1
-        if self._descriptions[description] == 0:
-            del self._descriptions[description]
+        if description:
+            self._descriptions[description] -= 1
+            if self._descriptions[description] == 0:
+                del self._descriptions[description]
 
     def _update_descriptions(self) -> None:
         self._descriptions = defaultdict(int)
