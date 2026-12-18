@@ -1,6 +1,6 @@
 import logging
 import typing
-from datetime import datetime
+from datetime import UTC, datetime
 lazy from pathlib import Path
 
 from src.models.user_settings import user_settings
@@ -9,45 +9,38 @@ from src.utilities.general import contains_timestamp, get_datetime_from_file_pat
 
 
 class MyFormatter(logging.Formatter):
-    converter = datetime.fromtimestamp
-
     @typing.override
     def formatTime(self, record: logging.LogRecord, datefmt: str | None = None) -> str:
-        dt: datetime = self.converter(record.created)
+        dt = datetime.fromtimestamp(
+            record.created, tz=user_settings.settings.time_zone
+        ).astimezone()
         if datefmt:
             return dt.strftime(datefmt)
-        dt_as_str = dt.strftime("%Y-%m-%d %H:%M:%S")
-        return f"{dt_as_str}.{record.msecs:03d}"
+        return f"{dt.strftime('%Y-%m-%d %H:%M:%S')}.{int(record.msecs):03d}"
 
 
 class DuplicateFilter(logging.Filter):
     """Ignores subsequent identical logs, if time interval < 100 ms."""
 
-    DELAY_US = 100_000
+    DELAY_SECONDS = 0.1
 
-    def __init__(self, formatter: logging.Formatter, name: str = "") -> None:
+    def __init__(self, name: str = "") -> None:
         super().__init__(name)
-        self.formatter = formatter
+        self._last_log: tuple[str, int, str] | None = None
+        self._last_ts: float = 0.0
 
+    @typing.override
     def filter(self, record: logging.LogRecord) -> bool:
-        self.formatter.format(record)
-        current_log = (record.module, record.levelno, record.msg)
-        current_dt = datetime.strptime(record.asctime, "%Y-%m-%d %H:%M:%S.%f")
+        current_log = (record.module, record.levelno, record.getMessage())
+        current_ts = record.created
 
-        if current_log != getattr(self, "last_log", None):
-            # New record
-            self.last_log = current_log
-            self.last_dt = current_dt
+        if (
+            current_log != self._last_log
+            or current_ts - self._last_ts > self.DELAY_SECONDS
+        ):
+            self._last_log = current_log
+            self._last_ts = current_ts
             return True
-
-        # Same record
-        if hasattr(self, "last_dt"):
-            time_delta = current_dt - self.last_dt
-            if time_delta.microseconds > DuplicateFilter.DELAY_US:
-                # Same record with at least 100 ms interval
-                self.last_log = current_log
-                self.last_dt = current_dt
-                return True
         return False
 
 
@@ -74,7 +67,7 @@ def setup_logging() -> None:
     logging.getLogger("yfinance").disabled = True
     logging.getLogger("urllib3.connectionpool").disabled = True
     logging.getLogger("peewee").disabled = True
-    root_logger.addFilter(DuplicateFilter(formatter))
+    root_logger.addFilter(DuplicateFilter())
     root_logger.setLevel(logging.DEBUG)
     root_logger.addHandler(handler_debug)
     logging.logThreads = False

@@ -1,5 +1,6 @@
 from enum import Enum, auto
 from typing import Any
+lazy from uuid import UUID
 
 from src.models.custom_exceptions import NotFoundError
 from src.models.mixins.name_mixin import NameMixin
@@ -31,6 +32,8 @@ class CategoryType(Enum):
 
 class Attribute(NameMixin):
     __slots__ = ("_allow_colon", "_allow_slash", "_name", "_type")
+    _name: str
+
     ALLOW_SLASH = True
 
     def __init__(self, name: str, type_: AttributeType) -> None:
@@ -72,6 +75,12 @@ class Category(NameMixin, UUIDMixin):
         "_type",
         "_uuid",
     )
+    _name: str
+    _uuid: UUID
+    _type: CategoryType
+    _parent: Category | None
+    _children_dict: dict[int, Category]
+    _children_tuple: tuple[Category, ...]
 
     def __init__(
         self, name: str, type_: CategoryType, parent: Category | None = None
@@ -107,10 +116,10 @@ class Category(NameMixin, UUIDMixin):
             if self._parent == parent:
                 return
             if self._parent is not None:
-                self._parent._remove_child(self)
+                self._parent._remove_child(self)  # noqa: SLF001
 
         if parent is not None:
-            parent._add_child(self)
+            parent._add_child(self)  # noqa: SLF001
 
         self._parent = parent
 
@@ -134,7 +143,7 @@ class Category(NameMixin, UUIDMixin):
         node = self._parent
         while node is not None:
             ancestors.add(node)
-            node = node._parent
+            node = node._parent  # noqa: SLF001
         return frozenset(ancestors)
 
     @property
@@ -234,6 +243,6 @@ class Category(NameMixin, UUIDMixin):
         obj = Category(name, type_)
         if parent_path:
             obj._parent = categories[parent_path]
-            obj._parent._children_dict[index] = obj
-            obj._parent._update_children_tuple()
+            obj._parent._children_dict[index] = obj  # noqa: SLF001
+            obj._parent._update_children_tuple()  # noqa: SLF001
         return obj

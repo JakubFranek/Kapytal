@@ -1,4 +1,4 @@
-from typing import Any, TypeVar
+from typing import Any
 from uuid import UUID
 
 from src.models.custom_exceptions import NotFoundError
@@ -15,8 +15,7 @@ class AccountGroup(NameMixin, BalanceMixin, UUIDMixin):
         "_allow_colon",
         "_allow_slash",
         "_balances",
-        "_children_dict",
-        "_children_tuple",
+        "_children",
         "_name",
         "_parent",
         "_uuid",
@@ -26,128 +25,123 @@ class AccountGroup(NameMixin, BalanceMixin, UUIDMixin):
     _uuid: UUID
     _balances: tuple[CashAmount, ...]
     event_balance_updated: Event
-    _children_dict: dict[int, AccountGroup | Account]
-    _children_tuple: tuple[AccountGroup | Account, ...]
+    _children: list[AccountGroup | Account]
 
-    def __init__(self, name: str, parent: AccountGroup | None = None) -> None:
+    def __init__(
+        self,
+        name: str,
+        parent: AccountGroup | None = None,
+        uuid: UUID | None = None,
+    ) -> None:
         super().__init__(name=name)
-        self.parent = parent
-        self._children_dict: dict[int, AccountGroup | Account] = {}
-        self._children_tuple: tuple[AccountGroup | Account, ...] = ()
+        if uuid is not None:
+            self._uuid = uuid
+        self._children = []
+        self._parent: AccountGroup | None = None
+        if parent is not None:
+            self.parent = parent
 
     @property
     def parent(self) -> AccountGroup | None:
         return self._parent
 
     @parent.setter
-    def parent(self, parent: AccountGroup | None) -> None:
-        if parent is not None and not isinstance(parent, AccountGroup):
-            raise TypeError("AccountGroup.parent must be an AccountGroup or a None.")
+    def parent(self, new_parent: AccountGroup | None) -> None:
 
-        if hasattr(self, "_parent"):
-            if self._parent == parent:
-                return
-            if self._parent is not None:
-                self._parent._remove_child(self)
-
-        if parent is not None:
-            parent._add_child(self)
-
-        self._parent = parent
+        if new_parent is not None and not isinstance(new_parent, AccountGroup):
+            raise TypeError("AccountGroup.parent must be an AccountGroup or None.")
+        if self._parent is new_parent:
+            return
+        if self._parent is not None:
+            self._parent._remove_child(self)  # noqa: SLF001
+        self._parent = new_parent
+        if new_parent is not None:
+            new_parent._add_child(self)  # noqa: SLF001
 
     @property
     def children(self) -> tuple[Account | AccountGroup, ...]:
-        return self._children_tuple
+        return tuple(self._children)
 
     @property
     def path(self) -> str:
         if self._parent is None:
             return self._name
-        return self._parent.path + "/" + self._name
+        return f"{self._parent.path}/{self._name}"
+
+    @property
+    def currencies(self) -> frozenset[Currency]:
+        result: set[Currency] = set()
+        for child in self._children:
+            if isinstance(child, AccountGroup):
+                result.update(child.currencies)
+            elif child.currency is not None:
+                result.add(child.currency)
+        return frozenset(result)
 
     @property
     def is_single_currency(self) -> bool:
         """Returns True if the AccountGroup contains items of only one Currency,
         or no Currency at all."""
-        return len(self._get_children_currencies()) <= 1
+        return len(self.currencies) <= 1
 
     @property
     def currency(self) -> Currency | None:
-        if self.is_single_currency:
-            try:
-                return next(iter(self._get_children_currencies()))
-            except StopIteration:
-                return None
-        return None
+        currencies = self.currencies
+        return next(iter(currencies)) if len(currencies) == 1 else None
 
     def __repr__(self) -> str:
         return f"AccountGroup({self.path})"
 
-    def _get_children_currencies(self) -> frozenset[Currency]:
-        currencies = set()
-        for child in self._children_tuple:
-            if isinstance(child, AccountGroup):
-                currencies.union(child._get_children_currencies())
-            elif child.currency is not None:
-                currencies.add(child.currency)
-        return frozenset(currencies)
+    def _add_child(
+        self, child: AccountGroup | Account, index: int | None = None
+    ) -> None:
+        """Adds a child AccountGroup or Account to this AccountGroup. Only modifies the
+        _children list and does not set the child's parent. Use the parent property of
+        the child to set the parent and add it to this AccountGroup.
+        Triggers the event_balance_updated event."""
 
-    def _update_children_tuple(self) -> None:
-        self._children_tuple = tuple(
-            self._children_dict[key] for key in sorted(self._children_dict.keys())
-        )
-
-    def _add_child(self, child: AccountGroup | Account) -> None:
-        max_index: int = max(sorted(self._children_dict.keys()), default=-1)
-        self._children_dict[max_index + 1] = child
-        self._update_children_tuple()
+        if child in self._children:
+            return
+        if index is None:
+            self._children.append(child)
+        else:
+            if index < 0:
+                raise ValueError("Parameter 'index' must not be negative.")
+            self._children.insert(index, child)
         child.event_balance_updated.append(self._update_balances)
         self._update_balances()
 
     def _remove_child(self, child: AccountGroup | Account) -> None:
-        index: int = self.get_child_index(child)
-        aux_dict: dict[int, AccountGroup | Account | None] = {}
-        for key, value in self._children_dict.items():
-            if key >= index:
-                aux_dict[key] = self._children_dict.get(key + 1, None)
-            else:
-                aux_dict[key] = value
-        max_index: int = max(sorted(aux_dict.keys()), default=0)
-        del aux_dict[max_index]  # should delete None
-        self._children_dict = aux_dict
-        self._update_children_tuple()
+        """Removes a child AccountGroup or Account from this AccountGroup. Only modifies
+        the _children list and does not set the child's parent. Use the parent property
+        of the child to set the parent to None and remove it from this AccountGroup.
+        Triggers the event_balance_updated event."""
+
+        try:
+            self._children.remove(child)
+        except ValueError as err:
+            raise NotFoundError(
+                "Parameter 'child' not in this AccountGroup's children."
+            ) from err
         child.event_balance_updated.remove(self._update_balances)
         self._update_balances()
 
     def set_child_index(self, child: Account | AccountGroup, index: int) -> None:
         if index < 0:
             raise ValueError("Parameter 'index' must not be negative.")
-        if child not in self._children_tuple:
-            raise NotFoundError(
-                "Parameter 'child' not in this AccountGroup's children."
-            )
-
         current_index = self.get_child_index(child)
         if current_index == index:
             return
-
-        self._remove_child(child)
-        aux_dict: dict[int, AccountGroup | Account] = {}
-        for key, value in self._children_dict.items():
-            if key >= index:
-                aux_dict[key + 1] = value
-            else:
-                aux_dict[key] = value
-        aux_dict[index] = child
-        child.event_balance_updated.append(self._update_balances)
-        self._children_dict = aux_dict
-        self._update_children_tuple()
-        self._update_balances()
+        self._children.pop(current_index)
+        self._children.insert(index, child)
 
     def get_child_index(self, child: Account | AccountGroup) -> int:
-        return list(self._children_dict.keys())[
-            list(self._children_dict.values()).index(child)
-        ]
+        try:
+            return self._children.index(child)
+        except ValueError as err:
+            raise NotFoundError(
+                "Parameter 'child' not in this AccountGroup's children."
+            ) from err
 
     def get_balance(self, currency: Currency) -> CashAmount:
         total = currency.zero_amount
@@ -157,7 +151,7 @@ class AccountGroup(NameMixin, BalanceMixin, UUIDMixin):
 
     def _update_balances(self) -> None:
         balances: dict[Currency, CashAmount] = {}
-        for child in self._children_tuple:
+        for child in self._children:
             for balance in child.balances:
                 if balance.currency in balances:
                     balances[balance.currency] += balance
@@ -175,21 +169,18 @@ class AccountGroup(NameMixin, BalanceMixin, UUIDMixin):
             "uuid": str(self.uuid),
         }
 
-    @staticmethod
+    @classmethod
     def deserialize(
-        data: dict[str, Any], account_groups: dict[str, AccountGroup]
+        cls,
+        data: dict[str, Any],
+        account_groups: dict[str, AccountGroup],
     ) -> AccountGroup:
         path: str = data["path"]
         index: int | None = data["index"]
         parent_path, _, name = path.rpartition("/")
-        obj = AccountGroup(name)
-        obj._uuid = UUID(data["uuid"])
+        obj = cls(name, uuid=UUID(data["uuid"]))
         if parent_path and index is not None:
-            obj._parent = account_groups[parent_path]
-            obj._parent._children_dict[index] = obj
-            obj._parent._update_children_tuple()
-            obj.event_balance_updated.append(obj._parent._update_balances)
+            parent = account_groups[parent_path]
+            obj.parent = parent
+            parent.set_child_index(obj, index)
         return obj
-
-
-T = TypeVar("T")

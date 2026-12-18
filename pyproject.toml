@@ -17,45 +17,48 @@ pythonpath = "."
 testpaths = ["tests"]
 
 [tool.coverage.run]
-source = ["."]
+source = ["src", "main.py"]
+core = "pytrace"
 omit = [
     ".venv/*",
     "tests/*",
     "**/__pycache__/*",
 ]
-core = "pytrace"
-
 
 [tool.coverage.report]
 exclude_lines = [
-  "pragma: no cover",
-  "@overload",
-  "if TYPE_CHECKING:",
-  "raise NotImplementedError",
-  "@(abc\\.)?abstractmethod",
+    "pragma: no cover",
+    "@overload",
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+    "@(abc\\.)?abstractmethod",
 ]
 
 [tool.ruff]
 target-version = "py315"
-src = ["src/**", "tests/**", "tests", "main.py"]
+src = ["src/**", "tests/**", "tests", "main.py"] # Use ["."] instead if you import via `from src...`
 line-length = 88
 extend-exclude = ["src/views/ui_files/*", "main.spec"]
-lint.select = ["ALL"]
-lint.ignore = ["D", "COM", "G"]
-lint.extend-ignore = [
-  "TRY003",
-  "EM101",
-  "EM102",
-  "TD001",
-  "TD002",
-  "TD003",
-  "FIX001",
-  "FIX002",
-  "FA102",
-  "PERF203",
-  "LOG015",
-  "PLR0913",
-  "CPY001"
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+    "D",       # docstrings
+    "COM",     # trailing commas (avoids conflict with formatter)
+    "G",       # remove if you want to enforce %-formatting in logs
+    "TRY003",  # long exception messages outside exception class
+    "EM101",   # string literal in exception
+    "EM102",   # f-string literal in exception
+    "TD001",   # invalid TODO tag
+    "TD002",   # missing TODO author
+    "TD003",   # missing TODO issue link
+    "FIX001",  # line contains FIXME
+    "FIX002",  # line contains TODO
+    "FA102",   # missing future annotations (unnecessary on 3.14+)
+    "PERF203", # try-except in loop (negligible overhead on 3.11+)
+    "PLR0913", # too many arguments
+    "CPY001",  # missing copyright notice
+    "LOG015",  # root logger used (use module-level logger instead)
 ]
 
 [tool.ruff.lint.per-file-ignores]

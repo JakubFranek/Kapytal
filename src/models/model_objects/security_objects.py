@@ -68,6 +68,8 @@ class Security(CopyableMixin, NameMixin, UUIDMixin):
         "_uuid",
         "event_price_updated",
     )
+    _name: str
+    _uuid: UUID
 
     ALLOW_SLASH = True
     TYPE_MIN_LENGTH = 1
@@ -352,6 +354,10 @@ class SecurityAccount(Account):
         "allow_update_balance",
         "event_balance_updated",
     )
+    _uuid: UUID
+    _parent: AccountGroup | None
+    _balances: tuple[CashAmount, ...]
+    event_balance_updated: Event
 
     def __init__(self, name: str, parent: AccountGroup | None = None) -> None:
         super().__init__(name, parent)
@@ -518,8 +524,7 @@ class SecurityAccount(Account):
 
         if parent_path:
             parent = account_group_dict[parent_path]
-            parent._children_dict[index] = obj
-            parent._update_children_tuple()
+            parent._add_child(obj, index=index)
             obj.event_balance_updated.append(parent._update_balances)
             obj._parent = parent
         return obj
@@ -639,6 +644,8 @@ class SecurityAccount(Account):
 
 class SecurityRelatedTransaction(Transaction, ABC):
     __slots__ = ()
+    _security: Security
+    _shares: Decimal
 
     def __init__(
         self,
@@ -715,6 +722,20 @@ class SecurityTransaction(CashRelatedTransaction, SecurityRelatedTransaction):
         "_type",
         "_uuid",
     )
+    _uuid: UUID
+    _datetime: datetime
+    _datetime_created: datetime
+    _description: str
+    _type: SecurityTransactionType
+    _security: Security
+    _shares: Decimal
+    _amount_per_share: CashAmount
+    _security_account: SecurityAccount
+    _cash_account: CashAccount
+    _amount: CashAmount
+    _amount_negative: CashAmount
+    _timestamp: float
+    _tags: frozenset[Attribute]
 
     def __init__(
         self,
@@ -821,7 +842,17 @@ class SecurityTransaction(CashRelatedTransaction, SecurityRelatedTransaction):
         amount_per_share = CashAmount.deserialize(data["amount_per_share"], currencies)
         security = securities[data["security_name"]]
         cash_account = accounts[data["cash_account_path"]]
+        if not isinstance(cash_account, CashAccount):
+            raise TypeError(
+                f"Account '{cash_account.name}' is not a CashAccount. "
+                "Cannot deserialize SecurityTransaction."
+            )
         security_account = accounts[data["security_account_path"]]
+        if not isinstance(security_account, SecurityAccount):
+            raise TypeError(
+                f"Account '{security_account.name}' is not a SecurityAccount. "
+                "Cannot deserialize SecurityTransaction."
+            )
 
         obj = SecurityTransaction(
             description=description,
@@ -1097,6 +1128,16 @@ class SecurityTransfer(SecurityRelatedTransaction):
         "_timestamp",
         "_uuid",
     )
+    _uuid: UUID
+    _datetime: datetime
+    _datetime_created: datetime
+    _description: str
+    _security: Security
+    _shares: Decimal
+    _sender: SecurityAccount
+    _recipient: SecurityAccount
+    _timestamp: float
+    _tags: frozenset[Attribute]
 
     def __init__(
         self,
@@ -1174,7 +1215,17 @@ class SecurityTransfer(SecurityRelatedTransaction):
         shares = Decimal(data["shares"])
         security = securities[data["security_name"]]
         sender = accounts[data["sender_path"]]
+        if not isinstance(sender, SecurityAccount):
+            raise TypeError(
+                f"Account '{sender.name}' is not a SecurityAccount. "
+                "Cannot deserialize SecurityTransfer."
+            )
         recipient = accounts[data["recipient_path"]]
+        if not isinstance(recipient, SecurityAccount):
+            raise TypeError(
+                f"Account '{recipient.name}' is not a SecurityAccount. "
+                "Cannot deserialize SecurityTransfer."
+            )
 
         obj = SecurityTransfer(
             description=description,

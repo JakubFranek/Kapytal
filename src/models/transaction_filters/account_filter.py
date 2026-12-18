@@ -10,6 +10,7 @@ lazy from src.models.base_classes.transaction import Transaction
 
 class AccountFilter(BaseTransactionFilter):
     __slots__ = ("_accounts", "_accounts_set", "_mode")
+    _mode: FilterMode
 
     def __init__(self, accounts: Collection[Account], mode: FilterMode) -> None:
         super().__init__(mode=mode)

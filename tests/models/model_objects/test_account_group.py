@@ -71,7 +71,7 @@ def test_set_same_parent(parent: AccountGroup) -> None:
 def test_invalid_parent_type(parent: Any) -> None:
     account_group = get_account_group()
     with pytest.raises(
-        TypeError, match=r"AccountGroup.parent must be an AccountGroup or a None."
+        TypeError, match=r"AccountGroup.parent must be an AccountGroup or None."
     ):
         account_group.parent = parent
 

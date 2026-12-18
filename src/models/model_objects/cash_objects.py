@@ -36,6 +36,7 @@ from src.models.model_objects.currency_objects import (
 from src.models.user_settings import user_settings
 from src.utilities.constants import IBAN_LENGTHS
 lazy from src.models.model_objects.account_group import AccountGroup
+lazy from src.presenters.utilities.event import Event
 
 
 class UnrelatedTransactionError(ValueError):
@@ -73,12 +74,12 @@ class CashRelatedTransaction(Transaction, ABC):
         return self._get_amount(account)
 
     @abstractmethod
-    def _get_amount(self, account: CashAccount) -> CashAmount:
+    def _get_amount(self, account: CashAccount | None) -> CashAmount:
         raise NotImplementedError
 
     @property
     @abstractmethod
-    def currencies(self) -> tuple[Currency]:
+    def currencies(self) -> tuple[Currency, ...]:
         raise NotImplementedError
 
 
@@ -103,6 +104,9 @@ class CashAccount(Account):
         "allow_update_balance",
         "event_balance_updated",
     )
+    _uuid: UUID
+    _parent: AccountGroup | None
+    event_balance_updated: Event
 
     def __init__(
         self,
@@ -260,10 +264,7 @@ class CashAccount(Account):
 
         if parent_path:
             obj._parent = account_groups[parent_path]
-            obj._parent._children_dict[index] = obj
-            obj._parent._update_children_tuple()
-            obj.event_balance_updated.append(obj._parent._update_balances)
-            obj.event_balance_updated()
+            obj._parent._add_child(obj, index=index)  # noqa: SLF001
         return obj
 
     def update_balance(self) -> None:
@@ -330,6 +331,12 @@ class CashTransaction(CashRelatedTransaction):
         "_type",
         "_uuid",
     )
+    _uuid: UUID
+    _timestamp: float
+    _tags: frozenset[Attribute]
+    _datetime_created: datetime
+    _datetime: datetime
+    _description: str
 
     def __init__(
         self,
@@ -475,6 +482,10 @@ class CashTransaction(CashRelatedTransaction):
 
         type_ = CashTransactionType[data["type"]]
         cash_account = accounts[data["account_path"]]
+        if not isinstance(cash_account, CashAccount):
+            raise TypeError(
+                "CashTransaction.deserialize: Provided account is not a CashAccount."
+            )
         payee = payees[data["payee_name"]]
 
         category_path_amount_pairs: list[str] = data["category_amount_pairs"]
@@ -746,7 +757,10 @@ class CashTransaction(CashRelatedTransaction):
         | None = None,
         tag_amount_pairs: Collection[tuple[Attribute, CashAmount | None]] | None = None,
         payee: Attribute | None = None,
-    ) -> tuple[tuple[tuple[Category, CashAmount]], tuple[tuple[Attribute, CashAmount]]]:
+    ) -> tuple[
+        tuple[tuple[Category, CashAmount], ...],
+        tuple[tuple[Attribute, CashAmount], ...],
+    ]:
         if type_ is None:
             type_ = self._type
         if account is None:
@@ -954,7 +968,7 @@ class CashTransaction(CashRelatedTransaction):
         tag_amount_pairs: Collection[tuple[Attribute, CashAmount | None]],
         max_tag_amount: CashAmount,
         currency: Currency,
-    ) -> tuple[tuple[Attribute, CashAmount]]:
+    ) -> tuple[tuple[Attribute, CashAmount], ...]:
         _validate_collection_of_tuple_pairs(
             tag_amount_pairs, Attribute, (CashAmount, NoneType), 0
         )
@@ -989,7 +1003,7 @@ class CashTransaction(CashRelatedTransaction):
                     )
                 _tag_amount_pairs.append((tag, amount))
 
-        return _tag_amount_pairs
+        return tuple(_tag_amount_pairs)
 
     def _validate_refund(self, refund: RefundTransaction) -> None:
         if not isinstance(refund, RefundTransaction):
@@ -1009,7 +1023,7 @@ class CashTransaction(CashRelatedTransaction):
             return frozenset((CategoryType.INCOME, CategoryType.DUAL_PURPOSE))
         return frozenset((CategoryType.EXPENSE, CategoryType.DUAL_PURPOSE))
 
-    def _get_amount(self, account: CashAccount) -> CashAmount:
+    def _get_amount(self, account: CashAccount | None) -> CashAmount:
         if self.type_ == CashTransactionType.INCOME:
             return self._amount
         return self._amount_negative
@@ -1038,6 +1052,17 @@ class CashTransfer(CashRelatedTransaction):
         "_timestamp",
         "_uuid",
     )
+    _uuid: UUID
+    _timestamp: float
+    _tags: frozenset[Attribute]
+    _datetime_created: datetime
+    _datetime: datetime
+    _description: str
+    _sender: CashAccount
+    _recipient: CashAccount
+    _accounts: frozenset[CashAccount]
+    _amount_sent: CashAmount
+    _amount_received: CashAmount
 
     def __init__(
         self,
@@ -1082,7 +1107,7 @@ class CashTransfer(CashRelatedTransaction):
         return self._amount_received
 
     @property
-    def currencies(self) -> tuple[Currency]:
+    def currencies(self) -> tuple[Currency, Currency]:
         return (self._sender.currency, self._recipient.currency)
 
     def __repr__(self) -> str:
@@ -1122,14 +1147,18 @@ class CashTransfer(CashRelatedTransaction):
         data: dict[str, Any],
         accounts: dict[str, Account],
         currencies: dict[str, Currency],
-    ) -> CashTransaction:
+    ) -> CashTransfer:
         description = data["description"]
         datetime_ = datetime.fromisoformat(data["datetime"])
         if datetime_.tzinfo is None:
             datetime_ = datetime_.astimezone(user_settings.settings.time_zone)
 
         sender = accounts[data["sender_path"]]
+        if not isinstance(sender, CashAccount):
+            raise TypeError("Provided sender must be a CashAccount.")
         recipient = accounts[data["recipient_path"]]
+        if not isinstance(recipient, CashAccount):
+            raise TypeError("Provided recipient must be a CashAccount.")
 
         amount_sent = CashAmount.deserialize(data["amount_sent"], currencies)
         amount_received = CashAmount.deserialize(data["amount_received"], currencies)
@@ -1315,7 +1344,11 @@ class CashTransfer(CashRelatedTransaction):
         if amount.currency != currency:
             raise CurrencyError("Invalid CashAmount currency.")
 
-    def _get_amount(self, account: CashAccount) -> CashAmount:
+    def _get_amount(self, account: CashAccount | None) -> CashAmount:
+        if account is None:
+            raise ValueError(
+                "Parameter 'account' must be provided for _get_amount of CashTransfer."
+            )
         if self.recipient == account:
             return self._amount_received
         return -self._amount_sent
@@ -1342,6 +1375,22 @@ class RefundTransaction(CashRelatedTransaction):
         "_type",
         "_uuid",
     )
+    _uuid: UUID
+    _timestamp: float
+    _tags: frozenset[Attribute]
+    _datetime_created: datetime
+    _datetime: datetime
+    _description: str
+    _payee: Attribute
+    _account: CashAccount
+    _amount: CashAmount
+    _categories: frozenset[Category]
+    _category_amount_pairs: tuple[tuple[Category, CashAmount], ...]
+    _tag_amount_pairs: tuple[tuple[Attribute, CashAmount], ...]
+    _are_tags_split: bool
+    _type: CashTransactionType
+    _refunded_transaction: CashTransaction
+    _refund_ratio: Decimal
 
     def __init__(
         self,
@@ -1485,15 +1534,19 @@ class RefundTransaction(CashRelatedTransaction):
         categories: dict[str, Category],
         tags: dict[str, Attribute],
         currencies: dict[str, Currency],
-    ) -> CashTransaction:
+    ) -> RefundTransaction:
         description = data["description"]
         datetime_ = datetime.fromisoformat(data["datetime"])
         if datetime_.tzinfo is None:
             datetime_ = datetime_.astimezone(user_settings.settings.time_zone)
 
         cash_account = accounts[data["account_path"]]
+        if not isinstance(cash_account, CashAccount):
+            raise TypeError("Provided account must be a CashAccount.")
         refunded_transaction_uuid = UUID(data["refunded_transaction_uuid"])
         refunded_transaction = transactions[refunded_transaction_uuid]
+        if not isinstance(refunded_transaction, CashTransaction):
+            raise TypeError("Provided refunded_transaction must be a CashTransaction.")
         payee = payees[data["payee_name"]]
 
         category_path_amount_pairs: list[str] = data["category_amount_pairs"]
@@ -1812,7 +1865,7 @@ class RefundTransaction(CashRelatedTransaction):
                     f"{min_value} and {max_value}."
                 )
 
-    def _get_amount(self, account: CashAccount) -> CashAmount:
+    def _get_amount(self, account: CashAccount | None) -> CashAmount:
         return self._amount
 
 

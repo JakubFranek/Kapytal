@@ -37,14 +37,14 @@ class Account(CopyableMixin, NameMixin, UUIDMixin, BalanceMixin, ABC):
             )
 
         if hasattr(self, "_parent"):
-            if self._parent == parent:
+            if self._parent is parent:
                 return
             if self._parent is not None:
-                self._parent._remove_child(self)
+                self._parent._remove_child(self)  # noqa: SLF001
                 self.event_balance_updated()
 
         if parent is not None:
-            parent._add_child(self)
+            parent._add_child(self)  # noqa: SLF001
 
         self._parent = parent
 
