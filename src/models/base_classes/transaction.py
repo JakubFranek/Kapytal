@@ -1,6 +1,7 @@
 from abc import ABC, abstractmethod
 from collections.abc import Collection
 from datetime import date, datetime
+from typing import Any
 
 from src.models.custom_exceptions import NotFoundError
 from src.models.mixins.copyable_mixin import CopyableMixin
@@ -59,33 +60,41 @@ class Transaction(CopyableMixin, DatetimeCreatedMixin, UUIDMixin, ABC):
     def tags(self) -> frozenset[Attribute]:
         return self._tags
 
-    def _validate_datetime(
-        self, value: datetime, *args: object, **kwargs: object
-    ) -> None:
+    def _validate_datetime(self, value: datetime) -> None:
         if not isinstance(value, datetime):
             raise TypeError(f"{self.__class__.__name__}.datetime_ must be a datetime.")
 
-    # TODO: create base _set_attributes version to use for description and datetime set
+    @abstractmethod
     def set_attributes(
         self,
+        *,
         description: str | None = None,
         datetime_: datetime | None = None,
-        *args: object,
         block_account_update: bool = False,
-        **kwargs: object,
     ) -> None:
         """Validates and sets provided attributes if they are all valid.
         Parameters set to None keep their value."""
+        raise NotImplementedError
 
-        if description is None:
-            description = self._description
-        if datetime_ is None:
-            datetime_ = self._datetime
-        self._validate_description(description)
-        self._validate_datetime(datetime_)
+    def _set_common_attributes(
+        self,
+        *,
+        description: str,
+        datetime_: datetime,
+        block_account_update: bool = False,
+    ) -> bool:
+        """Sets description, datetime_, and timestamp.
+        Returns True if datetime_ changed and account updates are not blocked."""
+
+        datetime_changed = (
+            not block_account_update
+            and hasattr(self, "_datetime")
+            and self._datetime != datetime_
+        )
         self._description = description.strip()
         self._datetime = datetime_
         self._timestamp = datetime_.timestamp()
+        return datetime_changed
 
     def add_tags(self, tags: Collection[Attribute]) -> None:
         self._validate_tags(tags)
@@ -163,3 +172,7 @@ class Transaction(CopyableMixin, DatetimeCreatedMixin, UUIDMixin, ABC):
     @_tags.setter
     @abstractmethod
     def _tags(self, value: frozenset[Attribute]) -> None: ...
+
+    @abstractmethod
+    def serialize(self) -> dict[str, Any]:
+        raise NotImplementedError

@@ -1,7 +1,7 @@
 import logging
 from collections import defaultdict
 from decimal import Decimal
-from typing import Any, TypeVar
+from typing import Any, TypeVar, overload
 from uuid import UUID
 lazy from collections.abc import Callable, Collection
 lazy from datetime import datetime
@@ -720,8 +720,7 @@ class RecordKeeper:
         datetime_: datetime | None = None,
         account_path: str | None = None,
         payee_name: str | None = None,
-        category_path_amount_pairs: Collection[tuple[str, Decimal | None]]
-        | None = None,
+        category_path_amount_pairs: Collection[tuple[str, Decimal]] | None = None,
         tag_name_amount_pairs: Collection[tuple[str, Decimal]] | None = None,
     ) -> None:
         refunds = self._get_transactions(transaction_uuids, RefundTransaction)
@@ -1125,8 +1124,12 @@ class RecordKeeper:
         self._accounts.remove(account)
         if isinstance(account, CashAccount):
             self._cash_accounts.remove(account)
-        else:
+        elif isinstance(account, SecurityAccount):
             self._security_accounts.remove(account)
+        else:
+            raise TypeError(  # pragma: no cover
+                f"Unknown account type: {type(account)}"
+            )
         del account
 
     def remove_account_group(self, account_group_path: str) -> None:
@@ -1166,7 +1169,7 @@ class RecordKeeper:
             del self._transactions_uuid_dict[transaction.uuid]
             self._remove_description(transaction.description)
 
-    def remove_security(self, uuid: str) -> None:
+    def remove_security(self, uuid: UUID) -> None:
         security = self.get_security_by_uuid(uuid)
         if any(
             transaction.security == security
@@ -1611,12 +1614,8 @@ class RecordKeeper:
                 )
 
         for account in obj._accounts:
-            account: CashAccount | SecurityAccount
             account.allow_update_balance = True
-            if isinstance(account, CashAccount):
-                account.update_balance()
-            else:
-                account.update_securities()
+            account.update()
 
         # this sort is needed because updating CashAccount balance can change timestamps
         obj._transactions.sort(
@@ -1798,29 +1797,72 @@ class RecordKeeper:
         if any(account.path == path for account in self._accounts):
             raise AlreadyExistsError(f"An Account with path={path} already exists.")
 
+    @overload
+    def _create_category_amount_pairs(
+        self,
+        category_path_amount_pairs: Collection[tuple[str, Decimal]],
+        category_type: CategoryType,
+        currency: Currency,
+    ) -> list[tuple[Category, CashAmount]]: ...
+
+    @overload
     def _create_category_amount_pairs(
         self,
         category_path_amount_pairs: Collection[tuple[str, Decimal | None]],
         category_type: CategoryType,
         currency: Currency | None,
-    ) -> list[tuple[Category, CashAmount | None]]:
-        category_amount_pairs = []
+    ) -> list[tuple[Category, CashAmount | None]]: ...
+
+    def _create_category_amount_pairs(
+        self,
+        category_path_amount_pairs: Collection[tuple[str, Decimal | None]],
+        category_type: CategoryType,
+        currency: Currency | None,
+    ) -> list[tuple[Category, CashAmount]] | list[tuple[Category, CashAmount | None]]:
+        category_amount_pairs: list[tuple[Category, CashAmount | None]] = []
         for category_path, amount in category_path_amount_pairs:
-            valid_amount = CashAmount(amount, currency) if amount is not None else None
+            if amount is not None:
+                if currency is None:
+                    raise ValueError(
+                        "Currency must be provided when amount is not None."
+                    )
+                valid_amount: CashAmount | None = CashAmount(amount, currency)
+            else:
+                valid_amount = None
             category = self.get_or_make_category(category_path, category_type)
-            pair = (category, valid_amount)
-            category_amount_pairs.append(pair)
+            category_amount_pairs.append((category, valid_amount))
         return category_amount_pairs
+
+    @overload
+    def _create_tag_amount_pairs(
+        self,
+        tag_name_amount_pairs: Collection[tuple[str, Decimal]],
+        currency: Currency,
+    ) -> list[tuple[Attribute, CashAmount]]: ...
+
+    @overload
+    def _create_tag_amount_pairs(
+        self,
+        tag_name_amount_pairs: Collection[tuple[str, Decimal | None]],
+        currency: Currency | None,
+    ) -> list[tuple[Attribute, CashAmount | None]]: ...
 
     def _create_tag_amount_pairs(
         self,
         tag_name_amount_pairs: Collection[tuple[str, Decimal | None]],
-        currency: Currency,
-    ) -> list[tuple[Attribute, CashAmount | None]]:
-        tag_amount_pairs: list[tuple[Attribute, CashAmount]] = []
+        currency: Currency | None,
+    ) -> list[tuple[Attribute, CashAmount]] | list[tuple[Attribute, CashAmount | None]]:
+        tag_amount_pairs: list[tuple[Attribute, CashAmount | None]] = []
         for tag_name, amount in tag_name_amount_pairs:
             _tag = self.get_attribute(tag_name, AttributeType.TAG)
-            _amount = CashAmount(amount, currency) if amount is not None else None
+            if amount is not None:
+                if currency is None:
+                    raise ValueError(
+                        "Currency must be provided when amount is not None."
+                    )
+                _amount: CashAmount | None = CashAmount(amount, currency)
+            else:
+                _amount = None
             tag_amount_pairs.append((_tag, _amount))
         return tag_amount_pairs
 
@@ -1950,18 +1992,9 @@ class RecordKeeper:
         if category.parent is not None:
             return
 
-        if (
-            category.type_ == CategoryType.INCOME
-            and category not in self._root_income_categories
-        ):
-            self._root_income_categories.append(category)
-        elif (
-            category.type_ == CategoryType.EXPENSE
-            and category not in self._root_income_categories
-        ):
-            self._root_expense_categories.append(category)
-        else:
-            self._root_dual_purpose_categories.append(category)
+        list_ref = self._get_root_category_list(category)
+        if category not in list_ref:
+            list_ref.append(category)
 
     def _add_description(self, description: str) -> None:
         self._descriptions[description] += 1

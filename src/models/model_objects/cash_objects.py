@@ -173,7 +173,7 @@ class CashAccount(Account):
             raise ValueError("CashAccount.initial_balance must not be negative.")
         self._initial_balance = amount
         if self.allow_update_balance:
-            self.update_balance()
+            self.update()
 
     @property
     def balance_history(
@@ -224,13 +224,13 @@ class CashAccount(Account):
             )
         self._transactions.add(transaction)
         if self.allow_update_balance:
-            self.update_balance()
+            self.update()
 
     def remove_transaction(self, transaction: CashRelatedTransaction) -> None:
         self._validate_transaction(transaction)
         self._transactions.remove(transaction)
         if self.allow_update_balance:
-            self.update_balance()
+            self.update()
 
     def serialize(self) -> dict[str, Any]:
         index = self.parent.children.index(self) if self.parent is not None else None
@@ -267,7 +267,7 @@ class CashAccount(Account):
             obj._parent._add_child(obj, index=index)  # noqa: SLF001
         return obj
 
-    def update_balance(self) -> None:
+    def update(self) -> None:
         logging.debug(f"Updating balance of {self}")
 
         transactions = sorted(self._transactions, key=lambda x: x.timestamp)
@@ -694,7 +694,7 @@ class CashTransaction(CashRelatedTransaction):
         account: CashAccount | None = None,
         category_amount_pairs: Collection[tuple[Category, CashAmount | None]]
         | None = None,
-        tag_amount_pairs: Collection[tuple[Attribute, CashAmount]] | None = None,
+        tag_amount_pairs: Collection[tuple[Attribute, CashAmount | None]] | None = None,
         payee: Attribute | None = None,
         description: str | None = None,
         datetime_: datetime | None = None,
@@ -814,11 +814,11 @@ class CashTransaction(CashRelatedTransaction):
     ) -> None:
         update_account = False
 
-        self._description = description.strip()
-        if not block_account_update and hasattr(self, "_datetime"):
-            update_account = datetime_ != self._datetime
-        self._datetime = datetime_
-        self._timestamp = datetime_.timestamp()
+        update_account = self._set_common_attributes(
+            description=description,
+            datetime_=datetime_,
+            block_account_update=block_account_update,
+        )
 
         if not block_account_update and hasattr(self, "_type") and not update_account:
             update_account = type_ != self._type
@@ -842,7 +842,7 @@ class CashTransaction(CashRelatedTransaction):
         if hasattr(self, "_account"):
             if self._account == account:
                 if balance_changed:
-                    self._account.update_balance()
+                    self._account.update()
                 return
             self._account.remove_transaction(self)
         self._account = account
@@ -931,18 +931,18 @@ class CashTransaction(CashRelatedTransaction):
     def _validate_category_amount_pairs_types(
         self,
         collection: Collection[tuple[Category, CashAmount | None]],
-    ) -> tuple[tuple[Category, CashAmount]]:
+    ) -> tuple[tuple[Category, CashAmount], ...]:
         if len(collection) < 1:
             raise ValueError("Length of 'collection' must be at least 1.")
 
         if len(collection) == 1:
-            category, amount = collection[0]
+            category, amount = next(iter(collection))
             if not isinstance(category, Category):
                 raise TypeError(
                     "First element of 'collection' tuples must be of type Category."
                 )
             if isinstance(amount, CashAmount):
-                return collection
+                return ((category, amount),)
             if amount is None:
                 # This means a split transaction can be made single-category without
                 # specifying amount, using the current total.
@@ -952,6 +952,7 @@ class CashTransaction(CashRelatedTransaction):
                 "or None."
             )
 
+        validated: list[tuple[Category, CashAmount]] = []
         for first_member, second_member in collection:
             if not isinstance(first_member, Category):
                 raise TypeError(
@@ -961,7 +962,8 @@ class CashTransaction(CashRelatedTransaction):
                 raise TypeError(
                     "Second element of 'collection' tuples must be of type CashAmount."
                 )
-        return collection
+            validated.append((first_member, second_member))
+        return tuple(validated)
 
     def _validate_tag_amount_pairs(
         self,
@@ -1024,6 +1026,7 @@ class CashTransaction(CashRelatedTransaction):
         return frozenset((CategoryType.EXPENSE, CategoryType.DUAL_PURPOSE))
 
     def _get_amount(self, account: CashAccount | None) -> CashAmount:
+        del account  # unused
         if self.type_ == CashTransactionType.INCOME:
             return self._amount
         return self._amount_negative
@@ -1261,12 +1264,13 @@ class CashTransfer(CashRelatedTransaction):
         update_sender = False
         update_recipient = False
 
-        self._description = description.strip()
-        if not block_account_update and hasattr(self, "_datetime"):
-            update_sender = self._datetime != datetime_
-            update_recipient = self._datetime != datetime_
-        self._datetime = datetime_
-        self._timestamp = datetime_.timestamp()
+        datetime_changed = self._set_common_attributes(
+            description=description,
+            datetime_=datetime_,
+            block_account_update=block_account_update,
+        )
+        update_sender = datetime_changed
+        update_recipient = datetime_changed
 
         if (
             not block_account_update
@@ -1319,12 +1323,12 @@ class CashTransfer(CashRelatedTransaction):
         if add_sender:
             self._sender.add_transaction(self)
         elif update_sender:
-            self._sender.update_balance()
+            self._sender.update()
 
         if add_recipient:
             self._recipient.add_transaction(self)
         elif update_recipient:
-            self._recipient.update_balance()
+            self._recipient.update()
 
     def _validate_accounts(self, sender: CashAccount, recipient: CashAccount) -> None:
         if not isinstance(sender, CashAccount):
@@ -1579,9 +1583,11 @@ class RefundTransaction(CashRelatedTransaction):
         return obj
 
     def add_tags(self, tags: Collection[Attribute]) -> None:
+        del tags  # unused
         raise InvalidOperationError("Adding tags to RefundTransaction is forbidden.")
 
     def remove_tags(self, tags: Collection[Attribute]) -> None:
+        del tags  # unused
         raise InvalidOperationError(
             "Removing tags from RefundTransaction is forbidden."
         )
@@ -1686,7 +1692,7 @@ class RefundTransaction(CashRelatedTransaction):
         self._validate_description(description)
         self._validate_account(account, self._refunded_transaction.currency)
         currency = account.currency
-        self._validate_datetime(datetime_, self._refunded_transaction.datetime_)
+        self._validate_refund_datetime(datetime_, self._refunded_transaction.datetime_)
         self._validate_category_amount_pairs(
             category_amount_pairs, self._refunded_transaction, currency
         )
@@ -1712,12 +1718,11 @@ class RefundTransaction(CashRelatedTransaction):
     ) -> None:
         update_account = False
 
-        self._description = description.strip()
-        if not block_account_update and hasattr(self, "_datetime"):
-            update_account = self._datetime != datetime_
-
-        self._datetime = datetime_
-        self._timestamp = datetime_.timestamp()
+        update_account = self._set_common_attributes(
+            description=description,
+            datetime_=datetime_,
+            block_account_update=block_account_update,
+        )
 
         _category_amount_pairs = tuple(category_amount_pairs)
         if (
@@ -1727,7 +1732,7 @@ class RefundTransaction(CashRelatedTransaction):
         ):
             update_account = self._category_amount_pairs != _category_amount_pairs
 
-        self._category_amount_pairs = tuple(category_amount_pairs)
+        self._category_amount_pairs = _category_amount_pairs
         self._tag_amount_pairs = tuple(tag_amount_pairs)
         self._payee = payee
 
@@ -1738,7 +1743,7 @@ class RefundTransaction(CashRelatedTransaction):
         if hasattr(self, "_account"):
             if self._account == account:
                 if update_account:
-                    self._account.update_balance()
+                    self._account.update()
                 return
             self._account.remove_transaction(self)
         self._account = account
@@ -1761,10 +1766,10 @@ class RefundTransaction(CashRelatedTransaction):
                 self._are_tags_split = True
         self._tags = frozenset(tags)
 
-    def _validate_datetime(
+    def _validate_refund_datetime(
         self, value: datetime, refunded_transaction_datetime: datetime
     ) -> None:
-        super()._validate_datetime(value)
+        self._validate_datetime(value)
         if value < refunded_transaction_datetime:
             raise RefundPrecedesTransactionError(
                 "Supplied RefundTransaction.datetime_ precedes this "
@@ -1866,6 +1871,7 @@ class RefundTransaction(CashRelatedTransaction):
                 )
 
     def _get_amount(self, account: CashAccount | None) -> CashAmount:
+        del account  # unused
         return self._amount
 
 
@@ -1891,7 +1897,7 @@ def _validate_collection_of_tuple_pairs(
             raise TypeError("Elements of 'collection' must be tuples.")
     first_members = []
     for first_member, second_member in collection:
-        if not isinstance(first_member, first_type):
+        if not isinstance(first_member, first_type) and isinstance(first_type, type):
             raise TypeError(
                 "First element of 'collection' tuples must be of type "
                 f"{first_type.__name__}."

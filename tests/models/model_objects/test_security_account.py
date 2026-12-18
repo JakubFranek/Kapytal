@@ -171,7 +171,7 @@ def test_get_balance_with_date(
     t3._timestamp = t3._datetime.timestamp()
     transactions = [t1, t2, t3]
     security.set_price(t1.date_ - timedelta(days=10), CashAmount(1, currency))
-    account.update_securities()
+    account.update()
     transaction_sum_3 = sum(
         (
             (t.security.price * t.get_shares(account)).convert(currency)

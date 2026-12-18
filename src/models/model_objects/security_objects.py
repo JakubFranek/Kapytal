@@ -454,15 +454,15 @@ class SecurityAccount(Account):
         self._validate_transaction(transaction)
         self._transactions.append(transaction)
         if self.allow_update_balance:
-            self.update_securities()
+            self.update()
 
     def remove_transaction(self, transaction: SecurityRelatedTransaction) -> None:
         self._validate_transaction(transaction)
         self._transactions.remove(transaction)
         if self.allow_update_balance:
-            self.update_securities()
+            self.update()
 
-    def update_securities(self) -> None:
+    def update(self) -> None:
         if len(self._securities_history) != 0:
             for security in self._securities_history[-1][1]:
                 if self._update_balances in security.event_price_updated:
@@ -986,13 +986,13 @@ class SecurityTransaction(CashRelatedTransaction, SecurityRelatedTransaction):
         update_cash_account = False
         update_security_account = False
 
-        self._description = description.strip()
-
-        if not block_account_update and hasattr(self, "_datetime"):
-            update_cash_account = self._datetime != datetime_
-            update_security_account = self._datetime != datetime_
-        self._datetime = datetime_
-        self._timestamp = datetime_.timestamp()
+        datetime_changed = self._set_common_attributes(
+            description=description,
+            datetime_=datetime_,
+            block_account_update=block_account_update,
+        )
+        update_cash_account = update_cash_account or datetime_changed
+        update_security_account = update_security_account or datetime_changed
 
         if not block_account_update and hasattr(self, "_type"):
             if not update_cash_account:
@@ -1064,12 +1064,12 @@ class SecurityTransaction(CashRelatedTransaction, SecurityRelatedTransaction):
         if add_security_account:
             self._security_account.add_transaction(self)
         elif update_security_account:
-            self._security_account.update_securities()
+            self._security_account.update()
 
         if add_cash_account:
             self._cash_account.add_transaction(self)
         elif update_cash_account:
-            self._cash_account.update_balance()
+            self._cash_account.update()
 
     def _validate_type(self, type_: SecurityTransactionType) -> None:
         if not isinstance(type_, SecurityTransactionType):
@@ -1101,6 +1101,7 @@ class SecurityTransaction(CashRelatedTransaction, SecurityRelatedTransaction):
             raise CurrencyError("Invalid CashAmount currency.")
 
     def _get_amount(self, account: CashAccount | None) -> CashAmount:
+        del account  # unused
         if self._type == SecurityTransactionType.BUY:
             return self._amount_negative
         return self._amount
@@ -1324,12 +1325,11 @@ class SecurityTransfer(SecurityRelatedTransaction):
     ) -> None:
         update_accounts = False
 
-        self._description = description.strip()
-
-        if not block_account_update and hasattr(self, "_datetime"):
-            update_accounts = self._datetime != datetime_
-        self._datetime = datetime_
-        self._timestamp = datetime_.timestamp()
+        update_accounts = self._set_common_attributes(
+            description=description,
+            datetime_=datetime_,
+            block_account_update=block_account_update,
+        )
 
         if (
             not block_account_update
@@ -1339,13 +1339,14 @@ class SecurityTransfer(SecurityRelatedTransaction):
             update_accounts = self._security != security
         self._security = security
 
+        normalized_shares = Decimal(shares).normalize()
         if (
             not block_account_update
             and hasattr(self, "_shares")
             and not update_accounts
         ):
-            update_accounts = self._shares != shares
-        self._shares = Decimal(shares).normalize()
+            update_accounts = self._shares != normalized_shares
+        self._shares = normalized_shares
 
         self._set_accounts(sender, recipient, update_accounts=update_accounts)
 
@@ -1376,12 +1377,12 @@ class SecurityTransfer(SecurityRelatedTransaction):
         if add_sender:
             self._sender.add_transaction(self)
         elif update_accounts:
-            self._sender.update_securities()
+            self._sender.update()
 
         if add_recipient:
             self._recipient.add_transaction(self)
         elif update_accounts:
-            self._recipient.update_securities()
+            self._recipient.update()
 
     def _validate_accounts(
         self, sender: SecurityAccount, recipient: SecurityAccount

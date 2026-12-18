@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+from typing import Any
 lazy from datetime import date
 
 from src.models.mixins.balance_mixin import BalanceMixin
@@ -78,3 +79,18 @@ class Account(CopyableMixin, NameMixin, UUIDMixin, BalanceMixin, ABC):
     @_parent.setter
     @abstractmethod
     def _parent(self, value: AccountGroup | None) -> None: ...
+
+    @abstractmethod
+    def serialize(self) -> dict[str, Any]:
+        raise NotImplementedError
+
+    @property
+    @abstractmethod
+    def allow_update_balance(self) -> bool: ...
+
+    @allow_update_balance.setter
+    @abstractmethod
+    def allow_update_balance(self, value: bool) -> None: ...
+
+    @abstractmethod
+    def update(self) -> None: ...
