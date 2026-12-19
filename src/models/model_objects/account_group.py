@@ -12,8 +12,6 @@ lazy from src.presenters.utilities.event import Event
 
 class AccountGroup(NameMixin, BalanceMixin, UUIDMixin):
     __slots__ = (
-        "_allow_colon",
-        "_allow_slash",
         "_balances",
         "_children",
         "_name",
@@ -38,6 +36,7 @@ class AccountGroup(NameMixin, BalanceMixin, UUIDMixin):
             self._uuid = uuid
         self._children = []
         self._parent: AccountGroup | None = None
+        self._balances = ()
         if parent is not None:
             self.parent = parent
 
@@ -93,6 +92,10 @@ class AccountGroup(NameMixin, BalanceMixin, UUIDMixin):
     def currency(self) -> Currency | None:
         currencies = self.currencies
         return next(iter(currencies)) if len(currencies) == 1 else None
+
+    @property
+    def balances(self) -> tuple[CashAmount, ...]:
+        return self._balances
 
     def __repr__(self) -> str:
         return f"AccountGroup({self.path})"

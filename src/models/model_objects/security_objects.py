@@ -51,8 +51,6 @@ class SharesType(Enum):
 
 class Security(CopyableMixin, NameMixin, UUIDMixin):
     __slots__ = (
-        "_allow_colon",
-        "_allow_slash",
         "_currency",
         "_earliest_date",
         "_latest_date",
@@ -342,8 +340,6 @@ class Security(CopyableMixin, NameMixin, UUIDMixin):
 
 class SecurityAccount(Account):
     __slots__ = (
-        "_allow_colon",
-        "_allow_slash",
         "_balances",
         "_name",
         "_parent",
@@ -360,10 +356,14 @@ class SecurityAccount(Account):
     event_balance_updated: Event
 
     def __init__(self, name: str, parent: AccountGroup | None = None) -> None:
-        super().__init__(name, parent)
         self._securities_history: list[tuple[datetime, dict[Security, Decimal]]] = []
         self._transactions: list[SecurityRelatedTransaction] = []
         self._related_securities: frozenset[Security] = frozenset()
+        self._balances = ()
+
+        # calling super() after initializing _balances to ensure that balance update
+        # calculations are done correctly when the parent is set in the call
+        super().__init__(name, parent)
 
         # allow_update_balance attribute is used to block updating the balance
         # when a transaction is added or removed during deserialization
@@ -389,6 +389,10 @@ class SecurityAccount(Account):
     @property
     def related_securities(self) -> frozenset[Security]:
         return self._related_securities
+
+    @property
+    def balances(self) -> tuple[CashAmount, ...]:
+        return self._balances
 
     def get_balance(self, currency: Currency, date_: date | None = None) -> CashAmount:
         if date_ is None:

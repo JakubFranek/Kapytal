@@ -46,16 +46,20 @@ class ConcreteTransaction(Transaction):
             block_account_update=block_account_update,
         )
 
-    def is_account_related(self, account: Account) -> bool: ...
+    def is_account_related(self, account: Account) -> bool:
+        raise NotImplementedError
 
-    def is_accounts_related(self, accounts: Collection[Account]) -> bool: ...
+    def is_accounts_related(self, accounts: Collection[Account]) -> bool:
+        raise NotImplementedError
 
     def prepare_for_deletion(self) -> None: ...
 
-    def serialize(self) -> dict[str, Any]: ...
+    def serialize(self) -> dict[str, Any]:
+        raise NotImplementedError
 
     @staticmethod
-    def deserialize(data: dict[str, Any]) -> ConcreteTransaction: ...
+    def deserialize(data: dict[str, Any]) -> ConcreteTransaction:
+        raise NotImplementedError
 
 
 class ConcreteAccount(Account):
@@ -78,12 +82,18 @@ class ConcreteAccount(Account):
     def currency(self) -> Currency | None:
         return super().currency
 
+    @property
+    def balances(self) -> tuple[CashAmount, ...]:
+        return ()
+
     def get_balance(self, currency: Currency, date_: date | None = None) -> CashAmount:
         return super().get_balance(currency, date_)
 
-    def serialize(self) -> dict[str, Any]: ...
+    def serialize(self) -> dict[str, Any]:
+        raise NotImplementedError
 
     @staticmethod
-    def deserialize(data: dict[str, Any]) -> ConcreteAccount: ...
+    def deserialize(data: dict[str, Any]) -> ConcreteAccount:
+        raise NotImplementedError
 
     def update(self) -> None: ...

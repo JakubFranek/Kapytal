@@ -4,7 +4,7 @@ from src.models.mixins.name_mixin import NameMixin
 
 
 class ConcreteNameMixin(NameMixin):
-    __slots__ = ("_allow_colon", "_allow_slash", "_name")
+    __slots__ = ("_name",)
     ALLOW_SLASH = True
     _name: str
 

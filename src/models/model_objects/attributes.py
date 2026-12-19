@@ -31,7 +31,7 @@ class CategoryType(Enum):
 
 
 class Attribute(NameMixin):
-    __slots__ = ("_allow_colon", "_allow_slash", "_name", "_type")
+    __slots__ = ("_name", "_type")
     _name: str
 
     ALLOW_SLASH = True
@@ -66,8 +66,6 @@ class Attribute(NameMixin):
 
 class Category(NameMixin, UUIDMixin):
     __slots__ = (
-        "_allow_colon",
-        "_allow_slash",
         "_children",
         "_name",
         "_parent",

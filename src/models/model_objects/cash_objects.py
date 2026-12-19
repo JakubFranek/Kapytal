@@ -88,10 +88,7 @@ class CashTransactionType(Enum):
 
 class CashAccount(Account):
     __slots__ = (
-        "_allow_colon",
-        "_allow_slash",
         "_balance_history",
-        "_balances",
         "_currency",
         "_iban",
         "_initial_balance",
@@ -182,25 +179,22 @@ class CashAccount(Account):
     @property
     def transactions(
         self,
-    ) -> tuple[CashRelatedTransaction, ...]:
+    ) -> tuple[CashRelatedTransaction, ...]:  # needed to satisfy Account ABC
         return tuple(self._transactions)
 
     @property
-    def balances(self) -> tuple[CashAmount, ...]:
+    def balances(self) -> tuple[CashAmount, ...]:  # needed to satisfy BalanceMixin ABC
         return (self._balance_history[-1][1],)
 
     def get_balance(self, currency: Currency, date_: date | None = None) -> CashAmount:
         if date_ is None:
-            amount = self._balance_history[-1][1].convert(currency)
-        else:
-            index = bisect_right(
-                self._balance_history, date_, key=lambda x: x[0].date()
-            )
-            if index:
-                _, amount, _ = self._balance_history[index - 1]
-            else:
-                amount = currency.zero_amount
-        return amount.convert(currency, date_)
+            return self._balance_history[-1][1].convert(currency)
+
+        index = bisect_right(self._balance_history, date_, key=lambda x: x[0].date())
+        if index:
+            _, amount, _ = self._balance_history[index - 1]
+            return amount.convert(currency, date_)
+        return currency.zero_amount
 
     def get_balance_after_transaction(
         self, currency: Currency, transaction: CashRelatedTransaction
@@ -1369,12 +1363,10 @@ class RefundTransaction(CashRelatedTransaction):
         "_datetime_created",
         "_description",
         "_payee",
-        "_refund_ratio",
         "_refunded_transaction",
         "_tag_amount_pairs",
         "_tags",
         "_timestamp",
-        "_type",
         "_uuid",
     )
     _uuid: UUID
@@ -1390,9 +1382,7 @@ class RefundTransaction(CashRelatedTransaction):
     _category_amount_pairs: tuple[tuple[Category, CashAmount], ...]
     _tag_amount_pairs: tuple[tuple[Attribute, CashAmount], ...]
     _are_tags_split: bool
-    _type: CashTransactionType
     _refunded_transaction: CashTransaction
-    _refund_ratio: Decimal
 
     def __init__(
         self,
@@ -1913,14 +1903,6 @@ def _validate_collection_of_tuple_pairs(
         first_members.append(first_member)
     if len(first_members) > len(set(first_members)):
         raise ValueError("Categories or Tags in tuple pairs must be unique.")
-
-
-def _is_category_related(category: Category, categories: Collection[Category]) -> bool:
-    if category in categories:
-        return True
-    # check if 'category' is a parent of any of the Categories in 'categories'
-    descendants = category.descendants
-    return any(_category in descendants for _category in categories)
 
 
 def _get_amount_for_category(

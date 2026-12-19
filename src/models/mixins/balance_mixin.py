@@ -10,23 +10,15 @@ class BalanceMixin(ABC):
     def __init__(self, *args: object, **kwargs: object) -> None:
         super().__init__(*args, **kwargs)
         self.event_balance_updated = Event()
-        self._balances: tuple[CashAmount, ...] = ()
 
     @property
+    @abstractmethod
     def balances(self) -> tuple[CashAmount, ...]:
         """Returns a tuple of CashAmounts, one for each Currency."""
-        return self._balances
+        ...
 
     @abstractmethod
     def get_balance(self, currency: Currency) -> CashAmount: ...
-
-    @property
-    @abstractmethod
-    def _balances(self) -> tuple[CashAmount, ...]: ...
-
-    @_balances.setter
-    @abstractmethod
-    def _balances(self, value: tuple[CashAmount, ...]) -> None: ...
 
     @property
     @abstractmethod
