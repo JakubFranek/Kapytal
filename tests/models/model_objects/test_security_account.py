@@ -166,9 +166,6 @@ def test_get_balance_with_date(
     t1._datetime = datetime.now(user_settings.settings.time_zone) - timedelta(days=5)
     t2._datetime = datetime.now(user_settings.settings.time_zone) - timedelta(days=3)
     t3._datetime = datetime.now(user_settings.settings.time_zone)
-    t1._timestamp = t1._datetime.timestamp()
-    t2._timestamp = t2._datetime.timestamp()
-    t3._timestamp = t3._datetime.timestamp()
     transactions = [t1, t2, t3]
     security.set_price(t1.date_ - timedelta(days=10), CashAmount(1, currency))
     account.update()

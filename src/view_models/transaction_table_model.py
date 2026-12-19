@@ -372,7 +372,7 @@ class TransactionTableModel(QAbstractTableModel):
 
     def _get_user_role_data(self, transaction: Transaction, column: int) -> float | str:
         if column == TransactionTableColumn.DATETIME:
-            return transaction.timestamp
+            return transaction.chronological_key
         if column == TransactionTableColumn.SHARES:
             shares = TransactionTableModel._get_transaction_shares(transaction)
             return float(shares) if shares else float("-inf")

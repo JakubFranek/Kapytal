@@ -170,7 +170,7 @@ def test_get_balance(currency: Currency, data: st.DataObject) -> None:
     datetime_balance_list: list[
         tuple[datetime, CashAmount, CashRelatedTransaction | None]
     ] = [(oldest_datetime - timedelta(days=1), account.initial_balance, None)]
-    transactions.sort(key=lambda transaction: transaction.timestamp)
+    transactions.sort(key=lambda transaction: transaction.chronological_key)
     for transaction in transactions:
         if transaction.type_ == CashTransactionType.INCOME:
             next_balance = datetime_balance_list[-1][1] + transaction.amount
@@ -221,9 +221,6 @@ def test_get_balance_with_date(
     t1._datetime = datetime.now(user_settings.settings.time_zone) - timedelta(days=2)
     t2._datetime = datetime.now(user_settings.settings.time_zone) - timedelta(days=1)
     t3._datetime = datetime.now(user_settings.settings.time_zone)
-    t1._timestamp = t1._datetime.timestamp()
-    t2._timestamp = t2._datetime.timestamp()
-    t3._timestamp = t3._datetime.timestamp()
     transactions = [t1, t2, t3]
     account.update()
     transaction_sum_3 = sum(

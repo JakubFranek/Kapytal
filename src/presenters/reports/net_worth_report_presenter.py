@@ -225,7 +225,7 @@ class NetWorthReportPresenter:
         )
         transactions = self._transactions_presenter.get_visible_transactions()
         transactions = sorted(
-            transactions, key=lambda transaction: transaction.timestamp
+            transactions, key=lambda transaction: transaction.chronological_key
         )
         if not transactions:
             display_error_message(

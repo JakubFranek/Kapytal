@@ -1552,7 +1552,9 @@ class RecordKeeper:
         ]
 
         # Sorting transactions here speeds up sorting during deserialization
-        sorted_transactions = sorted(self._transactions, key=lambda x: x.timestamp)
+        sorted_transactions = sorted(
+            self._transactions, key=lambda x: x.chronological_key
+        )
         serialized_transactions = []
         no_of_transactions = len(sorted_transactions)
         step = no_of_transactions // 34
@@ -1667,7 +1669,7 @@ class RecordKeeper:
         # in descending order
         obj._transactions = sorted(
             obj._transactions_uuid_dict.values(),
-            key=lambda x: x.timestamp,
+            key=lambda x: x.chronological_key,
             reverse=True,
         )
 
@@ -1693,7 +1695,7 @@ class RecordKeeper:
 
         # this sort is needed because updating CashAccount balance can change timestamps
         obj._transactions.sort(
-            key=lambda x: x.timestamp,
+            key=lambda x: x.chronological_key,
             reverse=True,
         )
         obj._update_descriptions()

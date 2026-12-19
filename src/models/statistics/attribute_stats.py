@@ -163,7 +163,7 @@ def calculate_periodic_attribute_stats(
     all_attributes: Collection[Attribute],
     period_format: str = "%B %Y",
 ) -> dict[str, tuple[AttributeStats, ...]]:
-    transactions = sorted(transactions, key=lambda x: x.timestamp)
+    transactions = sorted(transactions, key=lambda x: x.chronological_key)
 
     start_date = transactions[0].datetime_
     end_date = transactions[-1].datetime_

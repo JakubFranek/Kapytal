@@ -262,27 +262,22 @@ class CashAccount(Account):
     def update(self) -> None:
         logging.debug(f"Updating balance of {self}")
 
-        transactions = sorted(self._transactions, key=lambda x: x.timestamp)
-        for index, transaction in enumerate(transactions):
-            if index > 0 and transaction.datetime_ == transactions[index - 1].datetime_:
-                new_datetime = transaction.datetime_ + timedelta(seconds=1)
-                transaction.set_attributes(
-                    datetime_=new_datetime, block_account_update=True
-                )
+        transactions = sorted(self._transactions, key=lambda x: x.chronological_key)
 
-        if len(self._transactions) > 0:
-            oldest_datetime = transactions[0].datetime_
+        if transactions:
+            initial_datetime = transactions[0].datetime_ - timedelta(days=1)
         else:
-            oldest_datetime = self._balance_history[0][0] + timedelta(days=1)
+            initial_datetime = self._balance_history[0][0]
+
+        running_balance = self._initial_balance
         datetime_balance_history: list[
             tuple[datetime, CashAmount, CashRelatedTransaction | None]
-        ] = [(oldest_datetime - timedelta(days=1), self._initial_balance, None)]
+        ] = [(initial_datetime, running_balance, None)]
 
         for transaction in transactions:
-            last_balance = datetime_balance_history[-1][1]
-            next_balance = last_balance + transaction.get_amount(self)
+            running_balance = running_balance + transaction.get_amount(self)
             datetime_balance_history.append(
-                (transaction.datetime_, next_balance, transaction)
+                (transaction.datetime_, running_balance, transaction)
             )
 
         self._balance_history = datetime_balance_history
@@ -311,6 +306,7 @@ class CashTransaction(CashRelatedTransaction):
         "_are_tags_split",
         "_categories",
         "_category_amount_pairs",
+        "_chronological_key",
         "_datetime",
         "_datetime_created",
         "_description",
@@ -319,16 +315,15 @@ class CashTransaction(CashRelatedTransaction):
         "_refunds",
         "_tag_amount_pairs",
         "_tags",
-        "_timestamp",
         "_type",
         "_uuid",
     )
     _uuid: UUID
-    _timestamp: float
     _tags: frozenset[Attribute]
     _datetime_created: datetime
     _datetime: datetime
     _description: str
+    _chronological_key: str | None
 
     def __init__(
         self,
@@ -1038,17 +1033,16 @@ class CashTransfer(CashRelatedTransaction):
         "_accounts",
         "_amount_received",
         "_amount_sent",
+        "_chronological_key",
         "_datetime",
         "_datetime_created",
         "_description",
         "_recipient",
         "_sender",
         "_tags",
-        "_timestamp",
         "_uuid",
     )
     _uuid: UUID
-    _timestamp: float
     _tags: frozenset[Attribute]
     _datetime_created: datetime
     _datetime: datetime
@@ -1058,6 +1052,7 @@ class CashTransfer(CashRelatedTransaction):
     _accounts: frozenset[CashAccount]
     _amount_sent: CashAmount
     _amount_received: CashAmount
+    _chronological_key: str | None
 
     def __init__(
         self,
@@ -1359,6 +1354,7 @@ class RefundTransaction(CashRelatedTransaction):
         "_are_tags_split",
         "_categories",
         "_category_amount_pairs",
+        "_chronological_key",
         "_datetime",
         "_datetime_created",
         "_description",
@@ -1366,11 +1362,9 @@ class RefundTransaction(CashRelatedTransaction):
         "_refunded_transaction",
         "_tag_amount_pairs",
         "_tags",
-        "_timestamp",
         "_uuid",
     )
     _uuid: UUID
-    _timestamp: float
     _tags: frozenset[Attribute]
     _datetime_created: datetime
     _datetime: datetime
@@ -1383,6 +1377,7 @@ class RefundTransaction(CashRelatedTransaction):
     _tag_amount_pairs: tuple[tuple[Attribute, CashAmount], ...]
     _are_tags_split: bool
     _refunded_transaction: CashTransaction
+    _chronological_key: str | None
 
     def __init__(
         self,
