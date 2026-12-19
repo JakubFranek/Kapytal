@@ -701,8 +701,7 @@ class SecurityRelatedTransaction(Transaction, ABC):
             )
 
     @abstractmethod
-    def _get_shares(self, account: SecurityAccount | None) -> Decimal:
-        raise NotImplementedError
+    def _get_shares(self, account: SecurityAccount | None) -> Decimal: ...
 
 
 class SecurityTransaction(CashRelatedTransaction, SecurityRelatedTransaction):

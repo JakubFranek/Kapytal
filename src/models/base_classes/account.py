@@ -57,20 +57,18 @@ class Account(CopyableMixin, NameMixin, UUIDMixin, BalanceMixin, ABC):
 
     @property
     @abstractmethod
-    def currency(self) -> Currency | None:
-        raise NotImplementedError
+    def currency(self) -> Currency | None: ...
 
     @property
     @abstractmethod
-    def transactions(self) -> tuple[Transaction, ...]:
-        raise NotImplementedError
+    def transactions(self) -> tuple[Transaction, ...]: ...
 
     @abstractmethod
     def get_balance(self, currency: Currency, date_: date | None = None) -> CashAmount:
         """Returns latest balance, or the latest balance for the specified date."""
         # TODO: None date should be initialized to today,
         # which is not necessarily the latest!
-        raise NotImplementedError
+        ...
 
     @property
     @abstractmethod
@@ -81,8 +79,7 @@ class Account(CopyableMixin, NameMixin, UUIDMixin, BalanceMixin, ABC):
     def _parent(self, value: AccountGroup | None) -> None: ...
 
     @abstractmethod
-    def serialize(self) -> dict[str, Any]:
-        raise NotImplementedError
+    def serialize(self) -> dict[str, Any]: ...
 
     @property
     @abstractmethod

@@ -18,8 +18,7 @@ class BalanceMixin(ABC):
         return self._balances
 
     @abstractmethod
-    def get_balance(self, currency: Currency) -> CashAmount:
-        raise NotImplementedError
+    def get_balance(self, currency: Currency) -> CashAmount: ...
 
     @property
     @abstractmethod
@@ -31,8 +30,7 @@ class BalanceMixin(ABC):
 
     @property
     @abstractmethod
-    def event_balance_updated(self) -> Event:
-        raise NotImplementedError
+    def event_balance_updated(self) -> Event: ...
 
     @event_balance_updated.setter
     @abstractmethod

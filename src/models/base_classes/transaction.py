@@ -74,7 +74,7 @@ class Transaction(CopyableMixin, DatetimeCreatedMixin, UUIDMixin, ABC):
     ) -> None:
         """Validates and sets provided attributes if they are all valid.
         Parameters set to None keep their value."""
-        raise NotImplementedError
+        ...
 
     def _set_common_attributes(
         self,
@@ -130,16 +130,13 @@ class Transaction(CopyableMixin, DatetimeCreatedMixin, UUIDMixin, ABC):
             )
 
     @abstractmethod
-    def is_account_related(self, account: Account) -> bool:
-        raise NotImplementedError
+    def is_account_related(self, account: Account) -> bool: ...
 
     @abstractmethod
-    def is_accounts_related(self, accounts: Collection[Account]) -> bool:
-        raise NotImplementedError
+    def is_accounts_related(self, accounts: Collection[Account]) -> bool: ...
 
     @abstractmethod
-    def prepare_for_deletion(self) -> None:
-        raise NotImplementedError
+    def prepare_for_deletion(self) -> None: ...
 
     @property
     @abstractmethod
@@ -174,5 +171,4 @@ class Transaction(CopyableMixin, DatetimeCreatedMixin, UUIDMixin, ABC):
     def _tags(self, value: frozenset[Attribute]) -> None: ...
 
     @abstractmethod
-    def serialize(self) -> dict[str, Any]:
-        raise NotImplementedError
+    def serialize(self) -> dict[str, Any]: ...

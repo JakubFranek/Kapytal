@@ -1,6 +1,7 @@
 .venv
 .vscode
 .profiles
+.claude
 build
 dist
 __pycache__

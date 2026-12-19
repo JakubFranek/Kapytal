@@ -47,9 +47,14 @@ class AccountGroup(NameMixin, BalanceMixin, UUIDMixin):
 
     @parent.setter
     def parent(self, new_parent: AccountGroup | None) -> None:
-
         if new_parent is not None and not isinstance(new_parent, AccountGroup):
             raise TypeError("AccountGroup.parent must be an AccountGroup or None.")
+        if new_parent in self._children:
+            raise ValueError(
+                "AccountGroup.parent cannot be set to a child AccountGroup."
+            )
+        if new_parent is not None and new_parent is self:
+            raise ValueError("AccountGroup.parent cannot be set to itself.")
         if self._parent is new_parent:
             return
         if self._parent is not None:

@@ -36,8 +36,7 @@ class BaseTransactionFilter(ABC):
 
     @property
     @abstractmethod
-    def members(self) -> tuple[Any, ...]:
-        raise NotImplementedError
+    def members(self) -> tuple[Any, ...]: ...
 
     @property
     def is_all_pass(self) -> bool:
@@ -92,19 +91,17 @@ class BaseTransactionFilter(ABC):
     @abstractmethod
     def _keep_in_keep_mode(self, transaction: Transaction) -> bool:
         """Returns True if this transaction is to be kept in KEEP mode."""
-        raise NotImplementedError
+        ...
 
     @abstractmethod
     def _keep_in_discard_mode(self, transaction: Transaction) -> bool:
         """Returns True if this transaction is to be kept in DISCARD mode."""
-        raise NotImplementedError
+        ...
 
     @property
     @abstractmethod
-    def _mode(self) -> FilterMode:
-        raise NotImplementedError
+    def _mode(self) -> FilterMode: ...
 
     @_mode.setter
     @abstractmethod
-    def _mode(self, value: FilterMode) -> None:
-        raise NotImplementedError
+    def _mode(self, value: FilterMode) -> None: ...

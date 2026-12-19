@@ -74,13 +74,11 @@ class CashRelatedTransaction(Transaction, ABC):
         return self._get_amount(account)
 
     @abstractmethod
-    def _get_amount(self, account: CashAccount | None) -> CashAmount:
-        raise NotImplementedError
+    def _get_amount(self, account: CashAccount | None) -> CashAmount: ...
 
     @property
     @abstractmethod
-    def currencies(self) -> tuple[Currency, ...]:
-        raise NotImplementedError
+    def currencies(self) -> tuple[Currency, ...]: ...
 
 
 class CashTransactionType(Enum):

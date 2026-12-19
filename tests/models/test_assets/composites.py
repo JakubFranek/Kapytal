@@ -156,6 +156,7 @@ def cash_transactions(
             min_value=min_datetime,
             max_value=max_datetime,
             timezones=st.just(user_settings.settings.time_zone),
+            allow_imaginary=False,
         )
     )
     category_amount_pairs_list: list[tuple[Category, CashAmount]] = draw(

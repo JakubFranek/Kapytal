@@ -24,13 +24,11 @@ from src.models.user_settings import user_settings
 class SecurityStatsItem(ABC):
     @property
     @abstractmethod
-    def name(self) -> str:
-        raise NotImplementedError  # pragma: no cover
+    def name(self) -> str: ...  # pragma: no cover
 
     @property
     @abstractmethod
-    def is_base(self) -> bool:
-        raise NotImplementedError  # pragma: no cover
+    def is_base(self) -> bool: ...  # pragma: no cover
 
 
 class SecurityStatsData:
