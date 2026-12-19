@@ -1,6 +1,6 @@
 import logging
 import typing
-from datetime import UTC, datetime
+from datetime import datetime
 lazy from pathlib import Path
 
 from src.models.user_settings import user_settings
