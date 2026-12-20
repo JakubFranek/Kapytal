@@ -31,8 +31,8 @@ class PayeeFilterPresenter:
         self._record_keeper = record_keeper
         self._model.pre_reset_model()
         self._model.load_items(record_keeper.payees)
-        self._model.load_checked_items(record_keeper.payees)
         self._model.post_reset_model()
+        self._model.load_checked_items(record_keeper.payees)
 
     def load_from_payee_filter(
         self,

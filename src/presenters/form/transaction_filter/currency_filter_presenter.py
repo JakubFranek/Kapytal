@@ -28,8 +28,8 @@ class CurrencyFilterPresenter:
         self._record_keeper = record_keeper
         self._model.pre_reset_model()
         self._model.load_items(record_keeper.currencies)
-        self._model.load_checked_items(record_keeper.currencies)
         self._model.post_reset_model()
+        self._model.load_checked_items(record_keeper.currencies)
 
     def load_from_currency_filter(
         self,

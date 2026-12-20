@@ -31,8 +31,8 @@ class SecurityFilterPresenter:
         self._record_keeper = record_keeper
         self._model.pre_reset_model()
         self._model.load_items(record_keeper.securities)
-        self._model.load_checked_items(record_keeper.securities)
         self._model.post_reset_model()
+        self._model.load_checked_items(record_keeper.securities)
 
     def load_from_security_filter(
         self,

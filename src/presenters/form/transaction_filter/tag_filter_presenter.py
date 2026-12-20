@@ -41,8 +41,8 @@ class TagFilterPresenter:
         self._record_keeper = record_keeper
         self._model.pre_reset_model()
         self._model.load_items(record_keeper.tags)
-        self._model.load_checked_items(record_keeper.tags)
         self._model.post_reset_model()
+        self._model.load_checked_items(record_keeper.tags)
 
     def load_from_tag_filters(
         self,
