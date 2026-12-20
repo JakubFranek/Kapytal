@@ -46,9 +46,12 @@ class CheckableListModel(QAbstractListModel):
 
     def load_checked_items(self, values: Collection[Any]) -> None:
         self._checked_items = sorted(values, key=str) if self._sort else list(values)
-        for row in range(len(self._items)):
-            index = self.createIndex(row, 0)
-            self.dataChanged.emit(index, index, [Qt.ItemDataRole.CheckStateRole])
+        if self._items:
+            self.dataChanged.emit(
+                self.index(0),
+                self.index(len(self._items) - 1),
+                [Qt.ItemDataRole.CheckStateRole],
+            )
         self.event_checked_items_changed()
 
     def rowCount(self, parent: QModelIndex = ...) -> int:

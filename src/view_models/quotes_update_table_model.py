@@ -64,9 +64,12 @@ class QuotesUpdateTableModel(QAbstractTableModel):
 
     def load_checked_items(self, values: Collection[ExchangeRate | Security]) -> None:
         self._checked_items = list(values)
-        for row in range(len(self._items)):
-            index = self.createIndex(row, 0)
-            self.dataChanged.emit(index, index, [Qt.ItemDataRole.CheckStateRole])
+        if self._items:
+            self.dataChanged.emit(
+                self.index(0, 0),
+                self.index(len(self._items) - 1, 0),
+                [Qt.ItemDataRole.CheckStateRole],
+            )
         self.event_checked_items_changed()
 
     def rowCount(self, parent: QModelIndex = ...) -> int:
