@@ -387,9 +387,7 @@ class ExchangeRate(CopyableMixin):
         obj = ExchangeRate(primary, secondary)
         for date_, rate in date_rate_pairs:
             obj.set_rate(
-                datetime.strptime(date_, "%Y-%m-%d")
-                .replace(tzinfo=user_settings.settings.time_zone)
-                .date(),
+                date.fromisoformat(date_),
                 rate,
                 update=False,
             )

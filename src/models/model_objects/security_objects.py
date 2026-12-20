@@ -290,9 +290,7 @@ class Security(CopyableMixin, NameMixin, UUIDMixin):
         date_price_pairs: list[list[str]] = data["date_price_pairs"]
         for date_, price in date_price_pairs:
             obj.set_price(
-                datetime.strptime(date_, "%Y-%m-%d")
-                .replace(tzinfo=user_settings.settings.time_zone)
-                .date(),
+                date.fromisoformat(date_),
                 CashAmount(price, obj.currency),
                 update=False,
             )
