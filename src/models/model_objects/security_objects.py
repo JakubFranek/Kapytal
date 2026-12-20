@@ -467,36 +467,38 @@ class SecurityAccount(Account):
             self.update()
 
     def update(self) -> None:
-        if len(self._securities_history) != 0:
-            for security in self._securities_history[-1][1]:
-                if self._update_balances in security.event_price_updated:
-                    security.event_price_updated.remove(self._update_balances)
+        old_holdings: set[Security] = (
+            set(self._securities_history[-1][1]) if self._securities_history else set()
+        )
 
-        self._securities_history.clear()
         self._transactions.sort(key=lambda x: x.chronological_key)
 
-        related_securities = set()
-        for transaction in self._transactions:
-            security_dict = (
-                defaultdict(lambda: Decimal(0))
-                if len(self._securities_history) == 0
-                else copy.copy(self._securities_history[-1][1])
-            )
-            security_dict[transaction.security] += transaction.get_shares(self)
-            security_dict = defaultdict(
-                lambda: Decimal(0),
-                {
-                    key: value
-                    for key, value in security_dict.items()
-                    if not value.is_zero()
-                },
-            )
-            self._securities_history.append((transaction.datetime_, security_dict))
-            related_securities.add(transaction.security)
+        securities_history: list[tuple[datetime, dict[Security, Decimal]]] = []
+        running_holdings: dict[Security, Decimal] = {}
+        related_securities: set[Security] = set()
 
-        if len(self._securities_history) != 0:
-            for security in self._securities_history[-1][1]:
+        for transaction in self._transactions:
+            sec = transaction.security
+            new_shares = running_holdings.get(sec, Decimal(0)) + transaction.get_shares(
+                self
+            )
+            if new_shares.is_zero():
+                running_holdings.pop(sec, None)
+            else:
+                running_holdings[sec] = new_shares
+
+            securities_history.append((transaction.datetime_, running_holdings.copy()))
+            related_securities.add(sec)
+
+        new_holdings = set(running_holdings)
+        for security in old_holdings - new_holdings:
+            if self._update_balances in security.event_price_updated:
+                security.event_price_updated.remove(self._update_balances)
+        for security in new_holdings - old_holdings:
+            if self._update_balances not in security.event_price_updated:
                 security.event_price_updated.append(self._update_balances)
+
+        self._securities_history = securities_history
         self._related_securities = frozenset(related_securities)
         self._update_balances()
 

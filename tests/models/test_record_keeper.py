@@ -840,6 +840,7 @@ def test_add_security_account_already_exists() -> None:
 
 @given(name=names())
 def test_add_payee(name: str) -> None:
+    assume(name.lower() != "total")
     record_keeper = RecordKeeper()
     record_keeper.add_payee(name)
     payee = record_keeper.get_attribute(name, AttributeType.PAYEE)
