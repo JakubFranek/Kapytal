@@ -189,24 +189,7 @@ class TransactionFilter(CopyableMixin):
     def validate_transaction(self, transaction: Transaction) -> bool:
         if self._all_pass:
             return True
-        return all(
-            (
-                self._uuid_filter.validate_transaction(transaction),
-                self._type_filter.validate_transaction(transaction),
-                self._datetime_filter.validate_transaction(transaction),
-                self._description_filter.validate_transaction(transaction),
-                self._account_filter.validate_transaction(transaction),
-                self._currency_filter.validate_transaction(transaction),
-                self._specific_tags_filter.validate_transaction(transaction),
-                self._tagless_filter.validate_transaction(transaction),
-                self._split_tags_filter.validate_transaction(transaction),
-                self._payee_filter.validate_transaction(transaction),
-                self._specific_categories_filter.validate_transaction(transaction),
-                self._multiple_categories_filter.validate_transaction(transaction),
-                self._security_filter.validate_transaction(transaction),
-                self._cash_amount_filter.validate_transaction(transaction),
-            )
-        )
+        return all(f.validate_transaction(transaction) for f in self.members)
 
     def filter_transactions(
         self, transactions: Collection[Transaction]
