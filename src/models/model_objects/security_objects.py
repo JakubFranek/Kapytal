@@ -474,12 +474,6 @@ class SecurityAccount(Account):
 
         self._securities_history.clear()
         self._transactions.sort(key=lambda x: x.chronological_key)
-        for i, transaction in enumerate(self._transactions):
-            if transaction.datetime_ == self._transactions[i - 1].datetime_ and i > 0:
-                new_datetime = transaction.datetime_ + timedelta(seconds=1)
-                transaction.set_attributes(
-                    datetime_=new_datetime, block_account_update=True
-                )
 
         related_securities = set()
         for transaction in self._transactions:

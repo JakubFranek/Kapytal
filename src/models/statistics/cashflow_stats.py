@@ -120,7 +120,7 @@ def calculate_cash_flow(
         start_balance += _start_balance
         end_balance += _end_balance
         if isinstance(account, CashAccount):
-            initial_balance_date = account.balance_history[0][0].date()
+            initial_balance_date = account.initial_balance_date
             if start_date <= initial_balance_date <= end_date:
                 stats.initial_balances += account.initial_balance.convert(
                     base_currency, initial_balance_date

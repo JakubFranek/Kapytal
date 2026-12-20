@@ -2,6 +2,7 @@ import math
 from collections import defaultdict
 from datetime import datetime, timedelta
 from decimal import Decimal
+from tkinter import NO
 from types import NoneType
 from typing import Any
 
@@ -166,6 +167,9 @@ def test_get_balance_with_date(
     t1._datetime = datetime.now(user_settings.settings.time_zone) - timedelta(days=5)
     t2._datetime = datetime.now(user_settings.settings.time_zone) - timedelta(days=3)
     t3._datetime = datetime.now(user_settings.settings.time_zone)
+    t1._chronological_key = None
+    t2._chronological_key = None
+    t3._chronological_key = None
     transactions = [t1, t2, t3]
     security.set_price(t1.date_ - timedelta(days=10), CashAmount(1, currency))
     account.update()
