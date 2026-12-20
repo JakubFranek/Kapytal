@@ -118,7 +118,7 @@ def calculate_periodic_category_stats(
     all_categories: Collection[Category],
     period_format: str = "%B %Y",
 ) -> dict[str, tuple[CategoryStats, ...]]:
-    transactions = sorted(transactions, key=lambda x: x.timestamp)
+    transactions = sorted(transactions, key=lambda x: x.chronological_key)
 
     start_date = transactions[0].datetime_
     end_date = transactions[-1].datetime_

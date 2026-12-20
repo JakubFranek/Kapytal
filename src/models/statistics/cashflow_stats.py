@@ -102,7 +102,7 @@ def calculate_cash_flow(
 ) -> CashFlowStats:
     stats = CashFlowStats(base_currency)
 
-    transactions = sorted(transactions, key=lambda x: x.timestamp)
+    transactions = sorted(transactions, key=lambda x: x.chronological_key)
     if start_date is None:
         start_date = transactions[0].date_
     if end_date is None:
@@ -120,7 +120,7 @@ def calculate_cash_flow(
         start_balance += _start_balance
         end_balance += _end_balance
         if isinstance(account, CashAccount):
-            initial_balance_date = account.balance_history[0][0].date()
+            initial_balance_date = account.initial_balance_date
             if start_date <= initial_balance_date <= end_date:
                 stats.initial_balances += account.initial_balance.convert(
                     base_currency, initial_balance_date
@@ -239,7 +239,7 @@ def calculate_periodic_cash_flow(
     start_date: date | None,
     end_date: date | None,
 ) -> tuple[CashFlowStats, ...]:
-    transactions = sorted(transactions, key=lambda x: x.timestamp)
+    transactions = sorted(transactions, key=lambda x: x.chronological_key)
     start_date = transactions[0].date_ if start_date is None else start_date
     end_date = transactions[-1].date_ if end_date is None else end_date
 

@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 from collections.abc import Collection
-from datetime import date, datetime
+from datetime import UTC, date, datetime, timezone
 from typing import Any
 
 from src.models.custom_exceptions import NotFoundError
@@ -25,6 +25,7 @@ class Transaction(CopyableMixin, DatetimeCreatedMixin, UUIDMixin, ABC):
         super().__init__()
         self._tags: frozenset[Attribute] = frozenset()
         self._datetime: datetime
+        self._chronological_key: str | None = None
 
     @property
     def description(self) -> str:
@@ -53,8 +54,13 @@ class Transaction(CopyableMixin, DatetimeCreatedMixin, UUIDMixin, ABC):
         return self._datetime.date()
 
     @property
-    def timestamp(self) -> float:
-        return self._timestamp
+    def chronological_key(self) -> str:
+        key = self._chronological_key
+        if key is None:
+            utc_dt = self._datetime.astimezone(UTC)
+            key = f"{utc_dt.isoformat(timespec='microseconds')}_{self._uuid.hex}"
+            self._chronological_key = key
+        return key
 
     @property
     def tags(self) -> frozenset[Attribute]:
@@ -93,7 +99,9 @@ class Transaction(CopyableMixin, DatetimeCreatedMixin, UUIDMixin, ABC):
         )
         self._description = description.strip()
         self._datetime = datetime_
-        self._timestamp = datetime_.timestamp()
+
+        if datetime_changed:  # Invalidate the cached chronological_key
+            self._chronological_key = None
         return datetime_changed
 
     def add_tags(self, tags: Collection[Attribute]) -> None:
@@ -156,11 +164,11 @@ class Transaction(CopyableMixin, DatetimeCreatedMixin, UUIDMixin, ABC):
 
     @property
     @abstractmethod
-    def _timestamp(self) -> float: ...
+    def _chronological_key(self) -> str | None: ...
 
-    @_timestamp.setter
+    @_chronological_key.setter
     @abstractmethod
-    def _timestamp(self, value: float) -> None: ...
+    def _chronological_key(self, value: str | None) -> None: ...
 
     @property
     @abstractmethod

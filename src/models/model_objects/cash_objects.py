@@ -88,8 +88,9 @@ class CashTransactionType(Enum):
 
 class CashAccount(Account):
     __slots__ = (
-        "_balance_history",
+        "_balance_after_transaction",
         "_currency",
+        "_daily_balances",
         "_iban",
         "_initial_balance",
         "_name",
@@ -121,10 +122,11 @@ class CashAccount(Account):
 
         # balance update via initial_balance set is suppressed due to line above
         self.initial_balance = initial_balance
-        self._balance_history: list[
-            tuple[datetime, CashAmount, CashRelatedTransaction | None]
-        ] = [(datetime.now(user_settings.settings.time_zone), initial_balance, None)]
-        self._transactions: set[CashRelatedTransaction] = set()
+        self._daily_balances: list[tuple[date, CashAmount]] = [
+            (datetime.now(user_settings.settings.time_zone).date(), initial_balance)
+        ]
+        self._balance_after_transaction: dict[CashRelatedTransaction, CashAmount] = {}
+        self._transactions: list[CashRelatedTransaction] = []
 
         self.iban = iban  # IBAN validation done within the setter
 
@@ -171,10 +173,8 @@ class CashAccount(Account):
             self.update()
 
     @property
-    def balance_history(
-        self,
-    ) -> tuple[tuple[datetime, CashAmount, CashRelatedTransaction | None], ...]:
-        return tuple(self._balance_history)
+    def initial_balance_date(self) -> date:
+        return self._daily_balances[0][0]
 
     @property
     def transactions(
@@ -184,28 +184,25 @@ class CashAccount(Account):
 
     @property
     def balances(self) -> tuple[CashAmount, ...]:  # needed to satisfy BalanceMixin ABC
-        return (self._balance_history[-1][1],)
+        return (self._daily_balances[-1][1],)
 
     def get_balance(self, currency: Currency, date_: date | None = None) -> CashAmount:
         if date_ is None:
-            return self._balance_history[-1][1].convert(currency)
+            return self._daily_balances[-1][1].convert(currency)
 
-        index = bisect_right(self._balance_history, date_, key=lambda x: x[0].date())
+        index = bisect_right(self._daily_balances, date_, key=lambda x: x[0])
         if index:
-            _, amount, _ = self._balance_history[index - 1]
-            return amount.convert(currency, date_)
+            return self._daily_balances[index - 1][1].convert(currency, date_)
         return currency.zero_amount
 
     def get_balance_after_transaction(
         self, currency: Currency, transaction: CashRelatedTransaction
     ) -> CashAmount:
         self._validate_transaction(transaction)
-        for _, balance, _transaction in self._balance_history:
-            if _transaction == transaction:
-                return balance.convert(currency)
-        raise ValueError(  # pragma: no cover
-            "Provided CashRelatedTransaction not found."
-        )
+        try:
+            return self._balance_after_transaction[transaction].convert(currency)
+        except KeyError as exc:  # pragma: no cover
+            raise ValueError("Provided CashRelatedTransaction not found.") from exc
 
     def add_transaction(self, transaction: CashRelatedTransaction) -> None:
         self._validate_transaction(transaction)
@@ -214,7 +211,7 @@ class CashAccount(Account):
                 "Provided CashRelatedTransaction is already within this "
                 "CashAccount.transactions."
             )
-        self._transactions.add(transaction)
+        self._transactions.append(transaction)
         if self.allow_update_balance:
             self.update()
 
@@ -262,30 +259,31 @@ class CashAccount(Account):
     def update(self) -> None:
         logging.debug(f"Updating balance of {self}")
 
-        transactions = sorted(self._transactions, key=lambda x: x.timestamp)
-        for index, transaction in enumerate(transactions):
-            if index > 0 and transaction.datetime_ == transactions[index - 1].datetime_:
-                new_datetime = transaction.datetime_ + timedelta(seconds=1)
-                transaction.set_attributes(
-                    datetime_=new_datetime, block_account_update=True
-                )
+        self._transactions.sort(key=lambda x: x.chronological_key)
 
-        if len(self._transactions) > 0:
-            oldest_datetime = transactions[0].datetime_
-        else:
-            oldest_datetime = self._balance_history[0][0] + timedelta(days=1)
-        datetime_balance_history: list[
-            tuple[datetime, CashAmount, CashRelatedTransaction | None]
-        ] = [(oldest_datetime - timedelta(days=1), self._initial_balance, None)]
+        if self._transactions:
+            initial_date = (self._transactions[0].datetime_ - timedelta(days=1)).date()
+        else:  # no transactions
+            initial_date = self._daily_balances[0][0]
 
-        for transaction in transactions:
-            last_balance = datetime_balance_history[-1][1]
-            next_balance = last_balance + transaction.get_amount(self)
-            datetime_balance_history.append(
-                (transaction.datetime_, next_balance, transaction)
-            )
+        running_balance = self._initial_balance
+        daily_balances: list[tuple[date, CashAmount]] = [
+            (initial_date, running_balance)
+        ]
+        balance_after_tx: dict[CashRelatedTransaction, CashAmount] = {}
 
-        self._balance_history = datetime_balance_history
+        for transaction in self._transactions:
+            running_balance = running_balance + transaction.get_amount(self)
+            balance_after_tx[transaction] = running_balance
+
+            tx_date = transaction.datetime_.date()
+            if tx_date == daily_balances[-1][0]:
+                daily_balances[-1] = (tx_date, running_balance)
+            else:
+                daily_balances.append((tx_date, running_balance))
+
+        self._daily_balances = daily_balances
+        self._balance_after_transaction = balance_after_tx
         self.event_balance_updated()
 
     def _validate_transaction(
@@ -311,6 +309,7 @@ class CashTransaction(CashRelatedTransaction):
         "_are_tags_split",
         "_categories",
         "_category_amount_pairs",
+        "_chronological_key",
         "_datetime",
         "_datetime_created",
         "_description",
@@ -319,16 +318,15 @@ class CashTransaction(CashRelatedTransaction):
         "_refunds",
         "_tag_amount_pairs",
         "_tags",
-        "_timestamp",
         "_type",
         "_uuid",
     )
     _uuid: UUID
-    _timestamp: float
     _tags: frozenset[Attribute]
     _datetime_created: datetime
     _datetime: datetime
     _description: str
+    _chronological_key: str | None
 
     def __init__(
         self,
@@ -1038,17 +1036,16 @@ class CashTransfer(CashRelatedTransaction):
         "_accounts",
         "_amount_received",
         "_amount_sent",
+        "_chronological_key",
         "_datetime",
         "_datetime_created",
         "_description",
         "_recipient",
         "_sender",
         "_tags",
-        "_timestamp",
         "_uuid",
     )
     _uuid: UUID
-    _timestamp: float
     _tags: frozenset[Attribute]
     _datetime_created: datetime
     _datetime: datetime
@@ -1058,6 +1055,7 @@ class CashTransfer(CashRelatedTransaction):
     _accounts: frozenset[CashAccount]
     _amount_sent: CashAmount
     _amount_received: CashAmount
+    _chronological_key: str | None
 
     def __init__(
         self,
@@ -1359,6 +1357,7 @@ class RefundTransaction(CashRelatedTransaction):
         "_are_tags_split",
         "_categories",
         "_category_amount_pairs",
+        "_chronological_key",
         "_datetime",
         "_datetime_created",
         "_description",
@@ -1366,11 +1365,9 @@ class RefundTransaction(CashRelatedTransaction):
         "_refunded_transaction",
         "_tag_amount_pairs",
         "_tags",
-        "_timestamp",
         "_uuid",
     )
     _uuid: UUID
-    _timestamp: float
     _tags: frozenset[Attribute]
     _datetime_created: datetime
     _datetime: datetime
@@ -1383,6 +1380,7 @@ class RefundTransaction(CashRelatedTransaction):
     _tag_amount_pairs: tuple[tuple[Attribute, CashAmount], ...]
     _are_tags_split: bool
     _refunded_transaction: CashTransaction
+    _chronological_key: str | None
 
     def __init__(
         self,

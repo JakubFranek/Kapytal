@@ -473,13 +473,7 @@ class SecurityAccount(Account):
                     security.event_price_updated.remove(self._update_balances)
 
         self._securities_history.clear()
-        self._transactions.sort(key=lambda x: x.timestamp)
-        for i, transaction in enumerate(self._transactions):
-            if transaction.datetime_ == self._transactions[i - 1].datetime_ and i > 0:
-                new_datetime = transaction.datetime_ + timedelta(seconds=1)
-                transaction.set_attributes(
-                    datetime_=new_datetime, block_account_update=True
-                )
+        self._transactions.sort(key=lambda x: x.chronological_key)
 
         related_securities = set()
         for transaction in self._transactions:
@@ -714,6 +708,7 @@ class SecurityTransaction(CashRelatedTransaction, SecurityRelatedTransaction):
         "_amount_negative",
         "_amount_per_share",
         "_cash_account",
+        "_chronological_key",
         "_datetime",
         "_datetime_created",
         "_description",
@@ -721,7 +716,6 @@ class SecurityTransaction(CashRelatedTransaction, SecurityRelatedTransaction):
         "_security_account",
         "_shares",
         "_tags",
-        "_timestamp",
         "_type",
         "_uuid",
     )
@@ -737,8 +731,8 @@ class SecurityTransaction(CashRelatedTransaction, SecurityRelatedTransaction):
     _cash_account: CashAccount
     _amount: CashAmount
     _amount_negative: CashAmount
-    _timestamp: float
     _tags: frozenset[Attribute]
+    _chronological_key: str | None
 
     def __init__(
         self,
@@ -1121,6 +1115,7 @@ class SecurityTransaction(CashRelatedTransaction, SecurityRelatedTransaction):
 
 class SecurityTransfer(SecurityRelatedTransaction):
     __slots__ = (
+        "_chronological_key",
         "_datetime",
         "_datetime_created",
         "_description",
@@ -1129,7 +1124,6 @@ class SecurityTransfer(SecurityRelatedTransaction):
         "_sender",
         "_shares",
         "_tags",
-        "_timestamp",
         "_uuid",
     )
     _uuid: UUID
@@ -1140,8 +1134,8 @@ class SecurityTransfer(SecurityRelatedTransaction):
     _shares: Decimal
     _sender: SecurityAccount
     _recipient: SecurityAccount
-    _timestamp: float
     _tags: frozenset[Attribute]
+    _chronological_key: str | None
 
     def __init__(
         self,
