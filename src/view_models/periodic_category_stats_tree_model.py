@@ -10,8 +10,7 @@ from src.views import colors
 lazy from PyQt6.QtWidgets import QTreeView
 lazy from src.models.model_objects.attributes import Category
 lazy from src.models.model_objects.cash_objects import (
-    CashTransaction,
-    RefundTransaction,
+    CategorizedCashTransaction,
 )
 lazy from src.models.model_objects.currency_objects import Currency
 lazy from src.models.statistics.category_stats import CategoryStats, TransactionBalance
@@ -35,15 +34,15 @@ class RowObject:
         name: str,
         path: str,
         amounts: Sequence[Decimal],
-        transactions: Sequence[Sequence[CashTransaction | RefundTransaction]],
+        transactions: Sequence[Sequence[CategorizedCashTransaction]],
         parent: Self | None,
     ) -> None:
         self.name = name
         self.path = path
         self.data = tuple(amounts)
-        self.transactions: tuple[
-            tuple[CashTransaction | RefundTransaction, ...], ...
-        ] = tuple(tuple(transaction_sequence) for transaction_sequence in transactions)
+        self.transactions: tuple[tuple[CategorizedCashTransaction, ...], ...] = tuple(
+            tuple(transaction_sequence) for transaction_sequence in transactions
+        )
         self.parent = parent
         self.children: list[Self] = []
 
@@ -85,7 +84,7 @@ class PeriodicCategoryStatsTreeModel(QAbstractItemModel):
         categories = sorted(categories, key=lambda x: x.path)
         for category in categories:
             row_data: list[Decimal] = []
-            row_transactions: list[tuple[CashTransaction | RefundTransaction]] = []
+            row_transactions: list[tuple[CategorizedCashTransaction]] = []
 
             for stats in periodic_stats.values():
                 stat = _get_category_stats(stats, category.path)
@@ -121,14 +120,10 @@ class PeriodicCategoryStatsTreeModel(QAbstractItemModel):
         periodic_totals_row_data: list[Decimal] = []
         periodic_income_totals_row_data: list[Decimal] = []
         periodic_expense_totals_row_data: list[Decimal] = []
-        periodic_totals_transactions: list[
-            list[CashTransaction | RefundTransaction]
-        ] = []
-        periodic_income_totals_transactions: list[
-            list[CashTransaction | RefundTransaction]
-        ] = []
+        periodic_totals_transactions: list[list[CategorizedCashTransaction]] = []
+        periodic_income_totals_transactions: list[list[CategorizedCashTransaction]] = []
         periodic_expense_totals_transactions: list[
-            list[CashTransaction | RefundTransaction]
+            list[CategorizedCashTransaction]
         ] = []
         for period, total in periodic_totals.items():
             periodic_totals_row_data.append(total.balance.value_rounded)
@@ -401,7 +396,7 @@ class PeriodicCategoryStatsTreeModel(QAbstractItemModel):
 
     def get_selected_transactions(
         self,
-    ) -> tuple[tuple[CashTransaction | RefundTransaction, ...], str, str]:
+    ) -> tuple[tuple[CategorizedCashTransaction, ...], str, str]:
         """Returns a tuple of selected Transactions, period and name."""
         index = self.get_selected_index()
         if index is None:

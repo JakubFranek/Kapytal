@@ -5,7 +5,9 @@ from PyQt6.QtCore import QSortFilterProxyModel, Qt
 from PyQt6.QtWidgets import QApplication
 from src.models.custom_exceptions import InvalidOperationError
 from src.models.model_objects.attributes import AttributeType
-from src.models.model_objects.cash_objects import CashTransaction, RefundTransaction
+from src.models.model_objects.cash_objects import (
+    CategorizedCashTransaction,
+)
 from src.models.statistics.attribute_stats import (
     AttributeStats,
     calculate_periodic_attribute_stats,
@@ -270,9 +272,7 @@ class AttributeReportPresenter:
             else self._expense_stats[period]
         )
 
-        transactions: set[CashTransaction | RefundTransaction | SecurityTransaction] = (
-            set()
-        )
+        transactions: set[CategorizedCashTransaction | SecurityTransaction] = set()
         for stats in data:
             if stats.attribute.name == name:
                 transactions = stats.transactions
@@ -292,9 +292,7 @@ class AttributeReportPresenter:
             else self._expense_stats[period]
         )
 
-        transactions: set[CashTransaction | RefundTransaction | SecurityTransaction] = (
-            set()
-        )
+        transactions: set[CategorizedCashTransaction | SecurityTransaction] = set()
         for attribute_stats in data:
             if attribute_stats.attribute.name == name:
                 transactions = attribute_stats.transactions
@@ -342,9 +340,9 @@ class AttributeReportPresenter:
 
 def _filter_transactions(
     transactions: Collection[Transaction],
-) -> tuple[CashTransaction | RefundTransaction, ...]:
+) -> tuple[CategorizedCashTransaction, ...]:
     return tuple(
         transaction
         for transaction in transactions
-        if isinstance(transaction, CashTransaction | RefundTransaction)
+        if isinstance(transaction, CategorizedCashTransaction)
     )

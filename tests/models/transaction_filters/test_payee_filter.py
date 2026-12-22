@@ -8,7 +8,9 @@ from src.models.model_objects.attributes import (
     AttributeType,
     InvalidAttributeError,
 )
-from src.models.model_objects.cash_objects import CashTransaction, RefundTransaction
+from src.models.model_objects.cash_objects import (
+    CategorizedCashTransaction,
+)
 from src.models.transaction_filters.base_transaction_filter import FilterMode
 from src.models.transaction_filters.payee_filter import PayeeFilter
 from tests.models.test_assets.composites import (
@@ -24,7 +26,7 @@ lazy from src.models.base_classes.transaction import Transaction
 def check_transaction(filter_: PayeeFilter, transaction: Transaction) -> bool:
     if filter_.mode == FilterMode.OFF:
         return True
-    if not isinstance(transaction, CashTransaction | RefundTransaction):
+    if not isinstance(transaction, CategorizedCashTransaction):
         return True
     if filter_.mode == FilterMode.KEEP:
         return transaction.payee in filter_.payees

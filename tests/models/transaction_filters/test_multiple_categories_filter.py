@@ -2,7 +2,9 @@ from typing import Any
 
 from hypothesis import given
 from hypothesis import strategies as st
-from src.models.model_objects.cash_objects import CashTransaction, RefundTransaction
+from src.models.model_objects.cash_objects import (
+    CategorizedCashTransaction,
+)
 from src.models.transaction_filters.base_transaction_filter import FilterMode
 from src.models.transaction_filters.multiple_categories_filter import (
     MultipleCategoriesFilter,
@@ -21,7 +23,7 @@ def check_transaction(
 ) -> bool:
     if filter_.mode == FilterMode.OFF:
         return True
-    if not isinstance(transaction, CashTransaction | RefundTransaction):
+    if not isinstance(transaction, CategorizedCashTransaction):
         return True
     return (
         len(transaction.categories) > 1

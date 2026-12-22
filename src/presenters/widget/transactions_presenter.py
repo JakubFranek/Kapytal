@@ -12,6 +12,7 @@ from src.models.model_objects.cash_objects import (
     CashTransaction,
     CashTransactionType,
     CashTransfer,
+    CategorizedCashTransaction,
     RefundTransaction,
 )
 from src.models.model_objects.currency_objects import ConversionFactorNotFoundError
@@ -208,14 +209,14 @@ class TransactionsPresenter:
             if not any_cash_transfers and isinstance(transaction, CashTransfer):
                 any_cash_transfers = True
             if not any_with_categories and isinstance(
-                transaction, CashTransaction | RefundTransaction
+                transaction, CategorizedCashTransaction
             ):
                 any_with_categories = True
             if (
                 not any_non_base_amount
                 and isinstance(
                     transaction,
-                    CashTransaction | RefundTransaction | SecurityTransaction,
+                    CategorizedCashTransaction | SecurityTransaction,
                 )
                 and transaction.currency != self._record_keeper.base_currency
             ):
@@ -648,7 +649,7 @@ class TransactionsPresenter:
 
         amount = base_currency.zero_amount
         for transaction in transactions:
-            if isinstance(transaction, CashTransaction | RefundTransaction):
+            if isinstance(transaction, CategorizedCashTransaction):
                 _amount = transaction.get_amount(transaction.account)
             elif (
                 isinstance(transaction, SecurityTransaction)
