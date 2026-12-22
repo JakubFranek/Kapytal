@@ -184,11 +184,8 @@ class AccountGroup(NameMixin, BalanceMixin, UUIDMixin):
         account_groups: dict[str, AccountGroup],
     ) -> AccountGroup:
         path: str = data["path"]
-        index: int | None = data["index"]
         parent_path, _, name = path.rpartition("/")
         obj = cls(name, uuid=UUID(data["uuid"]))
-        if parent_path and index is not None:
-            parent = account_groups[parent_path]
-            obj.parent = parent
-            parent.set_child_index(obj, index)
+        if parent_path:
+            obj.parent = account_groups[parent_path]
         return obj

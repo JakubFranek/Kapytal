@@ -240,7 +240,6 @@ class CashAccount(Account):
         currencies: dict[str, Currency],
     ) -> CashAccount:
         path: str = data["path"]
-        index: int | None = data["index"]
         parent_path, _, name = path.rpartition("/")
         initial_balance_value = data["initial_balance"]
         currency = currencies[data["currency_code"]]
@@ -253,7 +252,7 @@ class CashAccount(Account):
 
         if parent_path:
             obj._parent = account_groups[parent_path]
-            obj._parent._add_child(obj, index=index)  # noqa: SLF001
+            obj._parent._add_child(obj)  # noqa: SLF001
         return obj
 
     def update(self) -> None:
@@ -1131,6 +1130,7 @@ class CashTransfer(CashRelatedTransaction):
             "recipient_path": self._recipient.path,
             "amount_sent": self._amount_sent.serialize(),
             "amount_received": self._amount_received.serialize(),
+            "tag_names": sorted(tag.name for tag in self._tags),
             "datetime_created": self._datetime_created.isoformat(),
             "uuid": str(self._uuid),
         }
@@ -1140,6 +1140,7 @@ class CashTransfer(CashRelatedTransaction):
         data: dict[str, Any],
         accounts: dict[str, Account],
         currencies: dict[str, Currency],
+        tags: dict[str, Attribute],
     ) -> CashTransfer:
         description = data["description"]
         datetime_ = datetime.fromisoformat(data["datetime"])
@@ -1166,6 +1167,7 @@ class CashTransfer(CashRelatedTransaction):
             uuid=UUID(data["uuid"]),
         )
         obj._datetime_created = datetime.fromisoformat(data["datetime_created"])
+        obj.add_tags([tags[name] for name in data.get("tag_names", ())])
         return obj
 
     def set_attributes(

@@ -212,11 +212,7 @@ class Category(NameMixin, UUIDMixin):
         path: str = data["path"]
         parent_path, _, name = path.rpartition("/")
         type_ = CategoryType[data["type"]]
-        index: int | None = data["index"]
         obj = cls(name, type_)
         if parent_path:
-            parent = categories[parent_path]
-            obj.parent = parent
-            if index is not None:
-                parent.set_child_index(obj, index)
+            obj.parent = categories[parent_path]
         return obj

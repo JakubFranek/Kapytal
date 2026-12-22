@@ -514,7 +514,6 @@ class SecurityAccount(Account):
         data: dict[str, Any], account_group_dict: dict[str, AccountGroup]
     ) -> SecurityAccount:
         path: str = data["path"]
-        index: int | None = data["index"]
         parent_path, _, name = path.rpartition("/")
 
         obj = SecurityAccount(name)
@@ -522,7 +521,7 @@ class SecurityAccount(Account):
 
         if parent_path:
             parent = account_group_dict[parent_path]
-            parent._add_child(obj, index=index)  # noqa: SLF001
+            parent._add_child(obj)  # noqa: SLF001
             obj.event_balance_updated.append(parent._update_balances)  # noqa: SLF001
             obj._parent = parent
         return obj
@@ -817,6 +816,7 @@ class SecurityTransaction(CashRelatedTransaction, SecurityRelatedTransaction):
             "amount_per_share": self._amount_per_share.serialize(),
             "security_account_path": self._security_account.path,
             "cash_account_path": self._cash_account.path,
+            "tag_names": sorted(tag.name for tag in self._tags),
             "datetime_created": self._datetime_created.isoformat(),
             "uuid": str(self._uuid),
         }
@@ -827,6 +827,7 @@ class SecurityTransaction(CashRelatedTransaction, SecurityRelatedTransaction):
         accounts: dict[str, Account],
         currencies: dict[str, Currency],
         securities: dict[str, Security],
+        tags: dict[str, Attribute],
     ) -> SecurityTransaction:
         description = data["description"]
         datetime_ = datetime.fromisoformat(data["datetime"])
@@ -863,6 +864,7 @@ class SecurityTransaction(CashRelatedTransaction, SecurityRelatedTransaction):
             uuid=UUID(data["uuid"]),
         )
         obj._datetime_created = datetime.fromisoformat(data["datetime_created"])
+        obj.add_tags([tags[name] for name in data.get("tag_names", ())])
         return obj
 
     def set_attributes(
@@ -1195,6 +1197,7 @@ class SecurityTransfer(SecurityRelatedTransaction):
             "shares": str(self._shares),
             "sender_path": self._sender.path,
             "recipient_path": self._recipient.path,
+            "tag_names": sorted(tag.name for tag in self._tags),
             "datetime_created": self._datetime_created.isoformat(),
             "uuid": str(self._uuid),
         }
@@ -1204,6 +1207,7 @@ class SecurityTransfer(SecurityRelatedTransaction):
         data: dict[str, Any],
         accounts: dict[str, Account],
         securities: dict[str, Security],
+        tags: dict[str, Attribute],
     ) -> SecurityTransfer:
         description = data["description"]
         datetime_ = datetime.fromisoformat(data["datetime"])
@@ -1235,6 +1239,7 @@ class SecurityTransfer(SecurityRelatedTransaction):
             uuid=UUID(data["uuid"]),
         )
         obj._datetime_created = datetime.fromisoformat(data["datetime_created"])
+        obj.add_tags([tags[name] for name in data.get("tag_names", ())])
         return obj
 
     def set_attributes(
