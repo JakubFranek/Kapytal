@@ -522,7 +522,6 @@ class SecurityAccount(Account):
         if parent_path:
             parent = account_group_dict[parent_path]
             parent._add_child(obj)  # noqa: SLF001
-            obj.event_balance_updated.append(parent._update_balances)  # noqa: SLF001
             obj._parent = parent
         return obj
 
