@@ -479,10 +479,7 @@ class SecurityAccount(Account):
             new_shares = running_holdings.get(sec, Decimal(0)) + transaction.get_shares(
                 self
             )
-            if new_shares.is_zero():
-                running_holdings.pop(sec, None)
-            else:
-                running_holdings[sec] = new_shares
+            running_holdings[sec] = new_shares
 
             securities_history.append((transaction.datetime_, running_holdings.copy()))
             related_securities.add(sec)
