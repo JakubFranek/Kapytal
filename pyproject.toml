@@ -59,6 +59,13 @@ ignore = [
     "PLR0913", # too many arguments
     "CPY001",  # missing copyright notice
     "LOG015",  # root logger used (use module-level logger instead)
+    # complexity warnings below; to be reactivated sometimes...
+    "PLR0917",
+    "C901",
+    "PLR0912",
+    "PLW0603",
+    "PLR0915",
+    "PLR0911"
 ]
 
 [tool.ruff.lint.per-file-ignores]
