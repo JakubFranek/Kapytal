@@ -357,3 +357,65 @@ def test_record_keeper_with_extra_data() -> None:
     )
 
     assert isinstance(decoded, RecordKeeper)
+
+
+def _save_and_load(record_keeper: RecordKeeper) -> RecordKeeper:
+    serialized = record_keeper.serialize(lambda *args, **kwargs: None)
+    serialized = json.dumps(serialized, cls=CustomJSONEncoder)
+    decoded = json.loads(serialized, cls=CustomJSONDecoder)
+    return RecordKeeper.deserialize(decoded, lambda *args, **kwargs: None)
+
+
+def test_record_keeper_transaction_tags() -> None:
+    record_keeper = RecordKeeper()
+    record_keeper.add_currency("CZK", 2)
+    record_keeper.add_cash_account("Cash A", "CZK", 1000, "")
+    record_keeper.add_cash_account("Cash B", "CZK", 0, "")
+    record_keeper.add_security_account("Securities A")
+    record_keeper.add_security_account("Securities B")
+    record_keeper.add_security("Security", "SEC", "ETF", "CZK", 1)
+    now = datetime.now(user_settings.settings.time_zone)
+    record_keeper.add_cash_transfer(
+        "transfer", now, "Cash A", "Cash B", 100, 100, ["b", "a"]
+    )
+    record_keeper.add_security_transaction(
+        "buy",
+        now,
+        SecurityTransactionType.BUY,
+        "Security",
+        10,
+        1,
+        "Securities A",
+        "Cash A",
+        ["b", "a"],
+    )
+    record_keeper.add_security_transfer(
+        "move", now, "Security", 1, "Securities A", "Securities B", ["b", "a"]
+    )
+
+    decoded = _save_and_load(record_keeper)
+
+    assert len(decoded.transactions) == 3
+    for transaction in decoded.transactions:
+        assert sorted(tag.name for tag in transaction.tags) == ["a", "b"]
+        assert transaction.serialize()["tag_names"] == ["a", "b"]
+
+
+def test_record_keeper_child_order() -> None:
+    record_keeper = RecordKeeper()
+    record_keeper.add_currency("CZK", 2)
+    record_keeper.add_account_group("Group")
+    record_keeper.add_security_account("Group/D")
+    record_keeper.add_account_group("Group/C")
+    record_keeper.add_cash_account("Group/B", "CZK", 0, "")
+    record_keeper.add_account_group("Group/A")
+    record_keeper.add_category("Category", CategoryType.EXPENSE)
+    for name in ("C", "B", "A"):
+        record_keeper.add_category(f"Category/{name}", CategoryType.EXPENSE)
+
+    decoded = _save_and_load(record_keeper)
+
+    group = next(group for group in decoded.account_groups if group.path == "Group")
+    assert [child.name for child in group.children] == ["D", "C", "B", "A"]
+    category = next(item for item in decoded.categories if item.path == "Category")
+    assert [child.name for child in category.children] == ["C", "B", "A"]

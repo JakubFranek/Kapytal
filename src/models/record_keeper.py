@@ -1628,6 +1628,14 @@ class RecordKeeper:
             if isinstance(account, SecurityAccount)
         ]
 
+        RecordKeeper._restore_child_order(
+            [
+                (data["account_groups"], account_groups),
+                (data["accounts"], accounts),
+            ],
+            parents=account_groups,
+        )
+
         obj._root_account_items = RecordKeeper._deserialize_root_account_items(
             data["root_account_items"],
             account_groups,
@@ -1641,6 +1649,10 @@ class RecordKeeper:
 
         categories = RecordKeeper._deserialize_categories(data["categories"])
         obj._categories = list(categories.values())
+
+        RecordKeeper._restore_child_order(
+            [(data["categories"], categories)], parents=categories
+        )
 
         obj._root_income_categories = RecordKeeper._deserialize_root_categories(
             data["root_income_categories"], categories
@@ -1777,6 +1789,25 @@ class RecordKeeper:
         return accounts
 
     @staticmethod
+    def _restore_child_order(
+        sources: Collection[tuple[Collection[dict[str, Any]], dict[str, Any]]],
+        parents: dict[str, Any],
+    ) -> None:
+        """Moves all child items to their saved indices. Must be called only after
+        all siblings are loaded."""
+
+        children = [
+            (item_dict["index"], item_dict["path"], items)
+            for item_dicts, items in sources
+            for item_dict in item_dicts
+            if item_dict["index"] is not None
+        ]
+        # ascending order ensures that already placed siblings are not moved again
+        for index, path, items in sorted(children, key=lambda x: x[0]):
+            parent_path = path.rpartition("/")[0]
+            parents[parent_path].set_child_index(items[path], index)
+
+    @staticmethod
     def _deserialize_root_account_items(
         root_item_dicts: Collection[dict[str, Any]],
         account_groups: dict[str, AccountGroup],
@@ -1839,7 +1870,7 @@ class RecordKeeper:
                 )
             elif transaction_dict["datatype"] == "CashTransfer":
                 transaction = CashTransfer.deserialize(
-                    transaction_dict, accounts, currencies
+                    transaction_dict, accounts, currencies, tags
                 )
             elif transaction_dict["datatype"] == "RefundTransaction":
                 transaction = RefundTransaction.deserialize(
@@ -1853,11 +1884,11 @@ class RecordKeeper:
                 )
             elif transaction_dict["datatype"] == "SecurityTransaction":
                 transaction = SecurityTransaction.deserialize(
-                    transaction_dict, accounts, currencies, securities
+                    transaction_dict, accounts, currencies, securities, tags
                 )
             elif transaction_dict["datatype"] == "SecurityTransfer":
                 transaction = SecurityTransfer.deserialize(
-                    transaction_dict, accounts, securities
+                    transaction_dict, accounts, securities, tags
                 )
             else:
                 raise ValueError("Unexpected 'datatype' value.")
