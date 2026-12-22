@@ -418,7 +418,7 @@ class CategorizedCashTransaction(CashRelatedTransaction, ABC):
             tag_amount_pairs.remove((replaced_tag, replaced_amount))
         self._validate_replaced_tag_amount_pairs(tag_amount_pairs)
         self._tag_amount_pairs = tuple(tag_amount_pairs)  # ty: ignore[missing-slot]
-        self._tags = frozenset(tag for tag, _ in tag_amount_pairs)
+        self._update_cached_data(self.currency)
 
     @abstractmethod
     def _validate_replaced_tag_amount_pairs(
@@ -756,7 +756,7 @@ class CashTransaction(CategorizedCashTransaction):
         ]
         self._validate_tag_amount_pairs(tag_amount_pairs, self._amount, self.currency)
         self._tag_amount_pairs = tuple(tag_amount_pairs)
-        self._tags = frozenset(tag for tag, _ in tag_amount_pairs)
+        self._update_cached_data(self.currency)
 
     def set_attributes(
         self,
