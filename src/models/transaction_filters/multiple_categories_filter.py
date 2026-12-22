@@ -1,4 +1,4 @@
-from src.models.model_objects.cash_objects import CashTransaction, RefundTransaction
+from src.models.model_objects.cash_objects import CategorizedCashTransaction
 from src.models.transaction_filters.base_transaction_filter import (
     BaseTransactionFilter,
     FilterMode,
@@ -25,12 +25,12 @@ class MultipleCategoriesFilter(BaseTransactionFilter):
 
     def _keep_in_keep_mode(self, transaction: Transaction) -> bool:
         return (
-            isinstance(transaction, CashTransaction | RefundTransaction)
+            isinstance(transaction, CategorizedCashTransaction)
             and len(transaction.categories) > 1
-        ) or not isinstance(transaction, CashTransaction | RefundTransaction)
+        ) or not isinstance(transaction, CategorizedCashTransaction)
 
     def _keep_in_discard_mode(self, transaction: Transaction) -> bool:
         return (
-            isinstance(transaction, CashTransaction | RefundTransaction)
+            isinstance(transaction, CategorizedCashTransaction)
             and len(transaction.categories) == 1
-        ) or not isinstance(transaction, CashTransaction | RefundTransaction)
+        ) or not isinstance(transaction, CategorizedCashTransaction)

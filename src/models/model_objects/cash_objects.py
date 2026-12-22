@@ -300,7 +300,201 @@ class CashAccount(Account):
             )
 
 
-class CashTransaction(CashRelatedTransaction):
+class CategorizedCashTransaction(CashRelatedTransaction, ABC):
+    """Common base of CashTransaction and RefundTransaction, which both assign an
+    amount of a single CashAccount to Categories, Tags and a payee."""
+
+    # The attributes below are slotted by the subclasses, because CopyableMixin
+    # only copies the slots of the most derived class.
+    __slots__ = ()
+    _account: CashAccount
+    _amount: CashAmount
+    _are_tags_split: bool
+    _categories: frozenset[Category]
+    _category_amount_pairs: tuple[tuple[Category, CashAmount], ...]
+    _payee: Attribute
+    _tag_amount_pairs: tuple[tuple[Attribute, CashAmount], ...]
+
+    @property
+    def account(self) -> CashAccount:
+        return self._account
+
+    @property
+    def amount(self) -> CashAmount:
+        return self._amount
+
+    @property
+    def currency(self) -> Currency:
+        return self._account.currency
+
+    @property
+    def currencies(self) -> tuple[Currency]:
+        return (self.currency,)
+
+    @property
+    def payee(self) -> Attribute:
+        return self._payee
+
+    @property
+    def category_amount_pairs(self) -> tuple[tuple[Category, CashAmount], ...]:
+        return self._category_amount_pairs
+
+    @property
+    def categories(self) -> frozenset[Category]:
+        return self._categories
+
+    @property
+    def category_names(self) -> str:
+        category_paths = [category.path for category, _ in self._category_amount_pairs]
+        return ", ".join(category_paths)
+
+    @property
+    def are_categories_split(self) -> bool:
+        return len(self._category_amount_pairs) > 1
+
+    @property
+    def tag_amount_pairs(self) -> tuple[tuple[Attribute, CashAmount], ...]:
+        return self._tag_amount_pairs
+
+    @property
+    def tag_names(self) -> str:
+        tag_names = [tag.name for tag, _ in self._tag_amount_pairs]
+        return ", ".join(tag_names)
+
+    @property
+    def are_tags_split(self) -> bool:
+        return self._are_tags_split
+
+    def is_account_related(self, account: Account) -> bool:
+        return self._account == account
+
+    def is_accounts_related(self, accounts: Collection[Account]) -> bool:
+        return self._account in accounts
+
+    def get_amount_for_category(self, category: Category, *, total: bool) -> CashAmount:
+        running_sum = self.currency.zero_amount
+
+        func = (
+            operator.sub
+            if isinstance(self, CashTransaction)
+            and self.type_ == CashTransactionType.EXPENSE
+            else operator.add
+        )
+
+        descendants = category.descendants if total else ()
+
+        for _category, _amount in self._category_amount_pairs:
+            if _category == category:
+                running_sum = func(running_sum, _amount)
+                continue
+            if total and _category in descendants:
+                running_sum = func(running_sum, _amount)
+        return running_sum
+
+    @abstractmethod
+    def get_amount_for_tag(self, tag: Attribute) -> CashAmount: ...
+
+    def replace_tag(self, replaced_tag: Attribute, replacement_tag: Attribute) -> None:
+        self._validate_tags((replaced_tag, replacement_tag))
+        if replaced_tag not in self._tags:
+            raise NotFoundError(
+                f"Tag '{replaced_tag.name}' not found in this "
+                f"{self.__class__.__name__}'s Tags."
+            )
+        tag_amount_pairs = list(self._tag_amount_pairs)
+        if replacement_tag not in self._tags:
+            for index, pair in enumerate(self._tag_amount_pairs):
+                tag, amount = pair
+                if tag == replaced_tag:
+                    tag_amount_pairs[index] = (replacement_tag, amount)
+        else:
+            replaced_amount = abs(self.get_amount_for_tag(replaced_tag))
+            replacement_amount = abs(self.get_amount_for_tag(replacement_tag))
+            new_amount = min(self.amount, replaced_amount + replacement_amount)
+            for index, pair in enumerate(self._tag_amount_pairs):
+                tag, amount = pair
+                if tag == replacement_tag:
+                    tag_amount_pairs[index] = (replacement_tag, new_amount)
+            tag_amount_pairs.remove((replaced_tag, replaced_amount))
+        self._validate_replaced_tag_amount_pairs(tag_amount_pairs)
+        self._tag_amount_pairs = tuple(tag_amount_pairs)  # ty: ignore[missing-slot]
+        self._tags = frozenset(tag for tag, _ in tag_amount_pairs)
+
+    @abstractmethod
+    def _validate_replaced_tag_amount_pairs(
+        self, tag_amount_pairs: Collection[tuple[Attribute, CashAmount]]
+    ) -> None: ...
+
+    def replace_payee(self, replacement_payee: Attribute) -> None:
+        _validate_payee(replacement_payee)
+        self._payee = replacement_payee  # ty: ignore[missing-slot]
+
+    def _serialize_amount_pairs(self) -> tuple[list[str], list[str]]:
+        """Returns serialized category_amount_pairs and tag_amount_pairs."""
+        category_amount_pairs = [
+            category.path + ":" + amount.serialize()
+            for category, amount in self._category_amount_pairs
+        ]
+        tag_amount_pairs = [
+            tag.name + ":" + amount.serialize()
+            for tag, amount in self._tag_amount_pairs
+        ]
+        return category_amount_pairs, tag_amount_pairs
+
+    def _set_categorized_attributes(
+        self,
+        *,
+        account: CashAccount,
+        category_amount_pairs: Collection[tuple[Category, CashAmount]],
+        tag_amount_pairs: Collection[tuple[Attribute, CashAmount]],
+        payee: Attribute,
+        balance_changed: bool,
+        block_account_update: bool,
+    ) -> None:
+        _category_amount_pairs = tuple(category_amount_pairs)
+        if (
+            not block_account_update
+            and hasattr(self, "_category_amount_pairs")
+            and not balance_changed
+        ):
+            balance_changed = self._category_amount_pairs != _category_amount_pairs
+
+        self._category_amount_pairs = _category_amount_pairs  # ty: ignore[missing-slot]
+        self._tag_amount_pairs = tuple(tag_amount_pairs)  # ty: ignore[missing-slot]
+        self._payee = payee  # ty: ignore[missing-slot]
+
+        self._update_cached_data(account.currency)
+        self._set_account(account, balance_changed=balance_changed)
+
+    def _set_account(self, account: CashAccount, *, balance_changed: bool) -> None:
+        if hasattr(self, "_account"):
+            if self._account == account:
+                if balance_changed:
+                    self._account.update()
+                return
+            self._account.remove_transaction(self)
+        self._account = account  # ty: ignore[missing-slot]
+        self._account.add_transaction(self)
+
+    def _update_cached_data(self, currency: Currency) -> None:
+        total_amount = currency.zero_amount
+        categories: set[Category] = set()
+        for category, amount in self._category_amount_pairs:
+            total_amount += amount
+            categories.add(category)
+        self._amount = total_amount  # ty: ignore[missing-slot]
+        self._categories = frozenset(categories)  # ty: ignore[missing-slot]
+
+        tags: set[Attribute] = set()
+        self._are_tags_split = False  # ty: ignore[missing-slot]
+        for tag, amount in self._tag_amount_pairs:
+            tags.add(tag)
+            if not self._are_tags_split and amount != self._amount:
+                self._are_tags_split = True  # ty: ignore[missing-slot]
+        self._tags = frozenset(tags)
+
+
+class CashTransaction(CategorizedCashTransaction):
     __slots__ = (
         "_account",
         "_amount",
@@ -357,60 +551,6 @@ class CashTransaction(CashRelatedTransaction):
         return self._type
 
     @property
-    def account(self) -> CashAccount:
-        return self._account
-
-    @property
-    def amount(self) -> CashAmount:
-        return self._amount
-
-    @property
-    def currency(self) -> Currency:
-        return self._account.currency
-
-    @property
-    def currencies(self) -> tuple[Currency]:
-        return (self._account.currency,)
-
-    @property
-    def payee(self) -> Attribute:
-        return self._payee
-
-    @property
-    def category_amount_pairs(self) -> tuple[tuple[Category, CashAmount], ...]:
-        return self._category_amount_pairs
-
-    @property
-    def categories(self) -> frozenset[Category]:
-        return self._categories
-
-    @property
-    def category_names(self) -> str:
-        category_paths = [category.path for category, _ in self._category_amount_pairs]
-        return ", ".join(category_paths)
-
-    @property
-    def are_categories_split(self) -> bool:
-        return len(self._category_amount_pairs) > 1
-
-    @property
-    def tag_amount_pairs(self) -> tuple[tuple[Attribute, CashAmount], ...]:
-        return self._tag_amount_pairs
-
-    @property
-    def tags(self) -> frozenset[Attribute]:
-        return self._tags
-
-    @property
-    def tag_names(self) -> str:
-        tag_names = [tag.name for tag, _ in self._tag_amount_pairs]
-        return ", ".join(tag_names)
-
-    @property
-    def are_tags_split(self) -> bool:
-        return self._are_tags_split
-
-    @property
     def refunds(self) -> tuple[RefundTransaction, ...]:
         return tuple(self._refunds)
 
@@ -434,14 +574,7 @@ class CashTransaction(CashRelatedTransaction):
         )
 
     def serialize(self) -> dict[str, Any]:
-        tag_amount_pairs = [
-            tag.name + ":" + amount.serialize()
-            for tag, amount in self._tag_amount_pairs
-        ]
-        category_amount_pairs = [
-            category.path + ":" + amount.serialize()
-            for category, amount in self._category_amount_pairs
-        ]
+        category_amount_pairs, tag_amount_pairs = self._serialize_amount_pairs()
         return {
             "datatype": "CashTransaction",
             "description": self._description,
@@ -477,22 +610,9 @@ class CashTransaction(CashRelatedTransaction):
             )
         payee = payees[data["payee_name"]]
 
-        category_path_amount_pairs: list[str] = data["category_amount_pairs"]
-        decoded_category_amount_pairs: list[tuple[Category, CashAmount]] = []
-        for pair_string in category_path_amount_pairs:
-            category_path, _, amount_str = pair_string.partition(":")
-            category = categories[category_path]
-            amount = CashAmount.deserialize(amount_str, currencies)
-            decoded_category_amount_pairs.append((category, amount))
-
-        tag_name_amount_pairs: list[str] = data["tag_amount_pairs"]
-        decoded_tag_amount_pairs: list[tuple[Attribute, CashAmount]] = []
-        for pair_string in tag_name_amount_pairs:
-            tag_name, _, amount_str = pair_string.partition(":")
-            tag = tags[tag_name]
-            amount = CashAmount.deserialize(amount_str, currencies)
-            decoded_tag_amount_pairs.append((tag, amount))
-
+        decoded_category_amount_pairs, decoded_tag_amount_pairs = (
+            _deserialize_amount_pairs(data, categories, tags, currencies)
+        )
         obj = CashTransaction(
             description=description,
             datetime_=datetime_,
@@ -592,15 +712,6 @@ class CashTransaction(CashRelatedTransaction):
             self.currency.zero_amount,
         )
 
-    def is_account_related(self, account: Account) -> bool:
-        return self._account == account
-
-    def is_accounts_related(self, accounts: Collection[Account]) -> bool:
-        return self._account in accounts
-
-    def get_amount_for_category(self, category: Category, *, total: bool) -> CashAmount:
-        return _get_amount_for_category(self, category, total=total)
-
     def get_amount_for_tag(self, tag: Attribute) -> CashAmount:
         for tag_, amount in self._tag_amount_pairs:
             if tag_ == tag:
@@ -646,35 +757,6 @@ class CashTransaction(CashRelatedTransaction):
         self._validate_tag_amount_pairs(tag_amount_pairs, self._amount, self.currency)
         self._tag_amount_pairs = tuple(tag_amount_pairs)
         self._tags = frozenset(tag for tag, _ in tag_amount_pairs)
-
-    def replace_tag(self, replaced_tag: Attribute, replacement_tag: Attribute) -> None:
-        self._validate_tags((replaced_tag, replacement_tag))
-        if replaced_tag not in self._tags:
-            raise NotFoundError(
-                f"Tag '{replaced_tag.name}' not found in this CashTransaction's Tags."
-            )
-        tag_amount_pairs = list(self._tag_amount_pairs)
-        if replacement_tag not in self._tags:
-            for index, pair in enumerate(self._tag_amount_pairs):
-                tag, amount = pair
-                if tag == replaced_tag:
-                    tag_amount_pairs[index] = (replacement_tag, amount)
-        else:
-            replaced_amount = abs(self.get_amount_for_tag(replaced_tag))
-            replacement_amount = abs(self.get_amount_for_tag(replacement_tag))
-            new_amount = min(self.amount, replaced_amount + replacement_amount)
-            for index, pair in enumerate(self._tag_amount_pairs):
-                tag, amount = pair
-                if tag == replacement_tag:
-                    tag_amount_pairs[index] = (replacement_tag, new_amount)
-            tag_amount_pairs.remove((replaced_tag, replaced_amount))
-        self._validate_tag_amount_pairs(tag_amount_pairs, self._amount, self.currency)
-        self._tag_amount_pairs = tuple(tag_amount_pairs)
-        self._tags = frozenset(tag for tag, _ in tag_amount_pairs)
-
-    def replace_payee(self, replacement_payee: Attribute) -> None:
-        _validate_payee(replacement_payee)
-        self._payee = replacement_payee
 
     def set_attributes(
         self,
@@ -812,48 +894,18 @@ class CashTransaction(CashRelatedTransaction):
         if not block_account_update and hasattr(self, "_type") and not update_account:
             update_account = type_ != self._type
         self._type = type_
-        self._payee = payee
-
-        _category_amount_pairs = tuple(category_amount_pairs)
-        if (
-            not block_account_update
-            and hasattr(self, "_category_amount_pairs")
-            and not update_account
-        ):
-            update_account = self._category_amount_pairs != _category_amount_pairs
-
-        self._category_amount_pairs = _category_amount_pairs
-        self._tag_amount_pairs = tuple(tag_amount_pairs)
-        self._update_cached_data(account.currency)
-        self._set_account(account, balance_changed=update_account)
-
-    def _set_account(self, account: CashAccount, *, balance_changed: bool) -> None:
-        if hasattr(self, "_account"):
-            if self._account == account:
-                if balance_changed:
-                    self._account.update()
-                return
-            self._account.remove_transaction(self)
-        self._account = account
-        self._account.add_transaction(self)
+        self._set_categorized_attributes(
+            account=account,
+            category_amount_pairs=category_amount_pairs,
+            tag_amount_pairs=tag_amount_pairs,
+            payee=payee,
+            balance_changed=update_account,
+            block_account_update=block_account_update,
+        )
 
     def _update_cached_data(self, currency: Currency) -> None:
-        total_amount = currency.zero_amount
-        categories: set[Category] = set()
-        for category, amount in self._category_amount_pairs:
-            total_amount += amount
-            categories.add(category)
-        self._amount = total_amount
-        self._amount_negative = -total_amount
-        self._categories = frozenset(categories)
-
-        tags: set[Attribute] = set()
-        self._are_tags_split = False
-        for tag, amount in self._tag_amount_pairs:
-            tags.add(tag)
-            if not self._are_tags_split and amount != self._amount:
-                self._are_tags_split = True
-        self._tags = frozenset(tags)
+        super()._update_cached_data(currency)
+        self._amount_negative = -self._amount
 
     def _validate_datetime(self, value: datetime) -> None:
         super()._validate_datetime(value)
@@ -953,6 +1005,11 @@ class CashTransaction(CashRelatedTransaction):
                 )
             validated.append((first_member, second_member))
         return tuple(validated)
+
+    def _validate_replaced_tag_amount_pairs(
+        self, tag_amount_pairs: Collection[tuple[Attribute, CashAmount]]
+    ) -> None:
+        self._validate_tag_amount_pairs(tag_amount_pairs, self._amount, self.currency)
 
     def _validate_tag_amount_pairs(
         self,
@@ -1350,7 +1407,7 @@ class CashTransfer(CashRelatedTransaction):
         return -self._amount_sent
 
 
-class RefundTransaction(CashRelatedTransaction):
+class RefundTransaction(CategorizedCashTransaction):
     """A refund which attaches itself to an expense CashTransaction"""
 
     __slots__ = (
@@ -1374,13 +1431,6 @@ class RefundTransaction(CashRelatedTransaction):
     _datetime_created: datetime
     _datetime: datetime
     _description: str
-    _payee: Attribute
-    _account: CashAccount
-    _amount: CashAmount
-    _categories: frozenset[Category]
-    _category_amount_pairs: tuple[tuple[Category, CashAmount], ...]
-    _tag_amount_pairs: tuple[tuple[Attribute, CashAmount], ...]
-    _are_tags_split: bool
     _refunded_transaction: CashTransaction
     _chronological_key: str | None
 
@@ -1410,57 +1460,8 @@ class RefundTransaction(CashRelatedTransaction):
         self._refunded_transaction.add_refund(self)
 
     @property
-    def account(self) -> CashAccount:
-        return self._account
-
-    @property
-    def amount(self) -> CashAmount:
-        return self._amount
-
-    @property
-    def currency(self) -> Currency:
-        return self._account.currency
-
-    @property
-    def currencies(self) -> tuple[Currency]:
-        return (self.currency,)
-
-    @property
     def refunded_transaction(self) -> CashTransaction:
         return self._refunded_transaction
-
-    @property
-    def category_amount_pairs(self) -> tuple[tuple[Category, CashAmount], ...]:
-        return tuple(self._category_amount_pairs)
-
-    @property
-    def categories(self) -> frozenset[Category]:
-        return self._categories
-
-    @property
-    def are_categories_split(self) -> bool:
-        return len(self._category_amount_pairs) > 1
-
-    @property
-    def category_names(self) -> str:
-        category_paths = [category.path for category, _ in self._category_amount_pairs]
-        return ", ".join(category_paths)
-
-    @property
-    def tags(self) -> frozenset[Attribute]:
-        return self._tags
-
-    @property
-    def tag_amount_pairs(self) -> tuple[tuple[Attribute, CashAmount], ...]:
-        return self._tag_amount_pairs
-
-    @property
-    def are_tags_split(self) -> bool:
-        return self._are_tags_split
-
-    @property
-    def payee(self) -> Attribute:
-        return self._payee
 
     @property
     def refund_ratio(self) -> Decimal:
@@ -1473,15 +1474,6 @@ class RefundTransaction(CashRelatedTransaction):
             f"category={{{self.category_names}}}, "
             f"{self.datetime_.strftime('%Y-%m-%d')})"
         )
-
-    def is_account_related(self, account: Account) -> bool:
-        return self._account == account
-
-    def is_accounts_related(self, accounts: Collection[Account]) -> bool:
-        return self._account in accounts
-
-    def get_amount_for_category(self, category: Category, *, total: bool) -> CashAmount:
-        return _get_amount_for_category(self, category, total=total)
 
     def get_amount_for_tag(self, tag: Attribute) -> CashAmount:
         for tag_, amount in self._tag_amount_pairs:
@@ -1496,14 +1488,7 @@ class RefundTransaction(CashRelatedTransaction):
         self._account.remove_transaction(self)
 
     def serialize(self) -> dict[str, Any]:
-        tag_amount_pairs = [
-            tag.name + ":" + amount.serialize()
-            for tag, amount in self._tag_amount_pairs
-        ]
-        category_amount_pairs = [
-            category.path + ":" + amount.serialize()
-            for category, amount in self._category_amount_pairs
-        ]
+        category_amount_pairs, tag_amount_pairs = self._serialize_amount_pairs()
         return {
             "datatype": "RefundTransaction",
             "description": self._description,
@@ -1541,22 +1526,9 @@ class RefundTransaction(CashRelatedTransaction):
             raise TypeError("Provided refunded_transaction must be a CashTransaction.")
         payee = payees[data["payee_name"]]
 
-        category_path_amount_pairs: list[str] = data["category_amount_pairs"]
-        decoded_category_amount_pairs: list[tuple[Category, CashAmount]] = []
-        for pair_string in category_path_amount_pairs:
-            category_path, _, amount_str = pair_string.partition(":")
-            category = categories[category_path]
-            amount = CashAmount.deserialize(amount_str, currencies)
-            decoded_category_amount_pairs.append((category, amount))
-
-        tag_name_amount_strings: list[str] = data["tag_amount_pairs"]
-        decoded_tag_amount_pairs: list[tuple[Attribute, CashAmount]] = []
-        for pair_string in tag_name_amount_strings:
-            tag_name, _, amount_str = pair_string.partition(":")
-            tag = tags[tag_name]
-            amount = CashAmount.deserialize(amount_str, currencies)
-            decoded_tag_amount_pairs.append((tag, amount))
-
+        decoded_category_amount_pairs, decoded_tag_amount_pairs = (
+            _deserialize_amount_pairs(data, categories, tags, currencies)
+        )
         obj = RefundTransaction(
             description=description,
             datetime_=datetime_,
@@ -1579,37 +1551,6 @@ class RefundTransaction(CashRelatedTransaction):
         raise InvalidOperationError(
             "Removing tags from RefundTransaction is forbidden."
         )
-
-    def replace_tag(self, replaced_tag: Attribute, replacement_tag: Attribute) -> None:
-        self._validate_tags((replaced_tag, replacement_tag))
-        if replaced_tag not in self._tags:
-            raise NotFoundError(
-                f"Tag '{replaced_tag.name}' not found in this RefundTransaction's Tags."
-            )
-        tag_amount_pairs = list(self._tag_amount_pairs)
-        if replacement_tag not in self._tags:
-            for index, pair in enumerate(self._tag_amount_pairs):
-                tag, amount = pair
-                if tag == replaced_tag:
-                    tag_amount_pairs[index] = (replacement_tag, amount)
-        else:
-            replaced_amount = abs(self.get_amount_for_tag(replaced_tag))
-            replacement_amount = abs(self.get_amount_for_tag(replacement_tag))
-            new_amount = min(self.amount, replaced_amount + replacement_amount)
-            for index, pair in enumerate(self._tag_amount_pairs):
-                tag, amount = pair
-                if tag == replacement_tag:
-                    tag_amount_pairs[index] = (replacement_tag, new_amount)
-            tag_amount_pairs.remove((replaced_tag, replaced_amount))
-        self._validate_tag_amount_pairs(
-            tag_amount_pairs, self._refunded_transaction, self._amount
-        )
-        self._tag_amount_pairs = tuple(tag_amount_pairs)
-        self._tags = frozenset(tag for tag, _ in tag_amount_pairs)
-
-    def replace_payee(self, replacement_payee: Attribute) -> None:
-        _validate_payee(replacement_payee)
-        self._payee = replacement_payee
 
     def set_attributes(
         self,
@@ -1712,47 +1653,14 @@ class RefundTransaction(CashRelatedTransaction):
             block_account_update=block_account_update,
         )
 
-        _category_amount_pairs = tuple(category_amount_pairs)
-        if (
-            not block_account_update
-            and hasattr(self, "_category_amount_pairs")
-            and not update_account
-        ):
-            update_account = self._category_amount_pairs != _category_amount_pairs
-
-        self._category_amount_pairs = _category_amount_pairs
-        self._tag_amount_pairs = tuple(tag_amount_pairs)
-        self._payee = payee
-
-        self._update_cached_data(account.currency)
-        self._set_account(account, update_account=update_account)
-
-    def _set_account(self, account: CashAccount, *, update_account: bool) -> None:
-        if hasattr(self, "_account"):
-            if self._account == account:
-                if update_account:
-                    self._account.update()
-                return
-            self._account.remove_transaction(self)
-        self._account = account
-        self._account.add_transaction(self)
-
-    def _update_cached_data(self, currency: Currency) -> None:
-        total_amount = currency.zero_amount
-        categories: set[Category] = set()
-        for category, amount in self._category_amount_pairs:
-            total_amount += amount
-            categories.add(category)
-        self._amount = total_amount
-        self._categories = frozenset(categories)
-
-        tags: set[Attribute] = set()
-        self._are_tags_split = False
-        for tag, amount in self._tag_amount_pairs:
-            tags.add(tag)
-            if not self._are_tags_split and amount != self._amount:
-                self._are_tags_split = True
-        self._tags = frozenset(tags)
+        self._set_categorized_attributes(
+            account=account,
+            category_amount_pairs=category_amount_pairs,
+            tag_amount_pairs=tag_amount_pairs,
+            payee=payee,
+            balance_changed=update_account,
+            block_account_update=block_account_update,
+        )
 
     def _validate_refund_datetime(
         self, value: datetime, refunded_transaction_datetime: datetime
@@ -1821,6 +1729,13 @@ class RefundTransaction(CashRelatedTransaction):
                     f"{max_amount}."
                 )
 
+    def _validate_replaced_tag_amount_pairs(
+        self, tag_amount_pairs: Collection[tuple[Attribute, CashAmount]]
+    ) -> None:
+        self._validate_tag_amount_pairs(
+            tag_amount_pairs, self._refunded_transaction, self._amount
+        )
+
     def _validate_tag_amount_pairs(
         self,
         pairs: Collection[tuple[Attribute, CashAmount]],
@@ -1870,6 +1785,35 @@ def _validate_payee(payee: Attribute) -> None:
         raise ValueError("The type_ of payee Attribute must be PAYEE.")
 
 
+def _deserialize_amount_pairs(
+    data: dict[str, Any],
+    categories: dict[str, Category],
+    tags: dict[str, Attribute],
+    currencies: dict[str, Currency],
+) -> tuple[
+    list[tuple[Category, CashAmount]],
+    list[tuple[Attribute, CashAmount]],
+]:
+    """Returns deserialized category_amount_pairs and tag_amount_pairs."""
+    category_path_amount_pairs: list[str] = data["category_amount_pairs"]
+    decoded_category_amount_pairs: list[tuple[Category, CashAmount]] = []
+    for pair_string in category_path_amount_pairs:
+        category_path, _, amount_str = pair_string.partition(":")
+        category = categories[category_path]
+        amount = CashAmount.deserialize(amount_str, currencies)
+        decoded_category_amount_pairs.append((category, amount))
+
+    tag_name_amount_pairs: list[str] = data["tag_amount_pairs"]
+    decoded_tag_amount_pairs: list[tuple[Attribute, CashAmount]] = []
+    for pair_string in tag_name_amount_pairs:
+        tag_name, _, amount_str = pair_string.partition(":")
+        tag = tags[tag_name]
+        amount = CashAmount.deserialize(amount_str, currencies)
+        decoded_tag_amount_pairs.append((tag, amount))
+
+    return decoded_category_amount_pairs, decoded_tag_amount_pairs
+
+
 def _validate_collection_of_tuple_pairs(
     collection: Collection[tuple[Any, Any]],
     first_type: type | tuple[type, ...],
@@ -1903,29 +1847,6 @@ def _validate_collection_of_tuple_pairs(
         first_members.append(first_member)
     if len(first_members) > len(set(first_members)):
         raise ValueError("Categories or Tags in tuple pairs must be unique.")
-
-
-def _get_amount_for_category(
-    transaction: CashTransaction | RefundTransaction, category: Category, *, total: bool
-) -> CashAmount:
-    running_sum = transaction.currency.zero_amount
-
-    func = (
-        operator.add
-        if isinstance(transaction, RefundTransaction)
-        or transaction.type_ == CashTransactionType.INCOME
-        else operator.sub
-    )
-
-    descendants = category.descendants if total else ()
-
-    for _category, _amount in transaction.category_amount_pairs:
-        if _category == category:
-            running_sum = func(running_sum, _amount)
-            continue
-        if total and _category in descendants:
-            running_sum = func(running_sum, _amount)
-    return running_sum
 
 
 def _validate_iban(iban: str) -> bool:

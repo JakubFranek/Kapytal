@@ -1,9 +1,8 @@
 from src.models.custom_exceptions import InvalidOperationError
 from src.models.model_objects.cash_objects import (
     CashRelatedTransaction,
-    CashTransaction,
     CashTransfer,
-    RefundTransaction,
+    CategorizedCashTransaction,
 )
 from src.models.model_objects.currency_objects import (
     CashAmount,
@@ -102,9 +101,7 @@ class CashAmountFilter(BaseTransactionFilter):
     def _get_amounts(
         self, transaction: CashRelatedTransaction
     ) -> tuple[CashAmount, ...]:
-        if isinstance(
-            transaction, CashTransaction | SecurityTransaction | RefundTransaction
-        ):
+        if isinstance(transaction, CategorizedCashTransaction | SecurityTransaction):
             return (transaction.amount,)
         if isinstance(transaction, CashTransfer):
             return (transaction.amount_sent, transaction.amount_received)

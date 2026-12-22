@@ -5,7 +5,7 @@ from src.models.model_objects.attributes import (
     AttributeType,
     InvalidAttributeError,
 )
-from src.models.model_objects.cash_objects import CashTransaction, RefundTransaction
+from src.models.model_objects.cash_objects import CategorizedCashTransaction
 from src.models.transaction_filters.base_transaction_filter import (
     BaseTransactionFilter,
     FilterMode,
@@ -47,11 +47,11 @@ class PayeeFilter(BaseTransactionFilter):
         return f"PayeeFilter(payees={self.payee_names}, mode={self._mode.name})"
 
     def _keep_in_keep_mode(self, transaction: Transaction) -> bool:
-        if not isinstance(transaction, CashTransaction | RefundTransaction):
+        if not isinstance(transaction, CategorizedCashTransaction):
             return True
         return transaction.payee in self._payees
 
     def _keep_in_discard_mode(self, transaction: Transaction) -> bool:
-        if not isinstance(transaction, CashTransaction | RefundTransaction):
+        if not isinstance(transaction, CategorizedCashTransaction):
             return True
         return transaction.payee not in self._payees

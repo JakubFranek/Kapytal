@@ -7,6 +7,7 @@ lazy from collections.abc import Set as AbstractSet
 from src.models.model_objects.attributes import Attribute, AttributeType
 from src.models.model_objects.cash_objects import (
     CashTransaction,
+    CategorizedCashTransaction,
     RefundTransaction,
 )
 from src.models.model_objects.security_objects import (
@@ -64,7 +65,7 @@ def calculate_periodic_totals_and_averages(
             transaction
             for transaction in transactions
             if (
-                isinstance(transaction, (CashTransaction, RefundTransaction))
+                isinstance(transaction, CategorizedCashTransaction)
                 and transaction.get_amount().value_normalized > 0
             )
             or (
@@ -248,7 +249,7 @@ def split_attribute_stats(
             income_stats
             if (
                 (
-                    isinstance(transaction, (CashTransaction, RefundTransaction))
+                    isinstance(transaction, CategorizedCashTransaction)
                     and transaction.get_amount().value_normalized > 0
                 )
                 or (

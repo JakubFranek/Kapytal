@@ -5,7 +5,7 @@ from src.models.model_objects.attributes import (
     Category,
     CategoryType,
 )
-from src.models.model_objects.cash_objects import CashTransaction, RefundTransaction
+from src.models.model_objects.cash_objects import CategorizedCashTransaction
 from src.models.transaction_filters.base_transaction_filter import (
     BaseTransactionFilter,
     FilterMode,
@@ -81,14 +81,14 @@ class SpecificCategoriesFilter(BaseTransactionFilter):
 
     def _keep_in_keep_mode(self, transaction: Transaction) -> bool:
         return (
-            isinstance(transaction, CashTransaction | RefundTransaction)
+            isinstance(transaction, CategorizedCashTransaction)
             and any(category in self._categories for category in transaction.categories)
-        ) or not isinstance(transaction, CashTransaction | RefundTransaction)
+        ) or not isinstance(transaction, CategorizedCashTransaction)
 
     def _keep_in_discard_mode(self, transaction: Transaction) -> bool:
         return (
-            isinstance(transaction, CashTransaction | RefundTransaction)
+            isinstance(transaction, CategorizedCashTransaction)
             and not any(
                 category in self._categories for category in transaction.categories
             )
-        ) or not isinstance(transaction, CashTransaction | RefundTransaction)
+        ) or not isinstance(transaction, CategorizedCashTransaction)
