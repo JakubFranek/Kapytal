@@ -29,7 +29,7 @@ TYPE_NAME_DICT: dict[FilterType, str] = {
     SecurityTransactionType.DIVIDEND: "Dividend",
     SecurityTransfer: "Security Transfer",
 }
-all_types = frozenset(TYPE_NAME_DICT)
+TYPE_FROZENSET = frozenset(TYPE_NAME_DICT)
 
 
 class TypeFilter(BaseTransactionFilter):
@@ -100,19 +100,19 @@ class TypeFilter(BaseTransactionFilter):
 
     @property
     def is_all_pass(self) -> bool:
-        return self._mode == FilterMode.OFF or self._types == all_types
+        return self._mode == FilterMode.OFF or self._types == TYPE_FROZENSET
 
     def __repr__(self) -> str:
         return f"TypeFilter(types={self.type_names}, mode={self._mode.name})"
 
     def _keep_in_keep_mode(self, transaction: Transaction) -> bool:
-        if self._types == all_types:
+        if self._types == TYPE_FROZENSET:
             return True
         if isinstance(transaction, CashTransaction | SecurityTransaction):
             return transaction.type_ in self._enum_types
         return isinstance(transaction, self._transaction_types)
 
     def _keep_in_discard_mode(self, transaction: Transaction) -> bool:
-        if self._types == all_types:
+        if self._types == TYPE_FROZENSET:
             return False
         return not self._keep_in_keep_mode(transaction)

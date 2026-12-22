@@ -4,16 +4,6 @@ lazy from collections.abc import Collection
 lazy from uuid import UUID
 
 from src.models.mixins.copyable_mixin import CopyableMixin
-from src.models.model_objects.cash_objects import (
-    CashTransactionType,
-    CashTransfer,
-    RefundTransaction,
-)
-from src.models.model_objects.security_objects import (
-    Security,
-    SecurityTransactionType,
-    SecurityTransfer,
-)
 from src.models.transaction_filters.account_filter import AccountFilter
 from src.models.transaction_filters.base_transaction_filter import (
     BaseTransactionFilter,
@@ -34,25 +24,17 @@ from src.models.transaction_filters.specific_categories_filter import (
 from src.models.transaction_filters.specific_tags_filter import SpecificTagsFilter
 from src.models.transaction_filters.split_tags_filter import SplitTagsFilter
 from src.models.transaction_filters.tagless_filter import TaglessFilter
-from src.models.transaction_filters.type_filter import TypeFilter
+from src.models.transaction_filters.type_filter import TYPE_FROZENSET, TypeFilter
 from src.models.transaction_filters.uuid_filter import UUIDFilter
 from src.models.user_settings import user_settings
 lazy from src.models.base_classes.account import Account
 lazy from src.models.base_classes.transaction import Transaction
 lazy from src.models.model_objects.attributes import Attribute, Category
+lazy from src.models.model_objects.cash_objects import CashTransactionType
 lazy from src.models.model_objects.currency_objects import CashAmount, Currency
-
-all_transaction_types = frozenset(
-    (
-        CashTransactionType.INCOME,
-        CashTransactionType.EXPENSE,
-        RefundTransaction,
-        CashTransfer,
-        SecurityTransfer,
-        SecurityTransactionType.BUY,
-        SecurityTransactionType.SELL,
-        SecurityTransactionType.DIVIDEND,
-    )
+lazy from src.models.model_objects.security_objects import (
+    Security,
+    SecurityTransactionType,
 )
 
 
@@ -221,9 +203,7 @@ class TransactionFilter(CopyableMixin):
 
     def restore_defaults(self) -> None:
         self._uuid_filter = UUIDFilter(uuids=(), mode=FilterMode.OFF)
-        self._type_filter = TypeFilter(
-            types=all_transaction_types, mode=FilterMode.KEEP
-        )
+        self._type_filter = TypeFilter(types=TYPE_FROZENSET, mode=FilterMode.KEEP)
         self._datetime_filter = DatetimeFilter(
             start=set_minimum_time(datetime.now(user_settings.settings.time_zone)),
             end=set_maximum_time(datetime.now(user_settings.settings.time_zone)),
