@@ -2,7 +2,6 @@ import math
 from collections import defaultdict
 from datetime import datetime, timedelta
 from decimal import Decimal
-from tkinter import NO
 from types import NoneType
 from typing import Any
 

@@ -1,7 +1,7 @@
 import logging
 import operator
 from bisect import bisect_right
-from datetime import date, datetime
+from datetime import date
 from decimal import Decimal, InvalidOperation
 from functools import total_ordering
 from typing import Any, Self, overload
@@ -9,7 +9,6 @@ lazy from collections.abc import Collection
 
 from src.models.mixins.copyable_mixin import CopyableMixin
 from src.models.mixins.json_serializable_mixin import JSONSerializableMixin
-from src.models.user_settings import user_settings
 from src.presenters.utilities.event import Event
 from src.utilities.formatting import quantizers
 from src.utilities.number_utils import get_decimal_exponent
