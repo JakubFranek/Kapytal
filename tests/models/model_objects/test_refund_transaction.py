@@ -842,3 +842,26 @@ def get_valid_tag_amount_pairs() -> tuple[tuple[Attribute, Decimal], ...]:
         (tag_3, CashAmount(50, currency)),
         (tag_4, currency.zero_amount),
     )
+
+
+def test_refunded_ratio_updated_after_refund_amount_change() -> None:
+    refund = get_preloaded_refund()
+    refunded_transaction = refund.refunded_transaction
+    old_ratio = refunded_transaction.refunded_ratio
+
+    refund.set_attributes(
+        tag_amount_pairs=(
+            (tag_1, CashAmount(50, currency)),
+            (tag_2, CashAmount(50, currency)),
+            (tag_3, CashAmount(60, currency)),
+            (tag_4, currency.zero_amount),
+        ),
+        category_amount_pairs=(
+            (cat_1, CashAmount(10, currency)),
+            (cat_2, CashAmount(50, currency)),
+            (cat_3, currency.zero_amount),
+        ),
+    )
+
+    assert refunded_transaction.refunded_ratio == refund.refund_ratio
+    assert refunded_transaction.refunded_ratio > old_ratio

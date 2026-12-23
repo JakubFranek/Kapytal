@@ -523,7 +523,7 @@ class CategorizedCashTransaction(CashRelatedTransaction, ABC):
 
 
 class CashTransaction(CategorizedCashTransaction):
-    __slots__ = ("_amount_negative", "_refunded_ratio", "_refunds", "_type")
+    __slots__ = ("_amount_negative", "_refunds", "_type")
 
     def __init__(
         self,
@@ -560,9 +560,11 @@ class CashTransaction(CategorizedCashTransaction):
 
     @property
     def refunded_ratio(self) -> Decimal:
-        if self.is_refunded:
-            return self._refunded_ratio
-        return Decimal(0)
+        refunded_amount = sum(
+            (refund.amount for refund in self._refunds),
+            start=self.currency.zero_amount,
+        )
+        return refunded_amount / self._amount
 
     @property
     def is_refunded(self) -> bool:
@@ -633,12 +635,10 @@ class CashTransaction(CategorizedCashTransaction):
     def add_refund(self, refund: RefundTransaction) -> None:
         self._validate_refund(refund)
         self._refunds.append(refund)
-        self._update_refunded_ratio()
 
     def remove_refund(self, refund: RefundTransaction) -> None:
         self._validate_refund(refund)
         self._refunds.remove(refund)
-        self._update_refunded_ratio()
 
     def get_max_refundable_for_category(
         self, category: Category, ignore_refund: RefundTransaction | None
@@ -1049,15 +1049,6 @@ class CashTransaction(CategorizedCashTransaction):
         if self.type_ == CashTransactionType.INCOME:
             return self._amount
         return self._amount_negative
-
-    def _update_refunded_ratio(self) -> None:
-        self._refunded_ratio = (
-            sum(
-                (refund.amount for refund in self.refunds),
-                start=self.currency.zero_amount,
-            )
-            / self._amount
-        )
 
 
 class CashTransfer(CashRelatedTransaction):
