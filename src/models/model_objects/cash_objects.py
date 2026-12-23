@@ -488,19 +488,11 @@ class CategorizedCashTransaction(CashRelatedTransaction, ABC):
         self._payee = state.payee
 
         self._update_cached_data(state.account.currency)
-        self._set_account(
-            state.account, balance_changed=balance_changed or datetime_changed
-        )
-
-    def _set_account(self, account: CashAccount, *, balance_changed: bool) -> None:
-        if hasattr(self, "_account"):
-            if self._account == account:
-                if balance_changed:
-                    self._account.update()
-                return
-            self._account.remove_transaction(self)
-        self._account = account
-        self._account.add_transaction(self)
+        with self._reassigning_accounts(
+            (getattr(self, "_account", None), state.account),
+            update=balance_changed or datetime_changed,
+        ):
+            self._account = state.account
 
     def _update_cached_data(self, currency: Currency) -> None:
         total_amount = currency.zero_amount
@@ -1234,55 +1226,24 @@ class CashTransfer(CashRelatedTransaction):
         must not be changed between the two calls."""
 
         amounts_changed = hasattr(self, "_amount_sent") and (
-            self._amount_sent,
-            self._amount_received,
-        ) != (state.amount_sent, state.amount_received)
+            self._amount_sent != state.amount_sent
+            or self._amount_received != state.amount_received
+        )
         datetime_changed = self._set_common_attributes(
             description=state.description,
             datetime_=state.datetime_,
         )
         self._amount_sent = state.amount_sent
         self._amount_received = state.amount_received
-        self._set_accounts(
-            state.sender,
-            state.recipient,
+
+        with self._reassigning_accounts(
+            (getattr(self, "_sender", None), state.sender),
+            (getattr(self, "_recipient", None), state.recipient),
             update=datetime_changed or amounts_changed,
-        )
-
-    def _set_accounts(
-        self,
-        sender: CashAccount,
-        recipient: CashAccount,
-        *,
-        update: bool,
-    ) -> None:
-        add_sender = True
-        add_recipient = True
-
-        if hasattr(self, "_sender"):
-            if self._sender != sender:
-                self._sender.remove_transaction(self)
-            else:
-                add_sender = False
-        if hasattr(self, "_recipient"):
-            if self._recipient != recipient:
-                self._recipient.remove_transaction(self)
-            else:
-                add_recipient = False
-
-        self._sender = sender
-        self._recipient = recipient
-        self._accounts = frozenset((self._sender, self._recipient))
-
-        if add_sender:
-            self._sender.add_transaction(self)
-        elif update:
-            self._sender.update()
-
-        if add_recipient:
-            self._recipient.add_transaction(self)
-        elif update:
-            self._recipient.update()
+        ):
+            self._sender = state.sender
+            self._recipient = state.recipient
+            self._accounts = frozenset((self._sender, self._recipient))
 
     def _validate_accounts(self, sender: CashAccount, recipient: CashAccount) -> None:
         if not isinstance(sender, CashAccount):

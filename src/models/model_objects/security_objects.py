@@ -948,19 +948,16 @@ class SecurityTransaction(CashRelatedTransaction, SecurityRelatedTransaction):
             )
         return self._amount
 
-    def apply_state(
-        self,
-        state: _SecurityTransactionState,
-    ) -> None:
+    def apply_state(self, state: _SecurityTransactionState) -> None:
         """Sets a state returned by validate_attributes of this object. The object
         must not be changed between the two calls."""
 
         values_changed = hasattr(self, "_type") and (
-            self._type,
-            self._security,
-            self._shares,
-            self._amount_per_share,
-        ) != (state.type_, state.security, state.shares, state.amount_per_share)
+            self._type != state.type_
+            or self._security != state.security
+            or self._shares != state.shares
+            or self._amount_per_share != state.amount_per_share
+        )
         datetime_changed = self._set_common_attributes(
             description=state.description,
             datetime_=state.datetime_,
@@ -971,49 +968,17 @@ class SecurityTransaction(CashRelatedTransaction, SecurityRelatedTransaction):
         self._amount_per_share = state.amount_per_share
 
         self._update_cached_data()
-        self._set_accounts(
-            state.security_account,
-            state.cash_account,
+        with self._reassigning_accounts(
+            (getattr(self, "_security_account", None), state.security_account),
+            (getattr(self, "_cash_account", None), state.cash_account),
             update=datetime_changed or values_changed,
-        )
+        ):
+            self._security_account = state.security_account
+            self._cash_account = state.cash_account
 
     def _update_cached_data(self) -> None:
         self._amount = self._shares * self._amount_per_share
         self._amount_negative = -self._amount
-
-    def _set_accounts(
-        self,
-        security_account: SecurityAccount,
-        cash_account: CashAccount,
-        *,
-        update: bool,
-    ) -> None:
-        add_security_account = True
-        add_cash_account = True
-
-        if hasattr(self, "_security_account"):
-            if self._security_account != security_account:
-                self._security_account.remove_transaction(self)
-            else:
-                add_security_account = False
-        if hasattr(self, "_cash_account"):
-            if self._cash_account != cash_account:
-                self._cash_account.remove_transaction(self)
-            else:
-                add_cash_account = False
-
-        self._security_account = security_account
-        self._cash_account = cash_account
-
-        if add_security_account:
-            self._security_account.add_transaction(self)
-        elif update:
-            self._security_account.update()
-
-        if add_cash_account:
-            self._cash_account.add_transaction(self)
-        elif update:
-            self._cash_account.update()
 
     def _validate_type(self, type_: SecurityTransactionType) -> None:
         if not isinstance(type_, SecurityTransactionType):
@@ -1233,9 +1198,8 @@ class SecurityTransfer(SecurityRelatedTransaction):
         must not be changed between the two calls."""
 
         values_changed = hasattr(self, "_security") and (
-            self._security,
-            self._shares,
-        ) != (state.security, state.shares)
+            self._security != state.security or self._shares != state.shares
+        )
         datetime_changed = self._set_common_attributes(
             description=state.description,
             datetime_=state.datetime_,
@@ -1243,45 +1207,13 @@ class SecurityTransfer(SecurityRelatedTransaction):
         self._security = state.security
         self._shares = state.shares
 
-        self._set_accounts(
-            state.sender,
-            state.recipient,
+        with self._reassigning_accounts(
+            (getattr(self, "_sender", None), state.sender),
+            (getattr(self, "_recipient", None), state.recipient),
             update=datetime_changed or values_changed,
-        )
-
-    def _set_accounts(
-        self,
-        sender: SecurityAccount,
-        recipient: SecurityAccount,
-        *,
-        update: bool,
-    ) -> None:
-        add_sender = True
-        add_recipient = True
-
-        if hasattr(self, "_sender"):
-            if self._sender != sender:
-                self._sender.remove_transaction(self)
-            else:
-                add_sender = False
-        if hasattr(self, "_recipient"):
-            if self._recipient != recipient:
-                self._recipient.remove_transaction(self)
-            else:
-                add_recipient = False
-
-        self._sender = sender
-        self._recipient = recipient
-
-        if add_sender:
-            self._sender.add_transaction(self)
-        elif update:
-            self._sender.update()
-
-        if add_recipient:
-            self._recipient.add_transaction(self)
-        elif update:
-            self._recipient.update()
+        ):
+            self._sender = state.sender
+            self._recipient = state.recipient
 
     def _validate_accounts(
         self, sender: SecurityAccount, recipient: SecurityAccount

@@ -1,4 +1,4 @@
-from collections.abc import Callable
+lazy from collections.abc import Callable
 from datetime import datetime
 from decimal import Decimal
 from uuid import uuid4
