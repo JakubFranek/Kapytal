@@ -618,7 +618,7 @@ class RecordKeeper:
         else:
             tag_amount_pairs = None
 
-        for transaction in transactions:
+        states = [
             transaction.validate_attributes(
                 description=description,
                 datetime_=datetime_,
@@ -628,18 +628,12 @@ class RecordKeeper:
                 tag_amount_pairs=tag_amount_pairs,
                 payee=payee,
             )
+            for transaction in transactions
+        ]
 
-        for transaction in transactions:
+        for transaction, state in zip(transactions, states, strict=True):
             self._remove_description(transaction.description)
-            transaction.set_attributes(
-                description=description,
-                datetime_=datetime_,
-                type_=transaction_type,
-                account=account,
-                category_amount_pairs=category_amount_pairs,
-                tag_amount_pairs=tag_amount_pairs,
-                payee=payee,
-            )
+            transaction.apply_state(state)
             self._add_description(transaction.description)
 
     def edit_cash_transfers(
@@ -696,7 +690,7 @@ class RecordKeeper:
         else:
             _amount_received = None
 
-        for transfer in transfers:
+        states = [
             transfer.validate_attributes(
                 description=description,
                 datetime_=datetime_,
@@ -705,17 +699,12 @@ class RecordKeeper:
                 sender=sender,
                 recipient=recipient,
             )
+            for transfer in transfers
+        ]
 
-        for transfer in transfers:
+        for transfer, state in zip(transfers, states, strict=True):
             self._remove_description(transfer.description)
-            transfer.set_attributes(
-                description=description,
-                datetime_=datetime_,
-                amount_sent=_amount_sent,
-                amount_received=_amount_received,
-                sender=sender,
-                recipient=recipient,
-            )
+            transfer.apply_state(state)
             self._add_description(transfer.description)
 
         if tag_names is not None:
@@ -783,6 +772,8 @@ class RecordKeeper:
                 payee=payee,
             )
 
+        # Refunds of one CashTransaction limit each other, so set_attributes
+        # validates each refund again, against the already edited ones
         for refund in refunds:
             self._remove_description(refund.description)
             refund.set_attributes(
@@ -863,7 +854,7 @@ class RecordKeeper:
         if shares is not None:
             shares = Decimal(shares)
 
-        for transaction in transactions:
+        states = [
             transaction.validate_attributes(
                 description=description,
                 datetime_=datetime_,
@@ -874,19 +865,12 @@ class RecordKeeper:
                 cash_account=cash_account,
                 security_account=security_account,
             )
+            for transaction in transactions
+        ]
 
-        for transaction in transactions:
+        for transaction, state in zip(transactions, states, strict=True):
             self._remove_description(transaction.description)
-            transaction.set_attributes(
-                description=description,
-                datetime_=datetime_,
-                type_=transaction_type,
-                security=security,
-                amount_per_share=_amount_per_share,
-                shares=shares,
-                cash_account=cash_account,
-                security_account=security_account,
-            )
+            transaction.apply_state(state)
             self._add_description(transaction.description)
 
         if tag_names is not None:
@@ -929,7 +913,7 @@ class RecordKeeper:
         else:
             recipient = None
 
-        for transaction in transactions:
+        states = [
             transaction.validate_attributes(
                 description=description,
                 datetime_=datetime_,
@@ -938,17 +922,12 @@ class RecordKeeper:
                 shares=shares,
                 security=security,
             )
+            for transaction in transactions
+        ]
 
-        for transaction in transactions:
+        for transaction, state in zip(transactions, states, strict=True):
             self._remove_description(transaction.description)
-            transaction.set_attributes(
-                description=description,
-                datetime_=datetime_,
-                sender=sender,
-                recipient=recipient,
-                shares=shares,
-                security=security,
-            )
+            transaction.apply_state(state)
             self._add_description(transaction.description)
 
         if tag_names is not None:

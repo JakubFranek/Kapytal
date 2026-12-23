@@ -3,6 +3,7 @@ import logging
 import string
 from abc import ABC, abstractmethod
 from bisect import bisect_right
+from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
 from enum import Enum, auto
@@ -685,6 +686,32 @@ class SecurityRelatedTransaction(Transaction, ABC):
     def _get_shares(self, account: SecurityAccount | None) -> Decimal: ...
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class _SecurityTransactionState:
+    """Validated attributes of a SecurityTransaction."""
+
+    description: str
+    datetime_: datetime
+    type_: SecurityTransactionType
+    security: Security
+    shares: Decimal
+    amount_per_share: CashAmount
+    security_account: SecurityAccount
+    cash_account: CashAccount
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class _SecurityTransferState:
+    """Validated attributes of a SecurityTransfer."""
+
+    description: str
+    datetime_: datetime
+    security: Security
+    shares: Decimal
+    sender: SecurityAccount
+    recipient: SecurityAccount
+
+
 class SecurityTransaction(CashRelatedTransaction, SecurityRelatedTransaction):
     __slots__ = (
         "_amount",
@@ -848,24 +875,7 @@ class SecurityTransaction(CashRelatedTransaction, SecurityRelatedTransaction):
         cash_account: CashAccount | None = None,
         block_account_update: bool = False,
     ) -> None:
-        if description is None:
-            description = self._description
-        if datetime_ is None:
-            datetime_ = self._datetime
-        if type_ is None:
-            type_ = self._type
-        if security is None:
-            security = self._security
-        if shares is None:
-            shares = self._shares
-        if amount_per_share is None:
-            amount_per_share = self._amount_per_share
-        if security_account is None:
-            security_account = self._security_account
-        if cash_account is None:
-            cash_account = self._cash_account
-
-        self.validate_attributes(
+        state = self.validate_attributes(
             description=description,
             datetime_=datetime_,
             type_=type_,
@@ -875,18 +885,7 @@ class SecurityTransaction(CashRelatedTransaction, SecurityRelatedTransaction):
             security_account=security_account,
             cash_account=cash_account,
         )
-
-        self._set_attributes(
-            description=description,
-            datetime_=datetime_,
-            type_=type_,
-            security=security,
-            shares=shares,
-            amount_per_share=amount_per_share,
-            security_account=security_account,
-            cash_account=cash_account,
-            block_account_update=block_account_update,
-        )
+        self.apply_state(state, block_account_update=block_account_update)
 
     def validate_attributes(
         self,
@@ -899,7 +898,10 @@ class SecurityTransaction(CashRelatedTransaction, SecurityRelatedTransaction):
         amount_per_share: CashAmount | None = None,
         security_account: SecurityAccount | None = None,
         cash_account: CashAccount | None = None,
-    ) -> None:
+    ) -> _SecurityTransactionState:
+        """Returns the state resulting from the provided attributes if they are all
+        valid. Parameters set to None keep their value."""
+
         if description is None:
             description = self._description
         if datetime_ is None:
@@ -925,6 +927,16 @@ class SecurityTransaction(CashRelatedTransaction, SecurityRelatedTransaction):
         self._validate_cash_account(cash_account, security.currency)
         self._validate_security_account(security_account)
         self._validate_amount(amount_per_share, cash_account.currency)
+        return _SecurityTransactionState(
+            description=description,
+            datetime_=datetime_,
+            type_=type_,
+            security=security,
+            shares=Decimal(shares).normalize(),
+            amount_per_share=amount_per_share,
+            security_account=security_account,
+            cash_account=cash_account,
+        )
 
     def get_amount_for_tag(self, tag: Attribute) -> CashAmount:
         if self._type != SecurityTransactionType.DIVIDEND:
@@ -937,66 +949,36 @@ class SecurityTransaction(CashRelatedTransaction, SecurityRelatedTransaction):
             )
         return self._amount
 
-    def _set_attributes(
+    def apply_state(
         self,
+        state: _SecurityTransactionState,
         *,
-        description: str,
-        datetime_: datetime,
-        type_: SecurityTransactionType,
-        security: Security,
-        shares: Decimal | int | str,
-        amount_per_share: CashAmount,
-        security_account: SecurityAccount,
-        cash_account: CashAccount,
         block_account_update: bool = False,
     ) -> None:
-        update_cash_account = False
-        update_security_account = False
+        """Sets a state returned by validate_attributes of this object. The object
+        must not be changed between the two calls."""
 
+        values_changed = (
+            not block_account_update
+            and hasattr(self, "_type")
+            and (self._type, self._security, self._shares, self._amount_per_share)
+            != (state.type_, state.security, state.shares, state.amount_per_share)
+        )
         datetime_changed = self._set_common_attributes(
-            description=description,
-            datetime_=datetime_,
+            description=state.description,
+            datetime_=state.datetime_,
             block_account_update=block_account_update,
         )
-        update_cash_account = update_cash_account or datetime_changed
-        update_security_account = update_security_account or datetime_changed
-
-        if not block_account_update and hasattr(self, "_type"):
-            if not update_cash_account:
-                update_cash_account = self._type != type_
-            if not update_security_account:
-                update_security_account = self._type != type_
-        self._type = type_
-
-        if not block_account_update and hasattr(self, "_security"):
-            if not update_cash_account:
-                update_cash_account = self._security != security
-            if not update_security_account:
-                update_security_account = self._security != security
-        self._security = security
-
-        _shares = Decimal(shares).normalize()
-        if not block_account_update and hasattr(self, "_shares"):
-            if not update_cash_account:
-                update_cash_account = self._shares != _shares
-            if not update_security_account:
-                update_security_account = self._shares != _shares
-        self._shares = _shares
-
-        if (
-            not block_account_update
-            and hasattr(self, "_amount_per_share")
-            and not update_cash_account
-        ):
-            update_cash_account = self._amount_per_share != amount_per_share
-        self._amount_per_share = amount_per_share
+        self._type = state.type_
+        self._security = state.security
+        self._shares = state.shares
+        self._amount_per_share = state.amount_per_share
 
         self._update_cached_data()
         self._set_accounts(
-            security_account,
-            cash_account,
-            update_cash_account=update_cash_account,
-            update_security_account=update_security_account,
+            state.security_account,
+            state.cash_account,
+            update=datetime_changed or values_changed,
         )
 
     def _update_cached_data(self) -> None:
@@ -1008,8 +990,7 @@ class SecurityTransaction(CashRelatedTransaction, SecurityRelatedTransaction):
         security_account: SecurityAccount,
         cash_account: CashAccount,
         *,
-        update_cash_account: bool,
-        update_security_account: bool,
+        update: bool,
     ) -> None:
         add_security_account = True
         add_cash_account = True
@@ -1030,12 +1011,12 @@ class SecurityTransaction(CashRelatedTransaction, SecurityRelatedTransaction):
 
         if add_security_account:
             self._security_account.add_transaction(self)
-        elif update_security_account:
+        elif update:
             self._security_account.update()
 
         if add_cash_account:
             self._cash_account.add_transaction(self)
-        elif update_cash_account:
+        elif update:
             self._cash_account.update()
 
     def _validate_type(self, type_: SecurityTransactionType) -> None:
@@ -1202,20 +1183,7 @@ class SecurityTransfer(SecurityRelatedTransaction):
         recipient: SecurityAccount | None = None,
         block_account_update: bool = False,
     ) -> None:
-        if description is None:
-            description = self._description
-        if datetime_ is None:
-            datetime_ = self._datetime
-        if security is None:
-            security = self._security
-        if shares is None:
-            shares = self._shares
-        if sender is None:
-            sender = self._sender
-        if recipient is None:
-            recipient = self._recipient
-
-        self.validate_attributes(
+        state = self.validate_attributes(
             description=description,
             datetime_=datetime_,
             security=security,
@@ -1223,16 +1191,7 @@ class SecurityTransfer(SecurityRelatedTransaction):
             sender=sender,
             recipient=recipient,
         )
-
-        self._set_attributes(
-            description=description,
-            datetime_=datetime_,
-            security=security,
-            shares=shares,
-            sender=sender,
-            recipient=recipient,
-            block_account_update=block_account_update,
-        )
+        self.apply_state(state, block_account_update=block_account_update)
 
     def validate_attributes(
         self,
@@ -1243,7 +1202,10 @@ class SecurityTransfer(SecurityRelatedTransaction):
         shares: int | Decimal | str | None = None,
         sender: SecurityAccount | None = None,
         recipient: SecurityAccount | None = None,
-    ) -> None:
+    ) -> _SecurityTransferState:
+        """Returns the state resulting from the provided attributes if they are all
+        valid. Parameters set to None keep their value."""
+
         if description is None:
             description = self._description
         if datetime_ is None:
@@ -1262,51 +1224,46 @@ class SecurityTransfer(SecurityRelatedTransaction):
         self._validate_security(security)
         self._validate_shares(shares, security.shares_decimals)
         self._validate_accounts(sender, recipient)
-
-    def _set_attributes(
-        self,
-        *,
-        description: str,
-        datetime_: datetime,
-        security: Security,
-        shares: Decimal | int | str,
-        sender: SecurityAccount,
-        recipient: SecurityAccount,
-        block_account_update: bool = False,
-    ) -> None:
-        update_accounts = False
-
-        update_accounts = self._set_common_attributes(
+        return _SecurityTransferState(
             description=description,
             datetime_=datetime_,
-            block_account_update=block_account_update,
+            security=security,
+            shares=Decimal(shares).normalize(),
+            sender=sender,
+            recipient=recipient,
         )
 
-        if (
+    def apply_state(
+        self, state: _SecurityTransferState, *, block_account_update: bool = False
+    ) -> None:
+        """Sets a state returned by validate_attributes of this object. The object
+        must not be changed between the two calls."""
+
+        values_changed = (
             not block_account_update
             and hasattr(self, "_security")
-            and not update_accounts
-        ):
-            update_accounts = self._security != security
-        self._security = security
+            and (self._security, self._shares) != (state.security, state.shares)
+        )
+        datetime_changed = self._set_common_attributes(
+            description=state.description,
+            datetime_=state.datetime_,
+            block_account_update=block_account_update,
+        )
+        self._security = state.security
+        self._shares = state.shares
 
-        normalized_shares = Decimal(shares).normalize()
-        if (
-            not block_account_update
-            and hasattr(self, "_shares")
-            and not update_accounts
-        ):
-            update_accounts = self._shares != normalized_shares
-        self._shares = normalized_shares
-
-        self._set_accounts(sender, recipient, update_accounts=update_accounts)
+        self._set_accounts(
+            state.sender,
+            state.recipient,
+            update=datetime_changed or values_changed,
+        )
 
     def _set_accounts(
         self,
         sender: SecurityAccount,
         recipient: SecurityAccount,
         *,
-        update_accounts: bool,
+        update: bool,
     ) -> None:
         add_sender = True
         add_recipient = True
@@ -1327,12 +1284,12 @@ class SecurityTransfer(SecurityRelatedTransaction):
 
         if add_sender:
             self._sender.add_transaction(self)
-        elif update_accounts:
+        elif update:
             self._sender.update()
 
         if add_recipient:
             self._recipient.add_transaction(self)
-        elif update_accounts:
+        elif update:
             self._recipient.update()
 
     def _validate_accounts(
