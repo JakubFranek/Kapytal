@@ -1,7 +1,6 @@
 from typing import Any
 lazy from collections.abc import Collection
 lazy from datetime import date, datetime
-lazy from uuid import UUID
 
 from src.models.base_classes.account import Account
 from src.models.base_classes.transaction import Transaction
@@ -52,16 +51,7 @@ class ConcreteTransaction(Transaction):
 
 
 class ConcreteAccount(Account):
-    __slots__ = (
-        "_balances",
-        "_name",
-        "_parent",
-        "_uuid",
-        "allow_update_balance",
-        "event_balance_updated",
-    )
-    allow_update_balance: bool
-    _uuid: UUID
+    __slots__ = ("_balances",)
 
     @property
     def transactions(self) -> tuple[Transaction, ...]:

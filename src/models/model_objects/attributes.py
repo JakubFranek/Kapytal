@@ -1,6 +1,5 @@
 from enum import Enum, auto
 from typing import Any
-lazy from uuid import UUID
 
 from src.models.custom_exceptions import NotFoundError
 from src.models.mixins.name_mixin import NameMixin
@@ -32,7 +31,6 @@ class CategoryType(Enum):
 
 class Attribute(NameMixin):
     __slots__ = ("_name", "_type")
-    _name: str
 
     ALLOW_SLASH = True
 
@@ -72,8 +70,6 @@ class Category(NameMixin, UUIDMixin):
         "_type",
         "_uuid",
     )
-    _name: str
-    _uuid: UUID
     _type: CategoryType
     _parent: Category | None
     _children: list[Category]

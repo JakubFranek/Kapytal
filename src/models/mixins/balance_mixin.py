@@ -6,10 +6,11 @@ lazy from src.models.model_objects.currency_objects import CashAmount, Currency
 
 class BalanceMixin(ABC):
     __slots__ = ()
+    event_balance_updated: Event
 
     def __init__(self, *args: object, **kwargs: object) -> None:
         super().__init__(*args, **kwargs)
-        self.event_balance_updated = Event()
+        self.event_balance_updated = Event()  # ty: ignore[missing-slot]
 
     @property
     @abstractmethod
@@ -19,11 +20,3 @@ class BalanceMixin(ABC):
 
     @abstractmethod
     def get_balance(self, currency: Currency) -> CashAmount: ...
-
-    @property
-    @abstractmethod
-    def event_balance_updated(self) -> Event: ...
-
-    @event_balance_updated.setter
-    @abstractmethod
-    def event_balance_updated(self, value: Event) -> None: ...

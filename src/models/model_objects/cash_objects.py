@@ -36,7 +36,6 @@ from src.models.model_objects.currency_objects import (
 from src.models.user_settings import user_settings
 from src.utilities.constants import IBAN_LENGTHS
 lazy from src.models.model_objects.account_group import AccountGroup
-lazy from src.presenters.utilities.event import Event
 
 
 class UnrelatedTransactionError(ValueError):
@@ -93,16 +92,8 @@ class CashAccount(Account):
         "_daily_balances",
         "_iban",
         "_initial_balance",
-        "_name",
-        "_parent",
         "_transactions",
-        "_uuid",
-        "allow_update_balance",
-        "event_balance_updated",
     )
-    _uuid: UUID
-    _parent: AccountGroup | None
-    event_balance_updated: Event
 
     def __init__(
         self,

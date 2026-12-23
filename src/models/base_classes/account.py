@@ -16,7 +16,15 @@ class UnrelatedAccountError(ValueError):
 
 
 class Account(NameMixin, UUIDMixin, BalanceMixin, ABC):
-    __slots__ = ()
+    __slots__ = (
+        "_name",
+        "_parent",
+        "_uuid",
+        "allow_update_balance",
+        "event_balance_updated",
+    )
+    _parent: AccountGroup | None
+    allow_update_balance: bool
 
     def __init__(self, name: str, parent: AccountGroup | None = None) -> None:
         super().__init__(name=name)
@@ -69,24 +77,8 @@ class Account(NameMixin, UUIDMixin, BalanceMixin, ABC):
         # which is not necessarily the latest!
         ...
 
-    @property
-    @abstractmethod
-    def _parent(self) -> AccountGroup | None: ...
-
-    @_parent.setter
-    @abstractmethod
-    def _parent(self, value: AccountGroup | None) -> None: ...
-
     @abstractmethod
     def serialize(self) -> dict[str, Any]: ...
-
-    @property
-    @abstractmethod
-    def allow_update_balance(self) -> bool: ...
-
-    @allow_update_balance.setter
-    @abstractmethod
-    def allow_update_balance(self, value: bool) -> None: ...
 
     @abstractmethod
     def update(self) -> None: ...

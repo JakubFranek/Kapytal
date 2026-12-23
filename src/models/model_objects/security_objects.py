@@ -64,8 +64,6 @@ class Security(NameMixin, UUIDMixin):
         "_uuid",
         "event_price_updated",
     )
-    _name: str
-    _uuid: UUID
 
     ALLOW_SLASH = True
     TYPE_MIN_LENGTH = 1
@@ -337,19 +335,11 @@ class Security(NameMixin, UUIDMixin):
 class SecurityAccount(Account):
     __slots__ = (
         "_balances",
-        "_name",
-        "_parent",
         "_related_securities",
         "_securities_history",
         "_transactions",
-        "_uuid",
-        "allow_update_balance",
-        "event_balance_updated",
     )
-    _uuid: UUID
-    _parent: AccountGroup | None
     _balances: tuple[CashAmount, ...]
-    event_balance_updated: Event
 
     def __init__(self, name: str, parent: AccountGroup | None = None) -> None:
         self._securities_history: list[tuple[datetime, dict[Security, Decimal]]] = []

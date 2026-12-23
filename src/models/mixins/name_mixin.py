@@ -1,4 +1,4 @@
-from abc import ABC, abstractmethod
+from abc import ABC
 from typing import ClassVar
 
 from src.models.custom_exceptions import InvalidCharacterError
@@ -18,6 +18,8 @@ class NameMixin(ABC):
     # in JSON de/serialization
     # TODO: allow colons and solve this in a more elegant way?
     ALLOW_COLON: ClassVar[bool] = False
+
+    _name: str
 
     def __init__(
         self,
@@ -56,12 +58,4 @@ class NameMixin(ABC):
                 f"Colons in {self.__class__.__name__}.name are forbidden."
             )
 
-        self._name = name
-
-    @property
-    @abstractmethod
-    def _name(self) -> str: ...
-
-    @_name.setter
-    @abstractmethod
-    def _name(self, value: str) -> None: ...
+        self._name = name  # ty: ignore[missing-slot]
