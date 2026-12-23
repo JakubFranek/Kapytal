@@ -3,7 +3,6 @@ from datetime import datetime, time
 lazy from collections.abc import Collection
 lazy from uuid import UUID
 
-from src.models.mixins.copyable_mixin import CopyableMixin
 from src.models.transaction_filters.account_filter import AccountFilter
 from src.models.transaction_filters.base_transaction_filter import (
     BaseTransactionFilter,
@@ -58,7 +57,7 @@ def set_maximum_time(datetime_: datetime) -> datetime:
     )
 
 
-class TransactionFilter(CopyableMixin):
+class TransactionFilter:
     __slots__ = (
         "_account_filter",
         "_all_pass",

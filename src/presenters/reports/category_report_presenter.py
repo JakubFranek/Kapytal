@@ -5,8 +5,8 @@ from PyQt6.QtCore import QSortFilterProxyModel, Qt
 from PyQt6.QtWidgets import QApplication
 from src.models.custom_exceptions import InvalidOperationError
 from src.models.model_objects.cash_objects import (
-    CashTransaction,
     CashTransactionType,
+    CategorizedCashTransaction,
     RefundTransaction,
 )
 from src.models.statistics.category_stats import (
@@ -209,7 +209,7 @@ class CategoryReportPresenter:
             else self._expense_stats[period]
         )
 
-        transactions: set[CashTransaction | RefundTransaction] = set()
+        transactions: set[CategorizedCashTransaction] = set()
         if path == "Total":
             for category_stats in data:
                 if category_stats.category.parent is not None:
@@ -235,7 +235,7 @@ class CategoryReportPresenter:
             else self._expense_stats[period]
         )
 
-        transactions: set[CashTransaction | RefundTransaction] = set()
+        transactions: set[CategorizedCashTransaction] = set()
         for category_stats in data:
             if category_stats.category.path == path:
                 transactions = category_stats.transactions
@@ -289,11 +289,11 @@ class CategoryReportPresenter:
 
 def _filter_transactions(
     transactions: Collection[Transaction],
-) -> tuple[CashTransaction | RefundTransaction, ...]:
+) -> tuple[CategorizedCashTransaction, ...]:
     return tuple(
         transaction
         for transaction in transactions
-        if isinstance(transaction, CashTransaction | RefundTransaction)
+        if isinstance(transaction, CategorizedCashTransaction)
     )
 
 
@@ -333,7 +333,7 @@ def separate_income_and_expense_stats(
 def separate_stats(
     income_stats: list[CategoryStats],
     expense_stats: list[CategoryStats],
-    transactions: Collection[CashTransaction | RefundTransaction],
+    transactions: Collection[CategorizedCashTransaction],
     category: Category,
     currency: Currency,
     divisor: int = 1,

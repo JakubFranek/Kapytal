@@ -3,7 +3,6 @@ from typing import Any
 lazy from datetime import date
 
 from src.models.mixins.balance_mixin import BalanceMixin
-from src.models.mixins.copyable_mixin import CopyableMixin
 from src.models.mixins.name_mixin import NameMixin
 from src.models.mixins.uuid_mixin import UUIDMixin
 from src.models.model_objects.account_group import AccountGroup
@@ -16,8 +15,16 @@ class UnrelatedAccountError(ValueError):
     not relate to it."""
 
 
-class Account(CopyableMixin, NameMixin, UUIDMixin, BalanceMixin, ABC):
-    __slots__ = ()
+class Account(NameMixin, UUIDMixin, BalanceMixin, ABC):
+    __slots__ = (
+        "_name",
+        "_parent",
+        "_uuid",
+        "allow_update_balance",
+        "event_balance_updated",
+    )
+    _parent: AccountGroup | None
+    allow_update_balance: bool
 
     def __init__(self, name: str, parent: AccountGroup | None = None) -> None:
         super().__init__(name=name)
@@ -70,24 +77,8 @@ class Account(CopyableMixin, NameMixin, UUIDMixin, BalanceMixin, ABC):
         # which is not necessarily the latest!
         ...
 
-    @property
-    @abstractmethod
-    def _parent(self) -> AccountGroup | None: ...
-
-    @_parent.setter
-    @abstractmethod
-    def _parent(self, value: AccountGroup | None) -> None: ...
-
     @abstractmethod
     def serialize(self) -> dict[str, Any]: ...
-
-    @property
-    @abstractmethod
-    def allow_update_balance(self) -> bool: ...
-
-    @allow_update_balance.setter
-    @abstractmethod
-    def allow_update_balance(self, value: bool) -> None: ...
 
     @abstractmethod
     def update(self) -> None: ...

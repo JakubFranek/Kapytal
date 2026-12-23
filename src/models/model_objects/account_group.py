@@ -7,7 +7,6 @@ from src.models.mixins.name_mixin import NameMixin
 from src.models.mixins.uuid_mixin import UUIDMixin
 lazy from src.models.base_classes.account import Account
 lazy from src.models.model_objects.currency_objects import CashAmount, Currency
-lazy from src.presenters.utilities.event import Event
 
 
 class AccountGroup(NameMixin, BalanceMixin, UUIDMixin):
@@ -19,10 +18,7 @@ class AccountGroup(NameMixin, BalanceMixin, UUIDMixin):
         "_uuid",
         "event_balance_updated",
     )
-    _name: str
-    _uuid: UUID
     _balances: tuple[CashAmount, ...]
-    event_balance_updated: Event
     _children: list[AccountGroup | Account]
 
     def __init__(

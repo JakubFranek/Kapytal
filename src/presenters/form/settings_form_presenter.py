@@ -115,7 +115,7 @@ class SettingsFormPresenter:
             self._view.number_format != user_settings.settings.number_format
         )
 
-        settings_copy = copy.copy(user_settings.settings)
+        settings_backup_copy = copy.copy(user_settings.settings)
         try:
             user_settings.settings.backups_max_size_bytes = backup_size_limit_bytes
             user_settings.settings.logs_max_size_bytes = logs_size_limit_bytes
@@ -136,7 +136,7 @@ class SettingsFormPresenter:
             user_settings.settings.number_format = self._view.number_format
         except Exception as exception:
             handle_exception(exception)
-            user_settings.settings = settings_copy
+            user_settings.settings = settings_backup_copy
             return
 
         user_settings.save()

@@ -5,9 +5,8 @@ from hypothesis import assume, given
 from hypothesis import strategies as st
 from src.models.model_objects.cash_objects import (
     CashRelatedTransaction,
-    CashTransaction,
     CashTransfer,
-    RefundTransaction,
+    CategorizedCashTransaction,
 )
 from src.models.model_objects.currency_objects import (
     CashAmount,
@@ -34,9 +33,7 @@ def check_transaction(filter_: CashAmountFilter, transaction: Transaction) -> bo
     if not isinstance(transaction, CashRelatedTransaction):
         return True
     if filter_.mode == FilterMode.KEEP:
-        if isinstance(
-            transaction, CashTransaction | SecurityTransaction | RefundTransaction
-        ):
+        if isinstance(transaction, CategorizedCashTransaction | SecurityTransaction):
             amounts = (transaction.amount,)
         elif isinstance(transaction, CashTransfer):
             amounts = (transaction.amount_sent, transaction.amount_received)
@@ -44,9 +41,7 @@ def check_transaction(filter_: CashAmountFilter, transaction: Transaction) -> bo
             raise TypeError(f"Unexpected transaction type: {type(transaction)}")
         amounts = tuple(amount.convert(filter_._currency) for amount in amounts)
         return any(filter_.minimum <= amount <= filter_.maximum for amount in amounts)
-    if isinstance(
-        transaction, CashTransaction | SecurityTransaction | RefundTransaction
-    ):
+    if isinstance(transaction, CategorizedCashTransaction | SecurityTransaction):
         amounts = (transaction.amount,)
     elif isinstance(transaction, CashTransfer):
         amounts = (transaction.amount_sent, transaction.amount_received)

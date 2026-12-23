@@ -7,7 +7,6 @@ from functools import total_ordering
 from typing import Any, Self, overload
 lazy from collections.abc import Collection
 
-from src.models.mixins.copyable_mixin import CopyableMixin
 from src.models.mixins.json_serializable_mixin import JSONSerializableMixin
 from src.presenters.utilities.event import Event
 from src.utilities.formatting import quantizers
@@ -26,7 +25,7 @@ class ConversionFactorNotFoundError(ValueError):
     for the given Currency pair."""
 
 
-class Currency(CopyableMixin, JSONSerializableMixin):
+class Currency(JSONSerializableMixin):
     __slots__ = (
         "_code",
         "_decimals",
@@ -201,7 +200,7 @@ class Currency(CopyableMixin, JSONSerializableMixin):
         return Currency(code=data["code"], decimals=data["decimals"])
 
 
-class ExchangeRate(CopyableMixin):
+class ExchangeRate:
     __slots__ = (
         "_earliest_date",
         "_latest_date",
@@ -432,7 +431,7 @@ class ExchangeRate(CopyableMixin):
 
 
 @total_ordering
-class CashAmount(CopyableMixin):
+class CashAmount:
     """An immutable object comprising of Decimal value and a Currency."""
 
     ROUNDED_MAX_ZEROES = 4

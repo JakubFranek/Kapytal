@@ -5,7 +5,7 @@ lazy from collections.abc import Collection, Sequence
 from src.models.model_objects.cash_objects import (
     CashTransaction,
     CashTransactionType,
-    RefundTransaction,
+    CategorizedCashTransaction,
 )
 from src.models.statistics.common_classes import TransactionBalance
 lazy from src.models.model_objects.attributes import Category
@@ -18,7 +18,7 @@ class CategoryStats:
     transactions_self: int | float
     transactions_total: int | float
     balance: CashAmount
-    transactions: set[CashTransaction | RefundTransaction] = field(default_factory=set)
+    transactions: set[CategorizedCashTransaction] = field(default_factory=set)
 
     def update_transaction_counts(self) -> None:
         """Updates transactions_self and transactions_total based on the current
@@ -113,7 +113,7 @@ def calculate_periodic_totals_and_averages(
 
 
 def calculate_periodic_category_stats(
-    transactions: Collection[CashTransaction | RefundTransaction],
+    transactions: Collection[CategorizedCashTransaction],
     base_currency: Currency,
     all_categories: Collection[Category],
     period_format: str = "%B %Y",
@@ -123,7 +123,7 @@ def calculate_periodic_category_stats(
     start_date = transactions[0].datetime_
     end_date = transactions[-1].datetime_
 
-    transactions_by_period: dict[str, list[CashTransaction | RefundTransaction]] = {}
+    transactions_by_period: dict[str, list[CategorizedCashTransaction]] = {}
 
     # Generate all period keys (example: daily periods)
     current_date = start_date
@@ -149,7 +149,7 @@ def calculate_periodic_category_stats(
 
 
 def calculate_category_stats(
-    transactions: Collection[CashTransaction | RefundTransaction],
+    transactions: Collection[CategorizedCashTransaction],
     base_currency: Currency,
     categories: Collection[Category],
 ) -> dict[Category, CategoryStats]:

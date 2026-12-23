@@ -8,7 +8,6 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from src.models.mixins.copyable_mixin import CopyableMixin
 from src.models.mixins.json_serializable_mixin import JSONSerializableMixin
 from src.views.constants import TransactionTableColumn
 from tzlocal import get_localzone_name
@@ -25,7 +24,7 @@ class NumberFormat(Enum):
     SEP_NONE_DECIMAL_POINT = "1234.5678"
 
 
-class UserSettings(JSONSerializableMixin, CopyableMixin):
+class UserSettings(JSONSerializableMixin):
     """This class is intended to be instantiated only once, within user_settings."""
 
     __slots__ = (

@@ -14,7 +14,6 @@ lazy from collections.abc import Collection
 from src.models.base_classes.account import Account, UnrelatedAccountError
 from src.models.base_classes.transaction import Transaction
 from src.models.custom_exceptions import InvalidCharacterError, TransferSameAccountError
-from src.models.mixins.copyable_mixin import CopyableMixin
 from src.models.mixins.name_mixin import NameMixin
 from src.models.mixins.uuid_mixin import UUIDMixin
 from src.models.model_objects.cash_objects import CashAccount, CashRelatedTransaction
@@ -48,7 +47,7 @@ class SharesType(Enum):
     PAID_DIVIDEND = auto()
 
 
-class Security(CopyableMixin, NameMixin, UUIDMixin):
+class Security(NameMixin, UUIDMixin):
     __slots__ = (
         "_currency",
         "_earliest_date",
@@ -65,8 +64,6 @@ class Security(CopyableMixin, NameMixin, UUIDMixin):
         "_uuid",
         "event_price_updated",
     )
-    _name: str
-    _uuid: UUID
 
     ALLOW_SLASH = True
     TYPE_MIN_LENGTH = 1
@@ -338,19 +335,11 @@ class Security(CopyableMixin, NameMixin, UUIDMixin):
 class SecurityAccount(Account):
     __slots__ = (
         "_balances",
-        "_name",
-        "_parent",
         "_related_securities",
         "_securities_history",
         "_transactions",
-        "_uuid",
-        "allow_update_balance",
-        "event_balance_updated",
     )
-    _uuid: UUID
-    _parent: AccountGroup | None
     _balances: tuple[CashAmount, ...]
-    event_balance_updated: Event
 
     def __init__(self, name: str, parent: AccountGroup | None = None) -> None:
         self._securities_history: list[tuple[datetime, dict[Security, Decimal]]] = []
@@ -635,7 +624,7 @@ class SecurityAccount(Account):
 
 
 class SecurityRelatedTransaction(Transaction, ABC):
-    __slots__ = ()
+    __slots__ = ("_security", "_shares")
     _security: Security
     _shares: Decimal
 
@@ -702,31 +691,15 @@ class SecurityTransaction(CashRelatedTransaction, SecurityRelatedTransaction):
         "_amount_negative",
         "_amount_per_share",
         "_cash_account",
-        "_chronological_key",
-        "_datetime",
-        "_datetime_created",
-        "_description",
-        "_security",
         "_security_account",
-        "_shares",
-        "_tags",
         "_type",
-        "_uuid",
     )
-    _uuid: UUID
-    _datetime: datetime
-    _datetime_created: datetime
-    _description: str
     _type: SecurityTransactionType
-    _security: Security
-    _shares: Decimal
     _amount_per_share: CashAmount
     _security_account: SecurityAccount
     _cash_account: CashAccount
     _amount: CashAmount
     _amount_negative: CashAmount
-    _tags: frozenset[Attribute]
-    _chronological_key: str | None
 
     def __init__(
         self,
@@ -1111,28 +1084,9 @@ class SecurityTransaction(CashRelatedTransaction, SecurityRelatedTransaction):
 
 
 class SecurityTransfer(SecurityRelatedTransaction):
-    __slots__ = (
-        "_chronological_key",
-        "_datetime",
-        "_datetime_created",
-        "_description",
-        "_recipient",
-        "_security",
-        "_sender",
-        "_shares",
-        "_tags",
-        "_uuid",
-    )
-    _uuid: UUID
-    _datetime: datetime
-    _datetime_created: datetime
-    _description: str
-    _security: Security
-    _shares: Decimal
+    __slots__ = ("_recipient", "_sender")
     _sender: SecurityAccount
     _recipient: SecurityAccount
-    _tags: frozenset[Attribute]
-    _chronological_key: str | None
 
     def __init__(
         self,

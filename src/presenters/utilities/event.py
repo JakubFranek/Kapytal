@@ -1,5 +1,3 @@
-
-
 class Event(list):
     """Event subscription.
 

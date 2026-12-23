@@ -10,6 +10,7 @@ from src.models.model_objects.cash_objects import (
     CashTransaction,
     CashTransactionType,
     CashTransfer,
+    CategorizedCashTransaction,
     RefundTransaction,
 )
 from src.models.model_objects.currency_objects import (
@@ -358,13 +359,13 @@ class TransactionTableModel(QAbstractTableModel):
                 return icons.security_account
         if (
             column == TransactionTableColumn.CATEGORY
-            and isinstance(transaction, CashTransaction | RefundTransaction)
+            and isinstance(transaction, CategorizedCashTransaction)
             and transaction.are_categories_split
         ):
             return icons.split_attribute
         if (
             column == TransactionTableColumn.TAG
-            and isinstance(transaction, CashTransaction | RefundTransaction)
+            and isinstance(transaction, CategorizedCashTransaction)
             and transaction.are_tags_split
         ):
             return icons.split_attribute
@@ -483,7 +484,7 @@ class TransactionTableModel(QAbstractTableModel):
 
     @staticmethod
     def _get_transaction_account(transaction: Transaction) -> str:
-        if isinstance(transaction, CashTransaction | RefundTransaction):
+        if isinstance(transaction, CategorizedCashTransaction):
             return transaction.account.path
         return ""
 
@@ -497,7 +498,7 @@ class TransactionTableModel(QAbstractTableModel):
 
     @staticmethod
     def _get_transaction_payee(transaction: Transaction) -> str:
-        if isinstance(transaction, CashTransaction | RefundTransaction):
+        if isinstance(transaction, CategorizedCashTransaction):
             return transaction.payee.name
         return ""
 
@@ -577,7 +578,7 @@ class TransactionTableModel(QAbstractTableModel):
         self, transaction: Transaction, *, base: bool
     ) -> float:
         amount = None
-        if isinstance(transaction, CashTransaction | RefundTransaction):
+        if isinstance(transaction, CategorizedCashTransaction):
             amount = transaction.get_amount(transaction.account)
         if isinstance(transaction, SecurityTransaction):
             amount = transaction.get_amount(transaction.cash_account)
@@ -611,7 +612,7 @@ class TransactionTableModel(QAbstractTableModel):
 
     @staticmethod
     def _get_transaction_category(transaction: Transaction) -> str:
-        if isinstance(transaction, CashTransaction | RefundTransaction):
+        if isinstance(transaction, CategorizedCashTransaction):
             if not transaction.are_categories_split:
                 return transaction.category_amount_pairs[0][0].path
             return _get_split_category_string(transaction.category_amount_pairs)
@@ -619,7 +620,7 @@ class TransactionTableModel(QAbstractTableModel):
 
     @staticmethod
     def _get_transaction_tags(transaction: Transaction) -> str:
-        if isinstance(transaction, CashTransaction | RefundTransaction):
+        if isinstance(transaction, CategorizedCashTransaction):
             if transaction.are_tags_split:
                 tag_names: list[str] = []
                 for tag, amount in transaction.tag_amount_pairs:

@@ -10,8 +10,7 @@ from src.views import colors
 lazy from PyQt6.QtWidgets import QTableView
 lazy from src.models.model_objects.attributes import Attribute
 lazy from src.models.model_objects.cash_objects import (
-    CashTransaction,
-    RefundTransaction,
+    CategorizedCashTransaction,
 )
 lazy from src.models.statistics.attribute_stats import AttributeStats
 lazy from src.models.statistics.common_classes import TransactionBalance
@@ -30,7 +29,7 @@ ALIGNMENT_RIGHT = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
 @dataclass
 class Cell:
     value: Decimal
-    transactions: set[CashTransaction | RefundTransaction] = field(default_factory=set)
+    transactions: set[CategorizedCashTransaction] = field(default_factory=set)
 
     def __add__(self, other: Self) -> Self:
         if other == 0:
@@ -195,7 +194,7 @@ class PeriodicAttributeStatsTableModel(QAbstractTableModel):
 
     def get_selected_transactions(
         self,
-    ) -> tuple[tuple[CashTransaction | RefundTransaction, ...], str, str]:
+    ) -> tuple[tuple[CategorizedCashTransaction, ...], str, str]:
         """Returns a tuple of selected Transactions, period and name."""
         indexes = self._view.selectedIndexes()
         if len(indexes) != 1:

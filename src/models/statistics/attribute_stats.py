@@ -7,6 +7,7 @@ lazy from collections.abc import Set as AbstractSet
 from src.models.model_objects.attributes import Attribute, AttributeType
 from src.models.model_objects.cash_objects import (
     CashTransaction,
+    CategorizedCashTransaction,
     RefundTransaction,
 )
 from src.models.model_objects.security_objects import (
@@ -23,8 +24,8 @@ class AttributeStats:
     attribute: Attribute
     no_of_transactions: int
     balance: CashAmount
-    transactions: set[CashTransaction | RefundTransaction | SecurityTransaction] = (
-        field(default_factory=set)
+    transactions: set[CategorizedCashTransaction | SecurityTransaction] = field(
+        default_factory=set
     )
 
 
@@ -55,16 +56,16 @@ def calculate_periodic_totals_and_averages(
         target[attribute].add_transaction_balance(transactions, balance)
 
     def split_income_expense(
-        transactions: set[CashTransaction | RefundTransaction | SecurityTransaction],
+        transactions: set[CategorizedCashTransaction | SecurityTransaction],
     ) -> tuple[
-        set[CashTransaction | RefundTransaction | SecurityTransaction],
-        set[CashTransaction | RefundTransaction | SecurityTransaction],
+        set[CategorizedCashTransaction | SecurityTransaction],
+        set[CategorizedCashTransaction | SecurityTransaction],
     ]:
         income = {
             transaction
             for transaction in transactions
             if (
-                isinstance(transaction, (CashTransaction, RefundTransaction))
+                isinstance(transaction, CategorizedCashTransaction)
                 and transaction.get_amount().value_normalized > 0
             )
             or (
@@ -85,7 +86,7 @@ def calculate_periodic_totals_and_averages(
         }
 
     def get_transaction_amount(
-        transaction: CashTransaction | RefundTransaction | SecurityTransaction,
+        transaction: CategorizedCashTransaction | SecurityTransaction,
         attribute: Attribute,
         currency: Currency,
     ) -> CashAmount:
@@ -158,7 +159,7 @@ def calculate_periodic_totals_and_averages(
 
 
 def calculate_periodic_attribute_stats(
-    transactions: Collection[CashTransaction | RefundTransaction | SecurityTransaction],
+    transactions: Collection[CategorizedCashTransaction | SecurityTransaction],
     base_currency: Currency,
     all_attributes: Collection[Attribute],
     period_format: str = "%B %Y",
@@ -169,7 +170,7 @@ def calculate_periodic_attribute_stats(
     end_date = transactions[-1].datetime_
 
     transactions_by_period: dict[
-        str, list[CashTransaction | RefundTransaction | SecurityTransaction]
+        str, list[CategorizedCashTransaction | SecurityTransaction]
     ] = {}
 
     # Generate all period keys (example: daily periods)
@@ -248,7 +249,7 @@ def split_attribute_stats(
             income_stats
             if (
                 (
-                    isinstance(transaction, (CashTransaction, RefundTransaction))
+                    isinstance(transaction, CategorizedCashTransaction)
                     and transaction.get_amount().value_normalized > 0
                 )
                 or (
@@ -265,7 +266,7 @@ def split_attribute_stats(
 
 def add_to_stats(
     target: AttributeStats,
-    transaction: CashTransaction | RefundTransaction | SecurityTransaction,
+    transaction: CategorizedCashTransaction | SecurityTransaction,
 ) -> None:
     if target.attribute.type_ == AttributeType.TAG:
         amount = transaction.get_amount_for_tag(target.attribute)
