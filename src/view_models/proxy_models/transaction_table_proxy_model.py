@@ -1,4 +1,3 @@
-
 from PyQt6.QtCore import QModelIndex, QObject, QSortFilterProxyModel
 lazy from src.models.transaction_filters.transaction_filter import TransactionFilter
 lazy from src.view_models.transaction_table_model import TransactionTableModel

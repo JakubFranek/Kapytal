@@ -304,7 +304,7 @@ def test_calculate_periodic_totals_and_averages() -> None:
     assert category_totals[category].balance == CashAmount(3, currency)
 
 
-def test_calculate_attribute_stats_no_base_currency() -> None:
+def test_calculate_category_stats_no_base_currency() -> None:
     category_1 = Category("Category1", CategoryType.DUAL_PURPOSE)
     category_2 = Category("Category2", CategoryType.DUAL_PURPOSE)
     category_2a = Category("Category2a", CategoryType.DUAL_PURPOSE, category_2)
