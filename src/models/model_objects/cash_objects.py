@@ -473,16 +473,14 @@ class CategorizedCashTransaction(CashRelatedTransaction, ABC):
         state: _CategorizedState,
         *,
         balance_changed: bool,
-        block_account_update: bool,
     ) -> None:
-        if not block_account_update and hasattr(self, "_category_amount_pairs"):
+        if hasattr(self, "_category_amount_pairs"):
             balance_changed = balance_changed or (
                 self._category_amount_pairs != state.category_amount_pairs
             )
         datetime_changed = self._set_common_attributes(
             description=state.description,
             datetime_=state.datetime_,
-            block_account_update=block_account_update,
         )
 
         self._category_amount_pairs = state.category_amount_pairs
@@ -773,7 +771,6 @@ class CashTransaction(CategorizedCashTransaction):
         payee: Attribute | None = None,
         description: str | None = None,
         datetime_: datetime | None = None,
-        block_account_update: bool = False,
     ) -> None:
         state = self.validate_attributes(
             description=description,
@@ -784,7 +781,7 @@ class CashTransaction(CategorizedCashTransaction):
             tag_amount_pairs=tag_amount_pairs,
             payee=payee,
         )
-        self.apply_state(state, block_account_update=block_account_update)
+        self.apply_state(state)
 
     def validate_attributes(
         self,
@@ -858,22 +855,15 @@ class CashTransaction(CategorizedCashTransaction):
             payee=payee,
         )
 
-    def apply_state(
-        self, state: _CashTransactionState, *, block_account_update: bool = False
-    ) -> None:
+    def apply_state(self, state: _CashTransactionState) -> None:
         """Sets a state returned by validate_attributes of this object. The object
         must not be changed between the two calls."""
 
-        type_changed = (
-            not block_account_update
-            and hasattr(self, "_type")
-            and self._type != state.type_
-        )
+        type_changed = hasattr(self, "_type") and self._type != state.type_
         self._type = state.type_
         self._apply_categorized_state(
             state,
             balance_changed=type_changed,
-            block_account_update=block_account_update,
         )
 
     def _update_cached_data(self, currency: Currency) -> None:
@@ -1188,7 +1178,6 @@ class CashTransfer(CashRelatedTransaction):
         amount_received: CashAmount | None = None,
         sender: CashAccount | None = None,
         recipient: CashAccount | None = None,
-        block_account_update: bool = False,
     ) -> None:
         state = self.validate_attributes(
             description=description,
@@ -1198,7 +1187,7 @@ class CashTransfer(CashRelatedTransaction):
             sender=sender,
             recipient=recipient,
         )
-        self.apply_state(state, block_account_update=block_account_update)
+        self.apply_state(state)
 
     def validate_attributes(
         self,
@@ -1240,22 +1229,17 @@ class CashTransfer(CashRelatedTransaction):
             amount_received=amount_received,
         )
 
-    def apply_state(
-        self, state: _CashTransferState, *, block_account_update: bool = False
-    ) -> None:
+    def apply_state(self, state: _CashTransferState) -> None:
         """Sets a state returned by validate_attributes of this object. The object
         must not be changed between the two calls."""
 
-        amounts_changed = (
-            not block_account_update
-            and hasattr(self, "_amount_sent")
-            and (self._amount_sent, self._amount_received)
-            != (state.amount_sent, state.amount_received)
-        )
+        amounts_changed = hasattr(self, "_amount_sent") and (
+            self._amount_sent,
+            self._amount_received,
+        ) != (state.amount_sent, state.amount_received)
         datetime_changed = self._set_common_attributes(
             description=state.description,
             datetime_=state.datetime_,
-            block_account_update=block_account_update,
         )
         self._amount_sent = state.amount_sent
         self._amount_received = state.amount_received
@@ -1461,7 +1445,6 @@ class RefundTransaction(CategorizedCashTransaction):
         category_amount_pairs: Collection[tuple[Category, CashAmount]] | None = None,
         tag_amount_pairs: Collection[tuple[Attribute, CashAmount]] | None = None,
         payee: Attribute | None = None,
-        block_account_update: bool = False,
     ) -> None:
         state = self.validate_attributes(
             description=description,
@@ -1471,7 +1454,7 @@ class RefundTransaction(CategorizedCashTransaction):
             tag_amount_pairs=tag_amount_pairs,
             payee=payee,
         )
-        self.apply_state(state, block_account_update=block_account_update)
+        self.apply_state(state)
 
     def validate_attributes(
         self,
@@ -1526,9 +1509,7 @@ class RefundTransaction(CategorizedCashTransaction):
             payee=payee,
         )
 
-    def apply_state(
-        self, state: _CategorizedState, *, block_account_update: bool = False
-    ) -> None:
+    def apply_state(self, state: _CategorizedState) -> None:
         """Sets a state returned by validate_attributes of this object. Neither the
         object nor the other refunds of the refunded CashTransaction may be changed
         between the two calls."""
@@ -1536,7 +1517,6 @@ class RefundTransaction(CategorizedCashTransaction):
         self._apply_categorized_state(
             state,
             balance_changed=False,
-            block_account_update=block_account_update,
         )
 
     def _validate_refund_datetime(

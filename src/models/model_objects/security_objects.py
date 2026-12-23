@@ -873,7 +873,6 @@ class SecurityTransaction(CashRelatedTransaction, SecurityRelatedTransaction):
         amount_per_share: CashAmount | None = None,
         security_account: SecurityAccount | None = None,
         cash_account: CashAccount | None = None,
-        block_account_update: bool = False,
     ) -> None:
         state = self.validate_attributes(
             description=description,
@@ -885,7 +884,7 @@ class SecurityTransaction(CashRelatedTransaction, SecurityRelatedTransaction):
             security_account=security_account,
             cash_account=cash_account,
         )
-        self.apply_state(state, block_account_update=block_account_update)
+        self.apply_state(state)
 
     def validate_attributes(
         self,
@@ -952,22 +951,19 @@ class SecurityTransaction(CashRelatedTransaction, SecurityRelatedTransaction):
     def apply_state(
         self,
         state: _SecurityTransactionState,
-        *,
-        block_account_update: bool = False,
     ) -> None:
         """Sets a state returned by validate_attributes of this object. The object
         must not be changed between the two calls."""
 
-        values_changed = (
-            not block_account_update
-            and hasattr(self, "_type")
-            and (self._type, self._security, self._shares, self._amount_per_share)
-            != (state.type_, state.security, state.shares, state.amount_per_share)
-        )
+        values_changed = hasattr(self, "_type") and (
+            self._type,
+            self._security,
+            self._shares,
+            self._amount_per_share,
+        ) != (state.type_, state.security, state.shares, state.amount_per_share)
         datetime_changed = self._set_common_attributes(
             description=state.description,
             datetime_=state.datetime_,
-            block_account_update=block_account_update,
         )
         self._type = state.type_
         self._security = state.security
@@ -1181,7 +1177,6 @@ class SecurityTransfer(SecurityRelatedTransaction):
         shares: Decimal | int | str | None = None,
         sender: SecurityAccount | None = None,
         recipient: SecurityAccount | None = None,
-        block_account_update: bool = False,
     ) -> None:
         state = self.validate_attributes(
             description=description,
@@ -1191,7 +1186,7 @@ class SecurityTransfer(SecurityRelatedTransaction):
             sender=sender,
             recipient=recipient,
         )
-        self.apply_state(state, block_account_update=block_account_update)
+        self.apply_state(state)
 
     def validate_attributes(
         self,
@@ -1233,21 +1228,17 @@ class SecurityTransfer(SecurityRelatedTransaction):
             recipient=recipient,
         )
 
-    def apply_state(
-        self, state: _SecurityTransferState, *, block_account_update: bool = False
-    ) -> None:
+    def apply_state(self, state: _SecurityTransferState) -> None:
         """Sets a state returned by validate_attributes of this object. The object
         must not be changed between the two calls."""
 
-        values_changed = (
-            not block_account_update
-            and hasattr(self, "_security")
-            and (self._security, self._shares) != (state.security, state.shares)
-        )
+        values_changed = hasattr(self, "_security") and (
+            self._security,
+            self._shares,
+        ) != (state.security, state.shares)
         datetime_changed = self._set_common_attributes(
             description=state.description,
             datetime_=state.datetime_,
-            block_account_update=block_account_update,
         )
         self._security = state.security
         self._shares = state.shares

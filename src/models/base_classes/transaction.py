@@ -85,7 +85,6 @@ class Transaction(DatetimeCreatedMixin, UUIDMixin, ABC):
         *,
         description: str | None = None,
         datetime_: datetime | None = None,
-        block_account_update: bool = False,
     ) -> None:
         """Validates and sets provided attributes if they are all valid.
         Parameters set to None keep their value."""
@@ -96,16 +95,11 @@ class Transaction(DatetimeCreatedMixin, UUIDMixin, ABC):
         *,
         description: str,
         datetime_: datetime,
-        block_account_update: bool = False,
     ) -> bool:
         """Sets description, datetime_, and timestamp.
-        Returns True if datetime_ changed and account updates are not blocked."""
+        Returns True if datetime_ changed."""
 
-        datetime_changed = (
-            not block_account_update
-            and hasattr(self, "_datetime")
-            and self._datetime != datetime_
-        )
+        datetime_changed = hasattr(self, "_datetime") and self._datetime != datetime_
         self._description = description.strip()
         self._datetime = datetime_
 
