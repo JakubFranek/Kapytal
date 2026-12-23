@@ -396,6 +396,8 @@ class RecordKeeper:
         account_sender = self.get_account(account_sender_path, CashAccount)
         account_recipient = self.get_account(account_recipient_path, CashAccount)
 
+        self._validate_tag_names(tag_names)
+
         transfer = CashTransfer(
             description=description,
             datetime_=datetime_,
@@ -476,6 +478,8 @@ class RecordKeeper:
         cash_account = self.get_account(cash_account_path, CashAccount)
         security_account = self.get_account(security_account_path, SecurityAccount)
 
+        self._validate_tag_names(tag_names)
+
         transaction = SecurityTransaction(
             description=description,
             datetime_=datetime_,
@@ -509,6 +513,9 @@ class RecordKeeper:
         security = self.get_security_by_name(security_name)
         account_sender = self.get_account(account_sender_path, SecurityAccount)
         account_recipient = self.get_account(account_recipient_path, SecurityAccount)
+
+        self._validate_tag_names(tag_names)
+
         transaction = SecurityTransfer(
             description=description,
             datetime_=datetime_,
@@ -1468,6 +1475,13 @@ class RecordKeeper:
         attribute = Attribute(name, type_)
         attributes.append(attribute)
         return attribute
+
+    @staticmethod
+    def _validate_tag_names(tag_names: Collection[str]) -> None:
+        """Raises an error if a Tag of any of the names cannot exist. Unlike
+        get_attribute, does not create any Tags."""
+        for tag_name in tag_names:
+            Attribute(tag_name, AttributeType.TAG)
 
     def serialize(
         self,

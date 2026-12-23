@@ -8,6 +8,7 @@ import pytest
 from hypothesis import assume, given
 from hypothesis import strategies as st
 from src.models.base_classes.account import Account
+from src.models.custom_exceptions import InvalidCharacterError
 from src.models.model_objects.attributes import AttributeType, Category, CategoryType
 from src.models.model_objects.cash_objects import (
     CashAccount,
@@ -1249,3 +1250,53 @@ def get_preloaded_record_keeper() -> RecordKeeper:
     record_keeper.add_category("Salary", CategoryType.INCOME)
     record_keeper.add_category("Splitting costs", CategoryType.DUAL_PURPOSE)
     return record_keeper
+
+
+@pytest.mark.parametrize(
+    "method_name",
+    ["add_cash_transfer", "add_security_transaction", "add_security_transfer"],
+)
+def test_add_with_invalid_tag_changes_nothing(method_name: str) -> None:
+    record_keeper = get_preloaded_record_keeper()
+    security = record_keeper.securities[0]
+    cash_accounts_ = [a for a in record_keeper.accounts if isinstance(a, CashAccount)]
+    security_paths = [
+        a.path for a in record_keeper.accounts if isinstance(a, SecurityAccount)
+    ]
+    security_cash_path = next(
+        a.path for a in cash_accounts_ if a.currency == security.currency
+    )
+    datetime_ = datetime.now(user_settings.settings.time_zone)
+    kwargs: dict[str, Any] = {
+        "add_cash_transfer": {
+            "account_sender_path": cash_accounts_[0].path,
+            "account_recipient_path": cash_accounts_[1].path,
+            "amount_sent": 1,
+            "amount_received": 1,
+        },
+        "add_security_transaction": {
+            "type_": SecurityTransactionType.BUY,
+            "security_name": security.name,
+            "shares": 1,
+            "amount_per_share": 1,
+            "security_account_path": security_paths[0],
+            "cash_account_path": security_cash_path,
+        },
+        "add_security_transfer": {
+            "security_name": security.name,
+            "shares": 1,
+            "account_sender_path": security_paths[0],
+            "account_recipient_path": security_paths[1],
+        },
+    }[method_name]
+    previous_data = record_keeper.serialize(lambda _: None)
+
+    with pytest.raises(InvalidCharacterError):
+        getattr(record_keeper, method_name)(
+            description="Test",
+            datetime_=datetime_,
+            tag_names=["valid tag", "a:b"],
+            **kwargs,
+        )
+
+    assert record_keeper.serialize(lambda _: None) == previous_data
