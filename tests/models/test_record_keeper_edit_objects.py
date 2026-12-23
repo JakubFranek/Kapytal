@@ -1,7 +1,7 @@
-lazy from collections.abc import Callable
 from datetime import datetime
 from decimal import Decimal
 from uuid import uuid4
+lazy from collections.abc import Callable
 
 import pytest
 from hypothesis import given
