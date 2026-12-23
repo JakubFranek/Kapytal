@@ -5,23 +5,11 @@ lazy from uuid import UUID
 
 from src.models.base_classes.account import Account
 from src.models.base_classes.transaction import Transaction
-lazy from src.models.model_objects.attributes import Attribute
 lazy from src.models.model_objects.currency_objects import CashAmount, Currency
 
 
 class ConcreteTransaction(Transaction):
-    __slots__ = (
-        "_chronological_key",
-        "_datetime",
-        "_datetime_created",
-        "_description",
-        "_tags",
-        "_uuid",
-    )
-    _datetime: datetime
-    _description: str
-    _tags: frozenset[Attribute]
-    _chronological_key: str | None
+    __slots__ = ()
 
     def __init__(self, description: str, datetime_: datetime) -> None:
         super().__init__()

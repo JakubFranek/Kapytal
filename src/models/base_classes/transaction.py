@@ -15,16 +15,26 @@ lazy from src.models.base_classes.account import Account
 
 
 class Transaction(DatetimeCreatedMixin, UUIDMixin, ABC):
-    __slots__ = ()
+    __slots__ = (
+        "_chronological_key",
+        "_datetime",
+        "_datetime_created",
+        "_description",
+        "_tags",
+        "_uuid",
+    )
+    _chronological_key: str | None
+    _datetime: datetime
+    _description: str
+    _tags: frozenset[Attribute]
 
     DESCRIPTION_MIN_LENGTH = 0
     DESCRIPTION_MAX_LENGTH = 256
 
     def __init__(self) -> None:
         super().__init__()
-        self._tags: frozenset[Attribute] = frozenset()
-        self._datetime: datetime
-        self._chronological_key: str | None = None
+        self._tags = frozenset()
+        self._chronological_key = None
 
     @property
     def description(self) -> str:
@@ -144,38 +154,6 @@ class Transaction(DatetimeCreatedMixin, UUIDMixin, ABC):
 
     @abstractmethod
     def prepare_for_deletion(self) -> None: ...
-
-    @property
-    @abstractmethod
-    def _datetime(self) -> datetime: ...
-
-    @_datetime.setter
-    @abstractmethod
-    def _datetime(self, value: datetime) -> None: ...
-
-    @property
-    @abstractmethod
-    def _description(self) -> str: ...
-
-    @_description.setter
-    @abstractmethod
-    def _description(self, value: str) -> None: ...
-
-    @property
-    @abstractmethod
-    def _chronological_key(self) -> str | None: ...
-
-    @_chronological_key.setter
-    @abstractmethod
-    def _chronological_key(self, value: str | None) -> None: ...
-
-    @property
-    @abstractmethod
-    def _tags(self) -> frozenset[Attribute]: ...
-
-    @_tags.setter
-    @abstractmethod
-    def _tags(self, value: frozenset[Attribute]) -> None: ...
 
     @abstractmethod
     def serialize(self) -> dict[str, Any]: ...

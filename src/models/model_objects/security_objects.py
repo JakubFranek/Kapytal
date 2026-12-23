@@ -637,7 +637,7 @@ class SecurityAccount(Account):
 
 
 class SecurityRelatedTransaction(Transaction, ABC):
-    __slots__ = ()
+    __slots__ = ("_security", "_shares")
     _security: Security
     _shares: Decimal
 
@@ -704,31 +704,15 @@ class SecurityTransaction(CashRelatedTransaction, SecurityRelatedTransaction):
         "_amount_negative",
         "_amount_per_share",
         "_cash_account",
-        "_chronological_key",
-        "_datetime",
-        "_datetime_created",
-        "_description",
-        "_security",
         "_security_account",
-        "_shares",
-        "_tags",
         "_type",
-        "_uuid",
     )
-    _uuid: UUID
-    _datetime: datetime
-    _datetime_created: datetime
-    _description: str
     _type: SecurityTransactionType
-    _security: Security
-    _shares: Decimal
     _amount_per_share: CashAmount
     _security_account: SecurityAccount
     _cash_account: CashAccount
     _amount: CashAmount
     _amount_negative: CashAmount
-    _tags: frozenset[Attribute]
-    _chronological_key: str | None
 
     def __init__(
         self,
@@ -1113,28 +1097,9 @@ class SecurityTransaction(CashRelatedTransaction, SecurityRelatedTransaction):
 
 
 class SecurityTransfer(SecurityRelatedTransaction):
-    __slots__ = (
-        "_chronological_key",
-        "_datetime",
-        "_datetime_created",
-        "_description",
-        "_recipient",
-        "_security",
-        "_sender",
-        "_shares",
-        "_tags",
-        "_uuid",
-    )
-    _uuid: UUID
-    _datetime: datetime
-    _datetime_created: datetime
-    _description: str
-    _security: Security
-    _shares: Decimal
+    __slots__ = ("_recipient", "_sender")
     _sender: SecurityAccount
     _recipient: SecurityAccount
-    _tags: frozenset[Attribute]
-    _chronological_key: str | None
 
     def __init__(
         self,

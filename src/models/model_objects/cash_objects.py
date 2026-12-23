@@ -304,7 +304,15 @@ class CategorizedCashTransaction(CashRelatedTransaction, ABC):
     """Common base of CashTransaction and RefundTransaction, which both assign an
     amount of a single CashAccount to Categories, Tags and a payee."""
 
-    __slots__ = ()
+    __slots__ = (
+        "_account",
+        "_amount",
+        "_are_tags_split",
+        "_categories",
+        "_category_amount_pairs",
+        "_payee",
+        "_tag_amount_pairs",
+    )
     _account: CashAccount
     _amount: CashAmount
     _are_tags_split: bool
@@ -415,7 +423,7 @@ class CategorizedCashTransaction(CashRelatedTransaction, ABC):
                     tag_amount_pairs[index] = (replacement_tag, new_amount)
             tag_amount_pairs.remove((replaced_tag, replaced_amount))
         self._validate_replaced_tag_amount_pairs(tag_amount_pairs)
-        self._tag_amount_pairs = tuple(tag_amount_pairs)  # ty: ignore[missing-slot]
+        self._tag_amount_pairs = tuple(tag_amount_pairs)
         self._update_cached_data(self.currency)
 
     @abstractmethod
@@ -425,7 +433,7 @@ class CategorizedCashTransaction(CashRelatedTransaction, ABC):
 
     def replace_payee(self, replacement_payee: Attribute) -> None:
         _validate_payee(replacement_payee)
-        self._payee = replacement_payee  # ty: ignore[missing-slot]
+        self._payee = replacement_payee
 
     def _serialize_amount_pairs(self) -> tuple[list[str], list[str]]:
         """Returns serialized category_amount_pairs and tag_amount_pairs."""
@@ -457,9 +465,9 @@ class CategorizedCashTransaction(CashRelatedTransaction, ABC):
         ):
             balance_changed = self._category_amount_pairs != _category_amount_pairs
 
-        self._category_amount_pairs = _category_amount_pairs  # ty: ignore[missing-slot]
-        self._tag_amount_pairs = tuple(tag_amount_pairs)  # ty: ignore[missing-slot]
-        self._payee = payee  # ty: ignore[missing-slot]
+        self._category_amount_pairs = _category_amount_pairs
+        self._tag_amount_pairs = tuple(tag_amount_pairs)
+        self._payee = payee
 
         self._update_cached_data(account.currency)
         self._set_account(account, balance_changed=balance_changed)
@@ -471,7 +479,7 @@ class CategorizedCashTransaction(CashRelatedTransaction, ABC):
                     self._account.update()
                 return
             self._account.remove_transaction(self)
-        self._account = account  # ty: ignore[missing-slot]
+        self._account = account
         self._account.add_transaction(self)
 
     def _update_cached_data(self, currency: Currency) -> None:
@@ -480,44 +488,20 @@ class CategorizedCashTransaction(CashRelatedTransaction, ABC):
         for category, amount in self._category_amount_pairs:
             total_amount += amount
             categories.add(category)
-        self._amount = total_amount  # ty: ignore[missing-slot]
-        self._categories = frozenset(categories)  # ty: ignore[missing-slot]
+        self._amount = total_amount
+        self._categories = frozenset(categories)
 
         tags: set[Attribute] = set()
-        self._are_tags_split = False  # ty: ignore[missing-slot]
+        self._are_tags_split = False
         for tag, amount in self._tag_amount_pairs:
             tags.add(tag)
             if not self._are_tags_split and amount != self._amount:
-                self._are_tags_split = True  # ty: ignore[missing-slot]
+                self._are_tags_split = True
         self._tags = frozenset(tags)
 
 
 class CashTransaction(CategorizedCashTransaction):
-    __slots__ = (
-        "_account",
-        "_amount",
-        "_amount_negative",
-        "_are_tags_split",
-        "_categories",
-        "_category_amount_pairs",
-        "_chronological_key",
-        "_datetime",
-        "_datetime_created",
-        "_description",
-        "_payee",
-        "_refunded_ratio",
-        "_refunds",
-        "_tag_amount_pairs",
-        "_tags",
-        "_type",
-        "_uuid",
-    )
-    _uuid: UUID
-    _tags: frozenset[Attribute]
-    _datetime_created: datetime
-    _datetime: datetime
-    _description: str
-    _chronological_key: str | None
+    __slots__ = ("_amount_negative", "_refunded_ratio", "_refunds", "_type")
 
     def __init__(
         self,
@@ -1090,26 +1074,14 @@ class CashTransfer(CashRelatedTransaction):
         "_accounts",
         "_amount_received",
         "_amount_sent",
-        "_chronological_key",
-        "_datetime",
-        "_datetime_created",
-        "_description",
         "_recipient",
         "_sender",
-        "_tags",
-        "_uuid",
     )
-    _uuid: UUID
-    _tags: frozenset[Attribute]
-    _datetime_created: datetime
-    _datetime: datetime
-    _description: str
     _sender: CashAccount
     _recipient: CashAccount
     _accounts: frozenset[CashAccount]
     _amount_sent: CashAmount
     _amount_received: CashAmount
-    _chronological_key: str | None
 
     def __init__(
         self,
@@ -1408,29 +1380,8 @@ class CashTransfer(CashRelatedTransaction):
 class RefundTransaction(CategorizedCashTransaction):
     """A refund which attaches itself to an expense CashTransaction"""
 
-    __slots__ = (
-        "_account",
-        "_amount",
-        "_are_tags_split",
-        "_categories",
-        "_category_amount_pairs",
-        "_chronological_key",
-        "_datetime",
-        "_datetime_created",
-        "_description",
-        "_payee",
-        "_refunded_transaction",
-        "_tag_amount_pairs",
-        "_tags",
-        "_uuid",
-    )
-    _uuid: UUID
-    _tags: frozenset[Attribute]
-    _datetime_created: datetime
-    _datetime: datetime
-    _description: str
+    __slots__ = ("_refunded_transaction",)
     _refunded_transaction: CashTransaction
-    _chronological_key: str | None
 
     def __init__(
         self,
