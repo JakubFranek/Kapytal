@@ -702,16 +702,18 @@ class RecordKeeper:
             for transfer in transfers
         ]
 
+        # looked up before any change, as an invalid tag name raises an error
+        tags = [
+            self.get_attribute(tag_name, AttributeType.TAG)
+            for tag_name in tag_names or ()
+        ]
+
         for transfer, state in zip(transfers, states, strict=True):
             self._remove_description(transfer.description)
             transfer.apply_state(state)
             self._add_description(transfer.description)
 
         if tag_names is not None:
-            tags = [
-                self.get_attribute(tag_name, AttributeType.TAG)
-                for tag_name in tag_names
-            ]
             for transfer in transfers:
                 transfer.clear_tags()
                 transfer.add_tags(tags)
@@ -868,16 +870,18 @@ class RecordKeeper:
             for transaction in transactions
         ]
 
+        # looked up before any change, as an invalid tag name raises an error
+        tags = [
+            self.get_attribute(tag_name, AttributeType.TAG)
+            for tag_name in tag_names or ()
+        ]
+
         for transaction, state in zip(transactions, states, strict=True):
             self._remove_description(transaction.description)
             transaction.apply_state(state)
             self._add_description(transaction.description)
 
         if tag_names is not None:
-            tags = [
-                self.get_attribute(tag_name, AttributeType.TAG)
-                for tag_name in tag_names
-            ]
             for transaction in transactions:
                 transaction.clear_tags()
                 transaction.add_tags(tags)
@@ -925,16 +929,18 @@ class RecordKeeper:
             for transaction in transactions
         ]
 
+        # looked up before any change, as an invalid tag name raises an error
+        tags = [
+            self.get_attribute(tag_name, AttributeType.TAG)
+            for tag_name in tag_names or ()
+        ]
+
         for transaction, state in zip(transactions, states, strict=True):
             self._remove_description(transaction.description)
             transaction.apply_state(state)
             self._add_description(transaction.description)
 
         if tag_names is not None:
-            tags = [
-                self.get_attribute(tag_name, AttributeType.TAG)
-                for tag_name in tag_names
-            ]
             for transaction in transactions:
                 transaction.clear_tags()
                 transaction.add_tags(tags)
