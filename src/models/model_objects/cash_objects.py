@@ -304,8 +304,6 @@ class CategorizedCashTransaction(CashRelatedTransaction, ABC):
     """Common base of CashTransaction and RefundTransaction, which both assign an
     amount of a single CashAccount to Categories, Tags and a payee."""
 
-    # The attributes below are slotted by the subclasses, because CopyableMixin
-    # only copies the slots of the most derived class.
     __slots__ = ()
     _account: CashAccount
     _amount: CashAmount

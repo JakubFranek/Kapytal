@@ -3,7 +3,6 @@ from typing import Any
 lazy from datetime import date
 
 from src.models.mixins.balance_mixin import BalanceMixin
-from src.models.mixins.copyable_mixin import CopyableMixin
 from src.models.mixins.name_mixin import NameMixin
 from src.models.mixins.uuid_mixin import UUIDMixin
 from src.models.model_objects.account_group import AccountGroup
@@ -16,7 +15,7 @@ class UnrelatedAccountError(ValueError):
     not relate to it."""
 
 
-class Account(CopyableMixin, NameMixin, UUIDMixin, BalanceMixin, ABC):
+class Account(NameMixin, UUIDMixin, BalanceMixin, ABC):
     __slots__ = ()
 
     def __init__(self, name: str, parent: AccountGroup | None = None) -> None:

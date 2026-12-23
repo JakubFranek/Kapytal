@@ -14,7 +14,6 @@ lazy from collections.abc import Collection
 from src.models.base_classes.account import Account, UnrelatedAccountError
 from src.models.base_classes.transaction import Transaction
 from src.models.custom_exceptions import InvalidCharacterError, TransferSameAccountError
-from src.models.mixins.copyable_mixin import CopyableMixin
 from src.models.mixins.name_mixin import NameMixin
 from src.models.mixins.uuid_mixin import UUIDMixin
 from src.models.model_objects.cash_objects import CashAccount, CashRelatedTransaction
@@ -48,7 +47,7 @@ class SharesType(Enum):
     PAID_DIVIDEND = auto()
 
 
-class Security(CopyableMixin, NameMixin, UUIDMixin):
+class Security(NameMixin, UUIDMixin):
     __slots__ = (
         "_currency",
         "_earliest_date",
