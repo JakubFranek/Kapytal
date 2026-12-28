@@ -65,6 +65,19 @@ Commit the pending change in `transaction_table_proxy_model.py` first.
 | [ ] | **0.2** Point settings, backups and logs to a temporary folder in all tests. Presenter tests could otherwise overwrite your real settings, so this must come before 1.4. | 06-B9 | [conftest.py](../../../tests/conftest.py), [constants.py:167](../../../src/utilities/constants.py#L167) | Medium | S-M |
 | [ ] | **0.3** Turn on branch coverage and turn off one false ty error (section 8). Run the full suite and write the coverage per folder into this file. | 06-L2 | [pyproject.toml:19](../../../pyproject.toml#L19) | Low | S |
 
+Coverage after phase 0 (full suite: 869 passed, 2 skipped, 1 expected failure for 02-B18):
+
+| Folder | Statements | Lines | Branches |
+|---|---:|---:|---:|
+| `src/models` | 4,931 | 98.8% | 94.7% |
+| `src/presenters` | 3,674 | 34.4% | 5.1% |
+| `src/utilities` | 191 | 52.9% | 26.0% |
+| `src/view_models` | 2,621 | 51.9% | 29.4% |
+| `src/views` without `ui_files` | 5,116 | 51.6% | 4.8% |
+| **Total without `ui_files`** | **16,533** | **61.9%** | **44.3%** |
+
+Run it with `QT_QPA_PLATFORM=offscreen .venv/bin/pytest --cov`. `main.py` is not measured, because listing it broke the import of `pyxirr`.
+
 ## 4. Phase 1: no lost or unloadable files
 
 | Done | Step | Covers | Where | Risk | Effort |
