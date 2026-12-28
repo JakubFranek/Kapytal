@@ -1026,6 +1026,8 @@ class RecordKeeper:
                 self._payees.remove(edited_attribute)
             else:
                 for transaction in self._transactions:
+                    if isinstance(transaction, RefundTransaction):
+                        continue  # handled by the refunded transaction
                     if edited_attribute in transaction.tags:
                         transaction.replace_tag(edited_attribute, existing_attribute)
                 self._tags.remove(edited_attribute)

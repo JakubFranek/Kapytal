@@ -421,36 +421,27 @@ class CategorizedCashTransaction(CashRelatedTransaction, ABC):
     @abstractmethod
     def get_amount_for_tag(self, tag: Attribute) -> CashAmount: ...
 
-    def replace_tag(self, replaced_tag: Attribute, replacement_tag: Attribute) -> None:
-        self._validate_tags((replaced_tag, replacement_tag))
-        if replaced_tag not in self._tags:
-            raise NotFoundError(
-                f"Tag '{replaced_tag.name}' not found in this "
-                f"{self.__class__.__name__}'s Tags."
-            )
-        tag_amount_pairs = list(self._tag_amount_pairs)
-        if replacement_tag not in self._tags:
-            for index, pair in enumerate(self._tag_amount_pairs):
-                tag, amount = pair
-                if tag == replaced_tag:
-                    tag_amount_pairs[index] = (replacement_tag, amount)
-        else:
-            replaced_amount = abs(self.get_amount_for_tag(replaced_tag))
-            replacement_amount = abs(self.get_amount_for_tag(replacement_tag))
-            new_amount = min(self.amount, replaced_amount + replacement_amount)
-            for index, pair in enumerate(self._tag_amount_pairs):
-                tag, amount = pair
-                if tag == replacement_tag:
-                    tag_amount_pairs[index] = (replacement_tag, new_amount)
-            tag_amount_pairs.remove((replaced_tag, replaced_amount))
-        self._validate_replaced_tag_amount_pairs(tag_amount_pairs)
-        self._tag_amount_pairs = tuple(tag_amount_pairs)
-        self._update_cached_data(self.currency)
+    def _merge_tag(self, replaced_tag: Attribute, replacement_tag: Attribute) -> None:
+        """Assigns the amounts of both Tags to the replacement, up to the amount of
+        this transaction. Does not validate the result."""
 
-    @abstractmethod
-    def _validate_replaced_tag_amount_pairs(
-        self, tag_amount_pairs: Collection[tuple[Attribute, CashAmount]]
-    ) -> None: ...
+        merged_tags = (replaced_tag, replacement_tag)
+        merged_amount = min(
+            self._amount,
+            sum(
+                (
+                    amount
+                    for tag, amount in self._tag_amount_pairs
+                    if tag in merged_tags
+                ),
+                start=self.currency.zero_amount,
+            ),
+        )
+        self._tag_amount_pairs = (
+            *(pair for pair in self._tag_amount_pairs if pair[0] not in merged_tags),
+            (replacement_tag, merged_amount),
+        )
+        self._update_cached_data(self.currency)
 
     def replace_payee(self, replacement_payee: Attribute) -> None:
         _validate_payee(replacement_payee)
@@ -752,6 +743,22 @@ class CashTransaction(CategorizedCashTransaction):
         self._tag_amount_pairs = tuple(tag_amount_pairs)
         self._update_cached_data(self.currency)
 
+    def replace_tag(self, replaced_tag: Attribute, replacement_tag: Attribute) -> None:
+        """Replaces the Tag in this CashTransaction and all its refunds, as their Tags
+        must always match."""
+
+        self._validate_tags((replaced_tag, replacement_tag))
+        if replaced_tag not in self._tags:
+            raise NotFoundError(
+                f"Tag '{replaced_tag.name}' not found in this "
+                f"{self.__class__.__name__}'s Tags."
+            )
+        self._merge_tag(replaced_tag, replacement_tag)
+        for refund in self._refunds:
+            refund._merge_tag(replaced_tag, replacement_tag)  # noqa: SLF001
+        for refund in self._refunds:
+            refund._raise_tag_amount_to_minimum(replacement_tag)  # noqa: SLF001
+
     def set_attributes(
         self,
         *,
@@ -960,11 +967,6 @@ class CashTransaction(CategorizedCashTransaction):
                 )
             validated.append((first_member, second_member))
         return tuple(validated)
-
-    def _validate_replaced_tag_amount_pairs(
-        self, tag_amount_pairs: Collection[tuple[Attribute, CashAmount]]
-    ) -> None:
-        self._validate_tag_amount_pairs(tag_amount_pairs, self._amount, self.currency)
 
     def _validate_tag_amount_pairs(
         self,
@@ -1397,6 +1399,30 @@ class RefundTransaction(CategorizedCashTransaction):
             "Removing tags from RefundTransaction is forbidden."
         )
 
+    def replace_tag(self, replaced_tag: Attribute, replacement_tag: Attribute) -> None:
+        del replaced_tag, replacement_tag  # unused
+        raise InvalidOperationError(
+            "Replacing tags of RefundTransaction is forbidden. "
+            "Replace the tag of the refunded CashTransaction instead."
+        )
+
+    def _raise_tag_amount_to_minimum(self, tag: Attribute) -> None:
+        """Merging Tags can leave the refunded CashTransaction with a larger Tag
+        amount to refund than its total amount to refund. This refunds as much of
+        the difference as possible."""
+
+        min_amount = self._refunded_transaction.get_min_refundable_for_tag(
+            tag, ignored_refund=self, refund_amount=self._amount
+        )
+        self._tag_amount_pairs = tuple(
+            (
+                _tag,
+                min(self._amount, max(amount, min_amount)) if _tag == tag else amount,
+            )
+            for _tag, amount in self._tag_amount_pairs
+        )
+        self._update_cached_data(self.currency)
+
     def set_attributes(
         self,
         *,
@@ -1546,13 +1572,6 @@ class RefundTransaction(CategorizedCashTransaction):
                     f"Refunded amount for category '{category.path}' must not exceed "
                     f"{max_amount}."
                 )
-
-    def _validate_replaced_tag_amount_pairs(
-        self, tag_amount_pairs: Collection[tuple[Attribute, CashAmount]]
-    ) -> None:
-        self._validate_tag_amount_pairs(
-            tag_amount_pairs, self._refunded_transaction, self._amount
-        )
 
     def _validate_tag_amount_pairs(
         self,
