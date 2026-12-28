@@ -17,8 +17,17 @@ class CategoryStats:
     category: Category
     transactions_self: int | float
     transactions_total: int | float
-    balance: CashAmount
+    # None if there is no base currency. The Category form can still be opened then,
+    # for example to edit a category template, which contains no currency.
+    balance: CashAmount | None
     transactions: set[CategorizedCashTransaction] = field(default_factory=set)
+
+    @property
+    def known_balance(self) -> CashAmount:
+        """Balance for callers which require a base currency."""
+        if self.balance is None:
+            raise ValueError("There is no balance without a base Currency.")
+        return self.balance
 
     def update_transaction_counts(self) -> None:
         """Updates transactions_self and transactions_total based on the current
@@ -89,7 +98,7 @@ def calculate_periodic_totals_and_averages(
                 expense_balance += expense_data
 
             category_totals[stat.category].add_transaction_balance(
-                stat.transactions, stat.balance
+                stat.transactions, stat.known_balance
             )
 
         period_income_totals[period] = income_balance
@@ -150,12 +159,14 @@ def calculate_periodic_category_stats(
 
 def calculate_category_stats(
     transactions: Collection[CategorizedCashTransaction],
-    base_currency: Currency,
+    base_currency: Currency | None,
     categories: Collection[Category],
 ) -> dict[Category, CategoryStats]:
     stats_dict: dict[Category, CategoryStats] = {}
     for category in categories:
-        stats = CategoryStats(category, 0, 0, base_currency.zero_amount)
+        stats = CategoryStats(
+            category, 0, 0, base_currency.zero_amount if base_currency else None
+        )
         stats_dict[category] = stats
 
     if base_currency is None:

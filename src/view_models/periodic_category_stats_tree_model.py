@@ -89,7 +89,7 @@ class PeriodicCategoryStatsTreeModel(QAbstractItemModel):
             for stats in periodic_stats.values():
                 stat = _get_category_stats(stats, category.path)
                 if stat is not None:
-                    row_data.append(stat.balance.value_rounded)
+                    row_data.append(stat.known_balance.value_rounded)
                     row_transactions.append(tuple(stat.transactions))
                 else:
                     row_data.append(Decimal(0))

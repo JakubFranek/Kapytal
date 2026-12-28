@@ -73,7 +73,9 @@ class PeriodicAttributeStatsTableModel(QAbstractTableModel):
             for stats in periodic_stats.values():
                 stat = _get_attribute_stats(stats, attribute.name)
                 if stat is not None:
-                    row.append(Cell(stat.balance.value_rounded, stat.transactions))
+                    row.append(
+                        Cell(stat.known_balance.value_rounded, stat.transactions)
+                    )
                 else:
                     row.append(Cell(Decimal(0)))
             row.append(
