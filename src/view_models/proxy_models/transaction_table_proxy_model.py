@@ -19,6 +19,6 @@ class TransactionTableProxyModel(QSortFilterProxyModel):
 
     def filterAcceptsRow(self, source_row: int, source_parent: QModelIndex) -> bool:
         source_model: TransactionTableModel = self.sourceModel()
-        transaction = source_model._transactions[source_row]
+        transaction = source_model.transactions[source_row]
 
         return self._transaction_filter.validate_transaction(transaction)
