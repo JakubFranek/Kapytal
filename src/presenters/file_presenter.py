@@ -328,6 +328,14 @@ class FilePresenter:
         self._thread.start()
         self._busy_indicator.open()
 
+    def _stop_worker_thread(self) -> None:
+        # The worker has already emitted its last signal, but the thread may still be
+        # running, and deleting it at that moment would crash the app
+        self._worker.deleteLater()
+        self._thread.quit()
+        self._thread.wait()
+        self._thread.deleteLater()
+
     def _update_load_progress(self, progress: int) -> None:
         self._busy_indicator.set_value(progress)
         QApplication.processEvents()
@@ -343,9 +351,7 @@ class FilePresenter:
 
         data = self._worker.data
         record_keeper = self._worker.record_keeper
-        self._worker.thread().quit()
-        self._worker.deleteLater()
-        self._thread.deleteLater()
+        self._stop_worker_thread()
 
         self.event_load_record_keeper(record_keeper)
 
@@ -370,9 +376,7 @@ class FilePresenter:
 
     def _worker_operation_failed(self) -> None:
         exception = self._worker.exception
-        self._worker.thread().quit()
-        self._worker.deleteLater()
-        self._thread.deleteLater()
+        self._stop_worker_thread()
         self._busy_indicator.close()
         if isinstance(exception, InvalidTag):
             display_error_message(
@@ -424,9 +428,7 @@ class FilePresenter:
         self._busy_indicator.close()
         self._view.set_item_view_update_state(enabled=True)
 
-        self._worker.thread().quit()
-        self._worker.deleteLater()
-        self._thread.deleteLater()
+        self._stop_worker_thread()
 
         self.update_unsaved_changes(unsaved_changes=False)
 
