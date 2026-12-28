@@ -56,11 +56,13 @@ def test_creation(categories: list[Category], mode: FilterMode) -> None:
     assert filter_.income_categories == income_categories
     assert filter_.expense_categories == expense_categories
     assert filter_.dual_purpose_categories == dual_purpose_categories
-    assert filter_.category_paths == tuple(
-        sorted(
-            (category.path for category in categories),
-            key=lambda path: unicodedata.normalize("NFD", path.lower()),
-        )
+    # paths differing only in case have no defined order between them
+    sort_keys = [
+        unicodedata.normalize("NFD", path.lower()) for path in filter_.category_paths
+    ]
+    assert sort_keys == sorted(sort_keys)
+    assert sorted(filter_.category_paths) == sorted(
+        category.path for category in categories
     )
     assert filter_.mode == mode
     assert filter_.__repr__() == (

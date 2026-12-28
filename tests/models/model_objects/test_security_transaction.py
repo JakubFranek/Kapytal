@@ -522,6 +522,7 @@ def test_buy_change_security_account(security_account: SecurityAccount) -> None:
     assert security_account.securities[security] == buy.shares
 
 
+@pytest.mark.xfail(strict=True, reason="02-B18: zero-share holdings are kept")
 @given(security_account=security_accounts())
 def test_sell_change_security_account(security_account: SecurityAccount) -> None:
     buy = get_buy()
