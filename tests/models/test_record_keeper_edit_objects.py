@@ -1,12 +1,14 @@
 from datetime import datetime
 from decimal import Decimal
 from uuid import uuid4
+lazy from collections.abc import Callable
 
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 from src.models.custom_exceptions import (
     AlreadyExistsError,
+    InvalidCharacterError,
     InvalidOperationError,
     NotFoundError,
 )
@@ -1040,3 +1042,43 @@ def test_add_and_remove_tags_empty_uuid(tags: list[Attribute]) -> None:
         record_keeper._tags.append(tag)
     tag_names = [tag.name for tag in tags]
     record_keeper.add_tags_to_transactions([], tag_names)
+
+
+@pytest.mark.parametrize(
+    ("factory", "type_", "edit_method_name"),
+    [
+        (
+            get_preloaded_record_keeper_with_cash_transfers,
+            CashTransfer,
+            "edit_cash_transfers",
+        ),
+        (
+            get_preloaded_record_keeper_with_security_transactions,
+            SecurityTransaction,
+            "edit_security_transactions",
+        ),
+        (
+            get_preloaded_record_keeper_with_various_transactions,
+            SecurityTransfer,
+            "edit_security_transfers",
+        ),
+    ],
+)
+def test_edit_with_invalid_tag_changes_nothing(
+    factory: Callable[[], RecordKeeper],
+    type_: type[CashTransfer | SecurityTransaction | SecurityTransfer],
+    edit_method_name: str,
+) -> None:
+    record_keeper = factory()
+    transaction = next(t for t in record_keeper.transactions if isinstance(t, type_))
+    previous_description = transaction.description
+    previous_tags = transaction.tags
+    edit_method = getattr(record_keeper, edit_method_name)
+
+    with pytest.raises(InvalidCharacterError):
+        edit_method(
+            [transaction.uuid], description="New description", tag_names=["a:b"]
+        )
+
+    assert transaction.description == previous_description
+    assert transaction.tags == previous_tags

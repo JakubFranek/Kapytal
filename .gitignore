@@ -30,4 +30,3 @@ aux_stuff
 .profile_data
 *.AppImage
 **/Kapytal.AppDir/usr/bin
-docs/developer/audit/**

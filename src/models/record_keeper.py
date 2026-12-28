@@ -355,7 +355,7 @@ class RecordKeeper:
         tag_name_amount_pairs: Collection[tuple[str, Decimal]],
     ) -> None:
         account = self.get_account(account_path, CashAccount)
-        payee = self.get_attribute(payee_name, AttributeType.PAYEE)
+        payee = self.get_or_make_attribute(payee_name, AttributeType.PAYEE)
 
         tag_amount_pairs = self._create_tag_amount_pairs(
             tag_name_amount_pairs, account.currency
@@ -396,6 +396,8 @@ class RecordKeeper:
         account_sender = self.get_account(account_sender_path, CashAccount)
         account_recipient = self.get_account(account_recipient_path, CashAccount)
 
+        self._validate_tag_names(tag_names)
+
         transfer = CashTransfer(
             description=description,
             datetime_=datetime_,
@@ -409,7 +411,8 @@ class RecordKeeper:
         self._transactions_uuid_dict[transfer.uuid] = transfer
 
         tags = [
-            self.get_attribute(tag_name, AttributeType.TAG) for tag_name in tag_names
+            self.get_or_make_attribute(tag_name, AttributeType.TAG)
+            for tag_name in tag_names
         ]
         transfer.add_tags(tags)
         self._add_description(transfer.description)
@@ -444,7 +447,7 @@ class RecordKeeper:
             tag_name_amount_pairs, refunded_account.currency
         )
 
-        payee = self.get_attribute(payee_name, AttributeType.PAYEE)
+        payee = self.get_or_make_attribute(payee_name, AttributeType.PAYEE)
 
         refund = RefundTransaction(
             description=description,
@@ -476,6 +479,8 @@ class RecordKeeper:
         cash_account = self.get_account(cash_account_path, CashAccount)
         security_account = self.get_account(security_account_path, SecurityAccount)
 
+        self._validate_tag_names(tag_names)
+
         transaction = SecurityTransaction(
             description=description,
             datetime_=datetime_,
@@ -491,7 +496,8 @@ class RecordKeeper:
         self._transactions_uuid_dict[transaction.uuid] = transaction
 
         tags = [
-            self.get_attribute(tag_name, AttributeType.TAG) for tag_name in tag_names
+            self.get_or_make_attribute(tag_name, AttributeType.TAG)
+            for tag_name in tag_names
         ]
         transaction.add_tags(tags)
         self._add_description(transaction.description)
@@ -509,6 +515,9 @@ class RecordKeeper:
         security = self.get_security_by_name(security_name)
         account_sender = self.get_account(account_sender_path, SecurityAccount)
         account_recipient = self.get_account(account_recipient_path, SecurityAccount)
+
+        self._validate_tag_names(tag_names)
+
         transaction = SecurityTransfer(
             description=description,
             datetime_=datetime_,
@@ -522,7 +531,8 @@ class RecordKeeper:
         self._transactions_uuid_dict[transaction.uuid] = transaction
 
         tags = [
-            self.get_attribute(tag_name, AttributeType.TAG) for tag_name in tag_names
+            self.get_or_make_attribute(tag_name, AttributeType.TAG)
+            for tag_name in tag_names
         ]
         transaction.add_tags(tags)
         self._add_description(transaction.description)
@@ -561,7 +571,7 @@ class RecordKeeper:
             account = None
 
         if payee_name is not None:
-            payee = self.get_attribute(payee_name, AttributeType.PAYEE)
+            payee = self.get_or_make_attribute(payee_name, AttributeType.PAYEE)
         else:
             payee = None
 
@@ -618,7 +628,7 @@ class RecordKeeper:
         else:
             tag_amount_pairs = None
 
-        for transaction in transactions:
+        states = [
             transaction.validate_attributes(
                 description=description,
                 datetime_=datetime_,
@@ -628,18 +638,12 @@ class RecordKeeper:
                 tag_amount_pairs=tag_amount_pairs,
                 payee=payee,
             )
+            for transaction in transactions
+        ]
 
-        for transaction in transactions:
+        for transaction, state in zip(transactions, states, strict=True):
             self._remove_description(transaction.description)
-            transaction.set_attributes(
-                description=description,
-                datetime_=datetime_,
-                type_=transaction_type,
-                account=account,
-                category_amount_pairs=category_amount_pairs,
-                tag_amount_pairs=tag_amount_pairs,
-                payee=payee,
-            )
+            transaction.apply_state(state)
             self._add_description(transaction.description)
 
     def edit_cash_transfers(
@@ -696,7 +700,7 @@ class RecordKeeper:
         else:
             _amount_received = None
 
-        for transfer in transfers:
+        states = [
             transfer.validate_attributes(
                 description=description,
                 datetime_=datetime_,
@@ -705,24 +709,21 @@ class RecordKeeper:
                 sender=sender,
                 recipient=recipient,
             )
+            for transfer in transfers
+        ]
 
-        for transfer in transfers:
+        # looked up before any change, as an invalid tag name raises an error
+        tags = [
+            self.get_or_make_attribute(tag_name, AttributeType.TAG)
+            for tag_name in tag_names or ()
+        ]
+
+        for transfer, state in zip(transfers, states, strict=True):
             self._remove_description(transfer.description)
-            transfer.set_attributes(
-                description=description,
-                datetime_=datetime_,
-                amount_sent=_amount_sent,
-                amount_received=_amount_received,
-                sender=sender,
-                recipient=recipient,
-            )
+            transfer.apply_state(state)
             self._add_description(transfer.description)
 
         if tag_names is not None:
-            tags = [
-                self.get_attribute(tag_name, AttributeType.TAG)
-                for tag_name in tag_names
-            ]
             for transfer in transfers:
                 transfer.clear_tags()
                 transfer.add_tags(tags)
@@ -753,7 +754,7 @@ class RecordKeeper:
             account = None
 
         if payee_name is not None:
-            payee = self.get_attribute(payee_name, AttributeType.PAYEE)
+            payee = self.get_or_make_attribute(payee_name, AttributeType.PAYEE)
         else:
             payee = None
 
@@ -783,6 +784,8 @@ class RecordKeeper:
                 payee=payee,
             )
 
+        # Refunds of one CashTransaction limit each other, so set_attributes
+        # validates each refund again, against the already edited ones
         for refund in refunds:
             self._remove_description(refund.description)
             refund.set_attributes(
@@ -863,7 +866,7 @@ class RecordKeeper:
         if shares is not None:
             shares = Decimal(shares)
 
-        for transaction in transactions:
+        states = [
             transaction.validate_attributes(
                 description=description,
                 datetime_=datetime_,
@@ -874,26 +877,21 @@ class RecordKeeper:
                 cash_account=cash_account,
                 security_account=security_account,
             )
+            for transaction in transactions
+        ]
 
-        for transaction in transactions:
+        # looked up before any change, as an invalid tag name raises an error
+        tags = [
+            self.get_or_make_attribute(tag_name, AttributeType.TAG)
+            for tag_name in tag_names or ()
+        ]
+
+        for transaction, state in zip(transactions, states, strict=True):
             self._remove_description(transaction.description)
-            transaction.set_attributes(
-                description=description,
-                datetime_=datetime_,
-                type_=transaction_type,
-                security=security,
-                amount_per_share=_amount_per_share,
-                shares=shares,
-                cash_account=cash_account,
-                security_account=security_account,
-            )
+            transaction.apply_state(state)
             self._add_description(transaction.description)
 
         if tag_names is not None:
-            tags = [
-                self.get_attribute(tag_name, AttributeType.TAG)
-                for tag_name in tag_names
-            ]
             for transaction in transactions:
                 transaction.clear_tags()
                 transaction.add_tags(tags)
@@ -929,7 +927,7 @@ class RecordKeeper:
         else:
             recipient = None
 
-        for transaction in transactions:
+        states = [
             transaction.validate_attributes(
                 description=description,
                 datetime_=datetime_,
@@ -938,24 +936,21 @@ class RecordKeeper:
                 shares=shares,
                 security=security,
             )
+            for transaction in transactions
+        ]
 
-        for transaction in transactions:
+        # looked up before any change, as an invalid tag name raises an error
+        tags = [
+            self.get_or_make_attribute(tag_name, AttributeType.TAG)
+            for tag_name in tag_names or ()
+        ]
+
+        for transaction, state in zip(transactions, states, strict=True):
             self._remove_description(transaction.description)
-            transaction.set_attributes(
-                description=description,
-                datetime_=datetime_,
-                sender=sender,
-                recipient=recipient,
-                shares=shares,
-                security=security,
-            )
+            transaction.apply_state(state)
             self._add_description(transaction.description)
 
         if tag_names is not None:
-            tags = [
-                self.get_attribute(tag_name, AttributeType.TAG)
-                for tag_name in tag_names
-            ]
             for transaction in transactions:
                 transaction.clear_tags()
                 transaction.add_tags(tags)
@@ -1154,7 +1149,8 @@ class RecordKeeper:
         transactions = self._get_transactions(transaction_uuids, Transaction)
 
         tags = [
-            self.get_attribute(tag_name, AttributeType.TAG) for tag_name in tag_names
+            self.get_or_make_attribute(tag_name, AttributeType.TAG)
+            for tag_name in tag_names
         ]
         for transaction in transactions:
             method = getattr(transaction, method_name)
@@ -1308,7 +1304,7 @@ class RecordKeeper:
         del category
 
     def remove_tag(self, name: str) -> None:
-        tag = self.get_attribute(name, AttributeType.TAG)
+        tag = self.get_or_make_attribute(name, AttributeType.TAG)
         if any(tag in transaction.tags for transaction in self._transactions):
             raise InvalidOperationError(
                 "Cannot delete a tag referenced in any Transaction."
@@ -1317,7 +1313,7 @@ class RecordKeeper:
         del tag
 
     def remove_payee(self, name: str) -> None:
-        payee = self.get_attribute(name, AttributeType.PAYEE)
+        payee = self.get_or_make_attribute(name, AttributeType.PAYEE)
         if any(
             payee == transaction.payee
             for transaction in itertools.chain(
@@ -1469,7 +1465,7 @@ class RecordKeeper:
         self._save_category(final_category)
         return final_category
 
-    def get_attribute(self, name: str, type_: AttributeType) -> Attribute:
+    def get_or_make_attribute(self, name: str, type_: AttributeType) -> Attribute:
         if not isinstance(name, str):
             raise TypeError("Parameter 'name' must be a string.")
         if not isinstance(type_, AttributeType):
@@ -1483,6 +1479,13 @@ class RecordKeeper:
         attribute = Attribute(name, type_)
         attributes.append(attribute)
         return attribute
+
+    @staticmethod
+    def _validate_tag_names(tag_names: Collection[str]) -> None:
+        """Raises an error if a Tag of any of the names cannot exist. Unlike
+        get_attribute, does not create any Tags."""
+        for tag_name in tag_names:
+            Attribute(tag_name, AttributeType.TAG)
 
     def serialize(
         self,
@@ -1961,7 +1964,7 @@ class RecordKeeper:
     ) -> list[tuple[Attribute, CashAmount]] | list[tuple[Attribute, CashAmount | None]]:
         tag_amount_pairs: list[tuple[Attribute, CashAmount | None]] = []
         for tag_name, amount in tag_name_amount_pairs:
-            _tag = self.get_attribute(tag_name, AttributeType.TAG)
+            _tag = self.get_or_make_attribute(tag_name, AttributeType.TAG)
             if amount is not None:
                 if currency is None:
                     raise ValueError(

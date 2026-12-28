@@ -1,7 +1,8 @@
 from abc import ABC, abstractmethod
-from collections.abc import Collection
+from collections.abc import Collection, Generator
+from contextlib import contextmanager
 from datetime import UTC, date, datetime
-from typing import Any
+from typing import Any, Protocol
 
 from src.models.custom_exceptions import NotFoundError
 from src.models.mixins.datetime_created_mixin import DatetimeCreatedMixin
@@ -12,6 +13,17 @@ from src.models.model_objects.attributes import (
     InvalidAttributeError,
 )
 lazy from src.models.base_classes.account import Account
+
+
+class _TransactionHolder(Protocol):
+    """The part of the Account interface needed to move a Transaction. The
+    Account subclasses accept different Transaction subclasses, hence Any."""
+
+    def add_transaction(self, transaction: Any) -> None: ...  # noqa: ANN401
+
+    def remove_transaction(self, transaction: Any) -> None: ...  # noqa: ANN401
+
+    def update(self) -> None: ...
 
 
 class Transaction(DatetimeCreatedMixin, UUIDMixin, ABC):
@@ -85,7 +97,6 @@ class Transaction(DatetimeCreatedMixin, UUIDMixin, ABC):
         *,
         description: str | None = None,
         datetime_: datetime | None = None,
-        block_account_update: bool = False,
     ) -> None:
         """Validates and sets provided attributes if they are all valid.
         Parameters set to None keep their value."""
@@ -96,22 +107,38 @@ class Transaction(DatetimeCreatedMixin, UUIDMixin, ABC):
         *,
         description: str,
         datetime_: datetime,
-        block_account_update: bool = False,
     ) -> bool:
         """Sets description, datetime_, and timestamp.
-        Returns True if datetime_ changed and account updates are not blocked."""
+        Returns True if datetime_ changed."""
 
-        datetime_changed = (
-            not block_account_update
-            and hasattr(self, "_datetime")
-            and self._datetime != datetime_
-        )
+        datetime_changed = hasattr(self, "_datetime") and self._datetime != datetime_
         self._description = description.strip()
         self._datetime = datetime_
 
         if datetime_changed:  # Invalidate the cached chronological_key
             self._chronological_key = None
         return datetime_changed
+
+    @contextmanager
+    def _reassigning_accounts(
+        self,
+        *moves: tuple[_TransactionHolder | None, _TransactionHolder],
+        update: bool,
+    ) -> Generator[None]:
+        """Moves this Transaction between Accounts. Each move is a pair of the old
+        Account (None if not set yet) and the new one. The caller must set its
+        account attributes within the context, as an Account accepts only related
+        Transactions. Accounts which are kept are updated only if 'update' is True."""
+
+        for old, new in moves:
+            if old is not None and old != new:
+                old.remove_transaction(self)
+        yield
+        for old, new in moves:
+            if old != new:
+                new.add_transaction(self)
+            elif update:
+                new.update()
 
     def add_tags(self, tags: Collection[Attribute]) -> None:
         self._validate_tags(tags)

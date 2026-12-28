@@ -19,7 +19,6 @@ class ConcreteTransaction(Transaction):
         *,
         description: str | None = None,
         datetime_: datetime | None = None,
-        block_account_update: bool = False,
     ) -> None:
         if description is None:
             description = self._description
@@ -31,7 +30,6 @@ class ConcreteTransaction(Transaction):
         self._set_common_attributes(
             description=description,
             datetime_=datetime_,
-            block_account_update=block_account_update,
         )
 
     def is_account_related(self, account: Account) -> bool:
