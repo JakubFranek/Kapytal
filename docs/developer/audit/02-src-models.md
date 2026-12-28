@@ -280,7 +280,6 @@ This would leave about 1,550 lines of simple code, which is fine for a facade.
 
 Two smaller smells:
 
-- `get_attribute` silently creates missing items. Rename it to `get_or_make_attribute`, to match `get_or_make_category`.
 - `_perform_tag_operation` takes a method *name* and uses `getattr` ([L1140-L1153](../../../src/models/record_keeper.py#L1140-L1153)). Two short loops are clearer and can be type-checked.
 
 ### 5.3 Statistics
