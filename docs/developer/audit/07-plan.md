@@ -57,8 +57,6 @@ Line numbers in the audits drift. In `record_keeper.py` they are already off by 
 
 ## 3. Phase 0: baseline
 
-Commit the pending change in `transaction_table_proxy_model.py` first.
-
 | Done | Step | Covers | Where | Risk | Effort |
 |---|---|---|---|---|---|
 | [ ] | **0.1** Restore handling of a missing base currency. According to audit 2, this makes two failing tests pass. A good first branch: small, and the tests already exist. | 02-B12 | [attribute_stats.py:213](../../../src/models/statistics/attribute_stats.py#L213), [category_stats.py:157](../../../src/models/statistics/category_stats.py#L157) | Medium | S |
