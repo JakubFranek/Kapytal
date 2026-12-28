@@ -86,18 +86,10 @@ class MainPresenter:
         self._welcome_dialog.show()
 
     def _load_most_recent_file(self) -> None:
-        if (
-            self._file_presenter.load_most_recent_file()
-            and self._welcome_dialog.isVisible()
-        ):
-            self._close_welcome_dialog()
+        self._file_presenter.load_most_recent_file()
 
     def _load_file(self, path: Path | str | None = None) -> None:
-        if (
-            self._file_presenter.load_from_file(path)
-            and self._welcome_dialog.isVisible()
-        ):
-            self._close_welcome_dialog()
+        self._file_presenter.load_from_file(path)
 
     def _quit(self, *, ask_confirmation: bool = True) -> None:
         if not self._quitting:  # shortcut if already quitting from previous _quit call
@@ -133,6 +125,9 @@ class MainPresenter:
 
         self._report_presenter.load_record_keeper(record_keeper)
         self._quotes_update_form_presenter.load_record_keeper(record_keeper)
+
+        if self._welcome_dialog.isVisible():
+            self._close_welcome_dialog()
 
     def _initialize_presenters(self) -> None:
         self._file_presenter = FilePresenter(self._view, self._record_keeper)
