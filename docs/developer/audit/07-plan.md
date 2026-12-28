@@ -59,9 +59,9 @@ Line numbers in the audits drift. In `record_keeper.py` they are already off by 
 
 | Done | Step | Covers | Where | Risk | Effort |
 |---|---|---|---|---|---|
-| [ ] | **0.1** Restore handling of a missing base currency. According to audit 2, this makes two failing tests pass. A good first branch: small, and the tests already exist. | 02-B12 | [attribute_stats.py:213](../../../src/models/statistics/attribute_stats.py#L213), [category_stats.py:157](../../../src/models/statistics/category_stats.py#L157) | Medium | S |
-| [ ] | **0.2** Point settings, backups and logs to a temporary folder in all tests. Presenter tests could otherwise overwrite your real settings, so this must come before 1.4. | 06-B9 | [conftest.py](../../../tests/conftest.py), [constants.py:167](../../../src/utilities/constants.py#L167) | Medium | S-M |
-| [ ] | **0.3** Turn on branch coverage and turn off one false ty error (section 8). Run the full suite and write the coverage per folder into this file. | 06-L2 | [pyproject.toml:19](../../../pyproject.toml#L19) | Low | S |
+| [x] | **0.1** Restore handling of a missing base currency. According to audit 2, this makes two failing tests pass. A good first branch: small, and the tests already exist. | 02-B12 | [attribute_stats.py:213](../../../src/models/statistics/attribute_stats.py#L213), [category_stats.py:157](../../../src/models/statistics/category_stats.py#L157) | Medium | S |
+| [x] | **0.2** Point settings, backups and logs to a temporary folder in all tests. Presenter tests could otherwise overwrite your real settings, so this must come before 1.4. | 06-B9 | [conftest.py](../../../tests/conftest.py), [constants.py:167](../../../src/utilities/constants.py#L167) | Medium | S-M |
+| [x] | **0.3** Turn on branch coverage and turn off one false ty error (section 8). Run the full suite and write the coverage per folder into this file. | 06-L2 | [pyproject.toml:19](../../../pyproject.toml#L19) | Low | S |
 
 Coverage after phase 0 (full suite: 869 passed, 2 skipped, 1 expected failure for 02-B18):
 
@@ -119,7 +119,7 @@ The order may change. If you use a feature every week, move its row up.
 | [ ] | **3.2** View models: load real data, check text and sort values, cover the five untested models | 06-B7 | Medium | M |
 | [ ] | **3.3** Open all five transaction dialogs in every edit mode, change nothing, save | [Audit 5](05-views.md), section 6 | Medium | M |
 | [ ] | **3.4** Open every form and report with an empty file, a normal file and a missing exchange rate | [Audit 4](04-presenters.md), section 6 | Medium | M |
-| [ ] | **3.5** Remove random failures and generate the missing cases | 06-B10, B11, B12 | Medium | M |
+| [ ] | **3.5** Remove random failures and generate the missing cases | 06-B9, B10, B11, B12 | Medium | M |
 
 - **3.3 and 3.4 are the best value for untested code.** Most of `src/presenters` and `src/views` is never run by a test. Simple "does it open and save" tests cover a lot of it and catch the kind of crash that audits 3 to 5 found.
 - **First finish reading the code.** The presenters of the transfer, security transaction and account group dialogs were never audited. Do that together with 3.3.
@@ -149,7 +149,7 @@ It looks worse than it is. `src/models` has no ty errors at all, and five causes
 
 | Done | Step | ty errors | Effort |
 |---|---|---:|---|
-| [ ] | **5.1** `pyqtSignal` "missing argument". The installed PyQt6 type stub marks `arguments` as required, so the code is fine. Ignore `missing-argument` for `src/views`, `src/presenters` and `src/view_models` in the ty settings; today this rule reports nothing else. Remove the setting when PyQt6 corrects it. Done as part of 0.3. | 266 | S |
+| [x] | **5.1** `pyqtSignal` "missing argument". The installed PyQt6 type stub marks `arguments` as required, so the code is fine. Ignore `missing-argument` for `src/views`, `src/presenters` and `src/view_models` in the ty settings; today this rule reports nothing else. Remove the setting when PyQt6 corrects it. Done as part of 0.3. | 266 | S |
 | [ ] | **5.2** Icons declared as `QIcon \| None` in [icons.py](../../../src/views/icons.py) (05-5.10) | about 230 | S |
 | [ ] | **5.3** `horizontalHeader()` and similar can return `None` according to PyQt6. Add one small helper that returns the header or raises. | 141 | S |
 | [ ] | **5.4** Two annotations in [composites.py:98-99](../../../tests/models/test_assets/composites.py#L98-L99) do not allow `Decimal` or `int` | 92 | S |

@@ -30,7 +30,7 @@ The suite is broad: about 780 test functions, roughly 480 of them property-based
 | B6 | Running balances are barely checked | Confirmed | Medium | S |
 | B7 | Two view model tests check an empty model | Confirmed | Medium | S |
 | B8 | Tests with a wrong, self-fulfilling or missing assertion | Confirmed | Medium | S |
-| B9 | Tests share global state, depend on order and can point at the real settings file | Confirmed | Medium | S-M |
+| B9 | Tests share global state and depend on order | Confirmed | Medium | S-M |
 | B10 | Randomly failing tests | Confirmed | Low-Medium | S |
 | B11 | `transaction_balances()` generates tuples instead of transactions | Confirmed | Low-Medium | S |
 | B12 | Generated data leaves out important cases | Confirmed | Medium | S-M |
@@ -162,13 +162,12 @@ This is the most important table in the app, and Audit 3 found bugs in it.
 
 | What leaks | Where | Effect |
 |---|---|---|
-| Path to the **real** user settings | Most view model tests call `constants.set_app_root_path`, which on Linux sets `settings_path` to `~/.config` ([constants.py:167](../../../src/utilities/constants.py#L167)) | No current test was seen to save. However, `TransactionsPresenter._save_column_order` calls `user_settings.save()` ([transactions_presenter.py:683-687](../../../src/presenters/widget/transactions_presenter.py#L683-L687)), so a future presenter test could overwrite the developer's own settings. |
 | `app_root_path` | [test_attribute_table_model.py:46-47](../../../tests/view_models/test_attribute_table_model.py#L46-L47) | `test_tag_table_model` never sets it. Run alone, it fails with `AttributeError`. |
 | Locale | [test_formatting.py:99](../../../tests/utilities/test_formatting.py#L99), [L108](../../../tests/utilities/test_formatting.py#L108), [L121](../../../tests/utilities/test_formatting.py#L121); [test_cash_amount.py:487](../../../tests/models/model_objects/test_cash_amount.py#L487), [L514](../../../tests/models/model_objects/test_cash_amount.py#L514); [test_user_settings_class.py:378](../../../tests/models/user_settings/test_user_settings_class.py#L378) | Never restored. [`test_..._no_locale_set`](../../../tests/models/user_settings/test_user_settings_class.py#L388-L389) sets nothing, and passes in a full run only because "C" is the last locale tried before it. If `en_US.UTF-8` is missing, the first two files fail instead of skipping. |
 | JSON encoder, decoder and `settings` | [test_user_settings.py](../../../tests/models/user_settings/test_user_settings.py) | L17-L18 expect `None`, so the order matters. `settings_path` is left pointing to a deleted folder. |
 | A folder inside the source tree | [test_user_settings.py:57-70](../../../tests/models/user_settings/test_user_settings.py#L57-L70), [test_user_settings_class.py:110-133](../../../tests/models/user_settings/test_user_settings_class.py#L110-L133), [L144-L155](../../../tests/models/user_settings/test_user_settings_class.py#L144-L155) | All three use the same `Test Directory` and delete it only on success. After one failure, the next test fails with `FileExistsError`. They cannot run in parallel. |
 
-**Fix:** use pytest's own tools: `tmp_path` for folders and `monkeypatch.setattr` for globals. Add a small fixture in `conftest.py` that restores the locale, and an automatic one that always points `settings_path`, `backups_directory` and `logs_directory` to a temporary folder.
+**Fix:** use pytest's own tools: `tmp_path` for folders and `monkeypatch.setattr` for globals. Add a small fixture in `conftest.py` that restores the locale.
 
 ### B10. Randomly failing tests
 
@@ -220,7 +219,6 @@ This is the most important table in the app, and Audit 3 found bugs in it.
 | ID | Where | Issue | Risk | Effort |
 |---|---|---|---|---|
 | L1 | [conftest.py](../../../tests/conftest.py) | Three Hypothesis profiles are registered, but nothing loads or documents them. "default" equals the built-in value. They work only with `--hypothesis-profile=dev`. | Low | S |
-| L2 | [pyproject.toml:19](../../../pyproject.toml#L19) | Coverage measures lines only. `branch = true` would have shown some of the gaps above. | Low | S |
 | L3 | [test_refund_transaction.py:131-139](../../../tests/models/model_objects/test_refund_transaction.py#L131-L139), [L148-L156](../../../tests/models/model_objects/test_refund_transaction.py#L148-L156), [L164-L172](../../../tests/models/model_objects/test_refund_transaction.py#L164-L172), [L185-L193](../../../tests/models/model_objects/test_refund_transaction.py#L185-L193), [L205-L213](../../../tests/models/model_objects/test_refund_transaction.py#L205-L213) | `payee` is passed last instead of fifth. The tests pass only because another check fails first. Use keyword arguments. | Low | S |
 | L4 | [test_exchange_rate.py:191-213](../../../tests/models/model_objects/test_exchange_rate.py#L191-L213) | Uses `datetime` objects where the app uses `date`. | Low | S |
 | L5 | [test_security_transaction.py:705](../../../tests/models/model_objects/test_security_transaction.py#L705) | Transactions are created when the file is imported and then changed by the test. Pass the functions and call them inside. | Low | S |
@@ -266,12 +264,6 @@ def test_name_invalid_type(name: Any) -> None: ...
 ```
 
 For daily work, the existing "dev" profile already does this for the whole suite. It only needs to be documented (L1).
-
-### P4. Coverage uses the slowest tracer
-
-**Lead. Risk:** Low. **Effort:** S.
-
-[pyproject.toml:21](../../../pyproject.toml#L21) sets `core = "pytrace"`, the tracer written in pure Python. If that was a workaround for an early Python 3.15 release, check whether `ctrace` or `sysmon` works now. This could speed up coverage runs a lot and does not affect normal runs.
 
 ### P5. Parallel runs
 
