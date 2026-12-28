@@ -1,4 +1,5 @@
 import json
+import logging
 import time
 from typing import Any
 lazy from collections.abc import Callable
@@ -7,12 +8,13 @@ lazy from pathlib import Path
 import pytest
 from src.models.json.custom_json_decoder import CustomJSONDecoder
 from src.models.record_keeper import RecordKeeper
+from src.presenters import file_presenter
 from src.presenters.file_presenter import (
     EncryptionSession,
     FilePresenter,
     SaveFileWorker,
 )
-from src.presenters.utilities.event import Event
+from src.views.dialogs.password_dialog import PasswordDialog
 from src.views.main_view import MainView
 lazy from pytestqt.qtbot import QtBot
 
@@ -55,16 +57,44 @@ class App:
     def __init__(self, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch) -> None:
         self._qtbot = qtbot
         self._monkeypatch = monkeypatch
-        monkeypatch.setattr(FilePresenter, "event_load_record_keeper", Event())
         self.view = MainView()
         qtbot.add_widget(self.view)
         self.record_keeper = RecordKeeper()
         self.presenter = FilePresenter(self.view, self.record_keeper)
         self.presenter.event_load_record_keeper.append(self._load_record_keeper)
 
+        self.errors: list[str | Exception] = []
+        self.passwords: list[str | None] = []
+        self.save_answers: list[bool | None] = []
+        monkeypatch.setattr(PasswordDialog, "exec", self._get_password_stub())
+        monkeypatch.setattr(self.view, "ask_save_before_close", self._answer_save)
+        for name in ("display_error_message", "handle_exception"):
+            monkeypatch.setattr(file_presenter, name, self.errors.append)
+
+    def _get_password_stub(self) -> Callable[[PasswordDialog], int]:
+        """Enters the next password, or clicks Cancel if it is None."""
+
+        def enter_password(dialog: PasswordDialog) -> int:
+            password = self.passwords.pop(0)
+            if password is None:
+                dialog.signal_cancel.emit()
+            else:
+                dialog.passwordLineEdit.setText(password)
+                dialog.signal_ok.emit()
+            return dialog.result()
+
+        return enter_password
+
+    def _answer_save(self) -> bool | None:
+        return self.save_answers.pop(0)
+
     def _load_record_keeper(self, record_keeper: RecordKeeper) -> None:
         self.record_keeper = record_keeper
         self.presenter.load_record_keeper(record_keeper)
+
+    def edit(self, payee: str) -> None:
+        self.record_keeper.add_payee(payee)
+        self.presenter.update_unsaved_changes(unsaved_changes=True)
 
     @property
     def payees(self) -> list[str]:
@@ -74,9 +104,13 @@ class App:
         """Waits until the running file operation ends."""
         self._qtbot.waitUntil(lambda: not self.presenter._busy_indicator.isVisible())
 
-    def load(self, path: Path) -> None:
-        self.presenter.load_from_file(path)
-        self.wait()
+    def load(self, path: Path, *passwords: str | None) -> bool:
+        self.passwords = list(passwords)
+        started = self.presenter.load_from_file(path)
+        if started:
+            self.wait()
+        assert self.passwords == []
+        return started
 
     def save(self, *, callback: Callable[[], None] | None = None) -> None:
         self.presenter.save_to_file(
@@ -84,11 +118,13 @@ class App:
         )
         self.wait()
 
-    def save_as(self, path: Path) -> bool:
+    def save_as(self, path: Path, *passwords: str | None) -> bool:
+        self.passwords = list(passwords)
         self._monkeypatch.setattr(self.view, "get_save_path", lambda: str(path))
         started = self.presenter.save_to_file(self.record_keeper, save_as=True)
         if started:
             self.wait()
+        assert self.passwords == []
         return started
 
 
@@ -115,3 +151,199 @@ def test_worker_thread_is_not_deleted_while_running(
     app.save()
 
     assert _read_payees(tmp_path / "file.json") == []
+
+
+@pytest.fixture(params=[None, "password of A"])
+def app_with_a(
+    app: App, request: pytest.FixtureRequest, tmp_path: Path
+) -> tuple[App, Path, str | None]:
+    """File A is open and has unsaved changes. The user will not save them before
+    opening another file."""
+
+    password: str | None = request.param
+    path = tmp_path / ("a.json" if password is None else "a.json.enc")
+    _write_file(path, "A", password)
+    app.load(path, *([] if password is None else [password]))
+    assert app.payees == ["A"]
+    assert app.errors == []
+    app.edit("A2")
+    app.save_answers = [False]
+    return app, path, password
+
+
+def _assert_a_is_still_open(app: App, path: Path, password: str | None) -> None:
+    assert app.payees == ["A", "A2"]
+    assert str(path) in app.view.windowTitle()
+    assert app.presenter.unsaved_changes
+    app.save()
+    assert _read_payees(path, password) == ["A", "A2"]
+
+
+@pytest.mark.parametrize("content", [None, "{", '{"data": {}}'])
+def test_failed_load(
+    app_with_a: tuple[App, Path, str | None], tmp_path: Path, content: str | None
+) -> None:
+    """A file that cannot be loaded leaves the open file unchanged."""
+
+    app, path_a, password_a = app_with_a
+    path_b = tmp_path / "b.json"
+    if content is not None:
+        path_b.write_text(content)
+
+    app.load(path_b)
+
+    assert len(app.errors) == 1
+    assert app.save_answers == []
+    _assert_a_is_still_open(app, path_a, password_a)
+    assert (path_b.read_text() if path_b.exists() else None) == content
+
+
+@pytest.mark.parametrize(
+    "passwords",
+    [
+        [None],
+        ["wrong password", None],
+        ["wrong password", "wrong again", None],
+    ],
+)
+def test_cancelled_password_of_loaded_file(
+    app_with_a: tuple[App, Path, str | None],
+    tmp_path: Path,
+    passwords: list[str | None],
+) -> None:
+    """Cancelling the password dialog leaves the open file unchanged."""
+
+    app, path_a, password_a = app_with_a
+    path_b = tmp_path / "b.json.enc"
+    content = _write_file(path_b, "B", PASSWORD)
+
+    app.load(path_b, *passwords)
+
+    assert len(app.errors) == len(passwords) - 1
+    assert app.save_answers == []  # asked only once
+    _assert_a_is_still_open(app, path_a, password_a)
+    assert path_b.read_bytes() == content
+
+
+def test_cancelled_password_which_is_the_same(app: App, tmp_path: Path) -> None:
+    """The password of the open file is not used if the dialog is cancelled."""
+
+    _write_file(tmp_path / "a.json.enc", "A", PASSWORD)
+    _write_file(tmp_path / "b.json.enc", "B", PASSWORD)
+    app.load(tmp_path / "a.json.enc", PASSWORD)
+
+    assert not app.load(tmp_path / "b.json.enc", None)
+
+    assert app.payees == ["A"]
+
+
+def test_correct_password_after_a_wrong_one(
+    app_with_a: tuple[App, Path, str | None],
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """A second attempt opens the file and later saves go to it."""
+
+    app, path_a, password_a = app_with_a
+    path_b = tmp_path / "b.json.enc"
+    _write_file(path_b, "B", PASSWORD)
+    backups: list[Path] = []
+    monkeypatch.setattr(file_presenter, "backup_json_file", backups.append)
+
+    app.load(path_b, "wrong password", PASSWORD)
+
+    assert app.payees == ["B"]
+    assert backups == [path_b]  # not repeated for each attempt
+    app.edit("B2")
+    app.save()
+    assert _read_payees(path_b, PASSWORD) == ["B", "B2"]
+    assert _read_payees(path_a, password_a) == ["A"]
+
+
+@pytest.mark.parametrize(
+    ("name", "passwords"), [("c.json", []), ("c.json.enc", [PASSWORD])]
+)
+def test_failed_save_as(
+    app_with_a: tuple[App, Path, str | None],
+    tmp_path: Path,
+    name: str,
+    passwords: list[str],
+) -> None:
+    """A failed Save As leaves the open file and its password unchanged."""
+
+    app, path_a, password_a = app_with_a
+
+    app.save_as(tmp_path / "missing folder" / name, *passwords)
+
+    assert len(app.errors) == 1
+    _assert_a_is_still_open(app, path_a, password_a)
+
+
+def test_cancelled_save_as(
+    app_with_a: tuple[App, Path, str | None], tmp_path: Path
+) -> None:
+    """Save As without a password writes nothing."""
+
+    app, path_a, password_a = app_with_a
+
+    assert not app.save_as(tmp_path / "c.json.enc", None)
+
+    assert not (tmp_path / "c.json.enc").exists()
+    _assert_a_is_still_open(app, path_a, password_a)
+
+
+@pytest.mark.parametrize("new_file", [True, False])
+def test_save_as_with_the_same_password(
+    app: App, tmp_path: Path, *, new_file: bool
+) -> None:
+    """Save As can use the password of the previously opened file."""
+
+    _write_file(tmp_path / "a.json.enc", "A", PASSWORD)
+    app.load(tmp_path / "a.json.enc", PASSWORD)
+    if new_file:
+        app.presenter.create_new_file()
+
+    assert app.save_as(tmp_path / "b.json.enc", PASSWORD)
+
+    payees = [] if new_file else ["A"]
+    assert _read_payees(tmp_path / "b.json.enc", PASSWORD) == payees
+
+
+def test_save_as_changes_the_open_file(
+    app_with_a: tuple[App, Path, str | None], tmp_path: Path
+) -> None:
+    """After Save As, later saves go to the new file."""
+
+    app, path_a, password_a = app_with_a
+    path_c = tmp_path / "c.json"
+
+    app.save_as(path_c)
+    app.edit("C")
+    app.save()
+
+    assert _read_payees(path_c) == ["A", "A2", "C"]
+    assert _read_payees(path_a, password_a) == ["A"]
+    assert str(path_c) in app.view.windowTitle()
+
+
+def test_cleanup_after_failed_load(app: App, tmp_path: Path) -> None:
+    """A failed load enables view updates and logging again."""
+
+    (tmp_path / "b.json").write_text('{"data": {}}')  # fails in RecordKeeper
+
+    app.load(tmp_path / "b.json")
+
+    assert len(app.errors) == 1
+    assert app.view.account_tree_widget.treeView.updatesEnabled()
+    assert app.view.transaction_table_widget.tableView.updatesEnabled()
+    assert logging.root.manager.disable == logging.NOTSET
+
+
+def test_cleanup_after_failed_save(app: App, tmp_path: Path) -> None:
+    """A failed save enables view updates again."""
+
+    app.save_as(tmp_path / "missing folder" / "a.json")
+
+    assert len(app.errors) == 1
+    assert app.view.account_tree_widget.treeView.updatesEnabled()
+    assert app.view.transaction_table_widget.tableView.updatesEnabled()
