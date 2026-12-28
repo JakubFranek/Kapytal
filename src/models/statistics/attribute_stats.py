@@ -23,10 +23,19 @@ lazy from src.models.model_objects.currency_objects import CashAmount, Currency
 class AttributeStats:
     attribute: Attribute
     no_of_transactions: int
-    balance: CashAmount  # None only without a base currency, see below
+    # None if there is no base currency. The Tag and Payee forms can still be opened
+    # then, for example to add tags to a new file before adding any currency.
+    balance: CashAmount | None
     transactions: set[CategorizedCashTransaction | SecurityTransaction] = field(
         default_factory=set
     )
+
+    @property
+    def known_balance(self) -> CashAmount:
+        """Balance for callers which require a base currency."""
+        if self.balance is None:
+            raise ValueError("There is no balance without a base Currency.")
+        return self.balance
 
 
 def calculate_periodic_totals_and_averages(
@@ -111,7 +120,10 @@ def calculate_periodic_totals_and_averages(
             total_period_balance.balance += stat.balance
 
             add_balance(
-                attribute_totals, stat.attribute, stat.transactions, stat.balance
+                attribute_totals,
+                stat.attribute,
+                stat.transactions,
+                stat.known_balance,
             )
 
             # split income/expense and update respective totals
@@ -214,7 +226,7 @@ def calculate_attribute_stats(
         attr: AttributeStats(
             attr,
             0,
-            base_currency.zero_amount if base_currency else None,  # ty: ignore[invalid-argument-type]
+            base_currency.zero_amount if base_currency else None,
         )
         for attr in all_attributes
     }
@@ -275,12 +287,14 @@ def add_to_stats(
     if target.attribute.type_ == AttributeType.TAG:
         amount = transaction.get_amount_for_tag(target.attribute)
         if amount.value_normalized != 0:
-            target.balance += amount.convert(target.balance.currency, transaction.date_)
+            target.balance = target.known_balance + amount.convert(
+                target.known_balance.currency, transaction.date_
+            )
             target.transactions.add(transaction)
             target.no_of_transactions += 1
     else:
-        target.balance += transaction.get_amount().convert(
-            target.balance.currency, transaction.date_
+        target.balance = target.known_balance + transaction.get_amount().convert(
+            target.known_balance.currency, transaction.date_
         )
         target.transactions.add(transaction)
         target.no_of_transactions += 1

@@ -263,7 +263,7 @@ def _convert_category_stats_to_bar_data(
     if not period_names:
         return ()
     try:
-        currency = stats[period_names[0]][0].balance.currency
+        currency = stats[period_names[0]][0].known_balance.currency
     except IndexError:
         return ()
 
@@ -273,7 +273,9 @@ def _convert_category_stats_to_bar_data(
         stats_list = list(stats_sequence)
         if period not in period_names:
             continue
-        stats_list.sort(key=lambda x: abs(x.balance.value_normalized), reverse=True)
+        stats_list.sort(
+            key=lambda x: abs(x.known_balance.value_normalized), reverse=True
+        )
         sorted_category_names = [
             t.category.name for t in stats_list if t.category.parent is None
         ]
@@ -307,7 +309,7 @@ def _convert_category_stats_to_bar_data(
                 continue
             for stats_item in stats_sequence:
                 if stats_item.category.name == category_name:
-                    data_series_item.values.append(abs(stats_item.balance))
+                    data_series_item.values.append(abs(stats_item.known_balance))
                     value_added = True
                     break
             if value_added:
@@ -327,7 +329,7 @@ def _create_node(
     node = SunburstNode(
         stats.category.name,
         stats.category.path,
-        abs(float(stats.balance.value_rounded)),
+        abs(float(stats.known_balance.value_rounded)),
         parent.unit,
         parent.decimals,
         [],

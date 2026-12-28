@@ -183,7 +183,7 @@ class AttributeReport(CustomWidget, Ui_AttributeReport):
         )
 
         data = [
-            (abs(item.balance.value_rounded), item.attribute.name)
+            (abs(item.known_balance.value_rounded), item.attribute.name)
             for item in _periodic_stats[selected_period]
         ]
         try:
@@ -248,7 +248,7 @@ def _convert_attribute_stats_to_bar_data(
     if not period_names:
         return ()
     try:
-        currency = stats["Total"][0].balance.currency
+        currency = stats["Total"][0].known_balance.currency
     except IndexError:
         return ()
 
@@ -258,7 +258,9 @@ def _convert_attribute_stats_to_bar_data(
         stats_list = list(stats_sequence)
         if period not in period_names:
             continue
-        stats_list.sort(key=lambda x: abs(x.balance.value_normalized), reverse=True)
+        stats_list.sort(
+            key=lambda x: abs(x.known_balance.value_normalized), reverse=True
+        )
         periodic_attribute_order[period] = [
             attribute_stats.attribute.name for attribute_stats in stats_list
         ]
@@ -291,7 +293,7 @@ def _convert_attribute_stats_to_bar_data(
                 continue
             for stats_item in stats_sequence:
                 if stats_item.attribute.name == attribute_name:
-                    data_series_item.values.append(abs(stats_item.balance))
+                    data_series_item.values.append(abs(stats_item.known_balance))
                     value_added = True
                     break
             if value_added:

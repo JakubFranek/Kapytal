@@ -42,10 +42,10 @@ def test_calculate_attribute_stats() -> None:
     tag_stats = tag_stats[tag]
     assert payee_stats.attribute == payee
     assert payee_stats.no_of_transactions == 7
-    assert payee_stats.balance.value_rounded == -1 - 2 + 3 + 5 + 6 + 7 + 1
+    assert payee_stats.known_balance.value_rounded == -1 - 2 + 3 + 5 + 6 + 7 + 1
     assert tag_stats.attribute == tag
     assert tag_stats.no_of_transactions == 7
-    assert tag_stats.balance.value_rounded == -1 - 2 + 3 - 4 + 6 + 7 + 1
+    assert tag_stats.known_balance.value_rounded == -1 - 2 + 3 - 4 + 6 + 7 + 1
 
 
 def test_calculate_category_stats() -> None:
@@ -61,12 +61,12 @@ def test_calculate_category_stats() -> None:
     assert category_stats.category == category_expense
     assert category_stats.transactions_self == 3
     assert category_stats.transactions_total == 4
-    assert category_stats.balance.value_rounded == -1 - 2 - 4 - 4 + 1
+    assert category_stats.known_balance.value_rounded == -1 - 2 - 4 - 4 + 1
 
     assert category_child_stats.category == category_expense_child
     assert category_child_stats.transactions_self == 2
     assert category_child_stats.transactions_total == 2
-    assert category_child_stats.balance.value_rounded == -2 - 4
+    assert category_child_stats.known_balance.value_rounded == -2 - 4
 
 
 def get_transactions() -> list[CashTransaction]:
