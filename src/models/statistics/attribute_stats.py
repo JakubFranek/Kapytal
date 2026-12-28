@@ -23,7 +23,7 @@ lazy from src.models.model_objects.currency_objects import CashAmount, Currency
 class AttributeStats:
     attribute: Attribute
     no_of_transactions: int
-    balance: CashAmount
+    balance: CashAmount  # None only without a base currency, see below
     transactions: set[CategorizedCashTransaction | SecurityTransaction] = field(
         default_factory=set
     )
@@ -198,7 +198,7 @@ def calculate_periodic_attribute_stats(
 
 def calculate_attribute_stats(
     transactions: Collection[Transaction],
-    base_currency: Currency,
+    base_currency: Currency | None,
     all_attributes: Collection[Attribute],
 ) -> dict[Attribute, AttributeStats]:
     """Build AttributeStats for each attribute in all_attributes."""
@@ -211,7 +211,11 @@ def calculate_attribute_stats(
 
     # Initialize stats dict with zero balances
     stats_dict: dict[Attribute, AttributeStats] = {
-        attr: AttributeStats(attr, 0, base_currency.zero_amount)
+        attr: AttributeStats(
+            attr,
+            0,
+            base_currency.zero_amount if base_currency else None,  # ty: ignore[invalid-argument-type]
+        )
         for attr in all_attributes
     }
 
