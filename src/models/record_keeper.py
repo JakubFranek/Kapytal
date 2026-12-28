@@ -355,7 +355,7 @@ class RecordKeeper:
         tag_name_amount_pairs: Collection[tuple[str, Decimal]],
     ) -> None:
         account = self.get_account(account_path, CashAccount)
-        payee = self.get_attribute(payee_name, AttributeType.PAYEE)
+        payee = self.get_or_make_attribute(payee_name, AttributeType.PAYEE)
 
         tag_amount_pairs = self._create_tag_amount_pairs(
             tag_name_amount_pairs, account.currency
@@ -411,7 +411,8 @@ class RecordKeeper:
         self._transactions_uuid_dict[transfer.uuid] = transfer
 
         tags = [
-            self.get_attribute(tag_name, AttributeType.TAG) for tag_name in tag_names
+            self.get_or_make_attribute(tag_name, AttributeType.TAG)
+            for tag_name in tag_names
         ]
         transfer.add_tags(tags)
         self._add_description(transfer.description)
@@ -446,7 +447,7 @@ class RecordKeeper:
             tag_name_amount_pairs, refunded_account.currency
         )
 
-        payee = self.get_attribute(payee_name, AttributeType.PAYEE)
+        payee = self.get_or_make_attribute(payee_name, AttributeType.PAYEE)
 
         refund = RefundTransaction(
             description=description,
@@ -495,7 +496,8 @@ class RecordKeeper:
         self._transactions_uuid_dict[transaction.uuid] = transaction
 
         tags = [
-            self.get_attribute(tag_name, AttributeType.TAG) for tag_name in tag_names
+            self.get_or_make_attribute(tag_name, AttributeType.TAG)
+            for tag_name in tag_names
         ]
         transaction.add_tags(tags)
         self._add_description(transaction.description)
@@ -529,7 +531,8 @@ class RecordKeeper:
         self._transactions_uuid_dict[transaction.uuid] = transaction
 
         tags = [
-            self.get_attribute(tag_name, AttributeType.TAG) for tag_name in tag_names
+            self.get_or_make_attribute(tag_name, AttributeType.TAG)
+            for tag_name in tag_names
         ]
         transaction.add_tags(tags)
         self._add_description(transaction.description)
@@ -568,7 +571,7 @@ class RecordKeeper:
             account = None
 
         if payee_name is not None:
-            payee = self.get_attribute(payee_name, AttributeType.PAYEE)
+            payee = self.get_or_make_attribute(payee_name, AttributeType.PAYEE)
         else:
             payee = None
 
@@ -711,7 +714,7 @@ class RecordKeeper:
 
         # looked up before any change, as an invalid tag name raises an error
         tags = [
-            self.get_attribute(tag_name, AttributeType.TAG)
+            self.get_or_make_attribute(tag_name, AttributeType.TAG)
             for tag_name in tag_names or ()
         ]
 
@@ -751,7 +754,7 @@ class RecordKeeper:
             account = None
 
         if payee_name is not None:
-            payee = self.get_attribute(payee_name, AttributeType.PAYEE)
+            payee = self.get_or_make_attribute(payee_name, AttributeType.PAYEE)
         else:
             payee = None
 
@@ -879,7 +882,7 @@ class RecordKeeper:
 
         # looked up before any change, as an invalid tag name raises an error
         tags = [
-            self.get_attribute(tag_name, AttributeType.TAG)
+            self.get_or_make_attribute(tag_name, AttributeType.TAG)
             for tag_name in tag_names or ()
         ]
 
@@ -938,7 +941,7 @@ class RecordKeeper:
 
         # looked up before any change, as an invalid tag name raises an error
         tags = [
-            self.get_attribute(tag_name, AttributeType.TAG)
+            self.get_or_make_attribute(tag_name, AttributeType.TAG)
             for tag_name in tag_names or ()
         ]
 
@@ -1146,7 +1149,8 @@ class RecordKeeper:
         transactions = self._get_transactions(transaction_uuids, Transaction)
 
         tags = [
-            self.get_attribute(tag_name, AttributeType.TAG) for tag_name in tag_names
+            self.get_or_make_attribute(tag_name, AttributeType.TAG)
+            for tag_name in tag_names
         ]
         for transaction in transactions:
             method = getattr(transaction, method_name)
@@ -1300,7 +1304,7 @@ class RecordKeeper:
         del category
 
     def remove_tag(self, name: str) -> None:
-        tag = self.get_attribute(name, AttributeType.TAG)
+        tag = self.get_or_make_attribute(name, AttributeType.TAG)
         if any(tag in transaction.tags for transaction in self._transactions):
             raise InvalidOperationError(
                 "Cannot delete a tag referenced in any Transaction."
@@ -1309,7 +1313,7 @@ class RecordKeeper:
         del tag
 
     def remove_payee(self, name: str) -> None:
-        payee = self.get_attribute(name, AttributeType.PAYEE)
+        payee = self.get_or_make_attribute(name, AttributeType.PAYEE)
         if any(
             payee == transaction.payee
             for transaction in itertools.chain(
@@ -1461,7 +1465,7 @@ class RecordKeeper:
         self._save_category(final_category)
         return final_category
 
-    def get_attribute(self, name: str, type_: AttributeType) -> Attribute:
+    def get_or_make_attribute(self, name: str, type_: AttributeType) -> Attribute:
         if not isinstance(name, str):
             raise TypeError("Parameter 'name' must be a string.")
         if not isinstance(type_, AttributeType):
@@ -1960,7 +1964,7 @@ class RecordKeeper:
     ) -> list[tuple[Attribute, CashAmount]] | list[tuple[Attribute, CashAmount | None]]:
         tag_amount_pairs: list[tuple[Attribute, CashAmount | None]] = []
         for tag_name, amount in tag_name_amount_pairs:
-            _tag = self.get_attribute(tag_name, AttributeType.TAG)
+            _tag = self.get_or_make_attribute(tag_name, AttributeType.TAG)
             if amount is not None:
                 if currency is None:
                     raise ValueError(

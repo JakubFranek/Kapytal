@@ -583,12 +583,12 @@ def test_get_category_does_not_exist() -> None:
 
 def test_get_attribute() -> None:
     record_keeper = get_preloaded_record_keeper()
-    tag = record_keeper.get_attribute("New Tag", AttributeType.TAG)
-    payee = record_keeper.get_attribute("New Payee", AttributeType.PAYEE)
+    tag = record_keeper.get_or_make_attribute("New Tag", AttributeType.TAG)
+    payee = record_keeper.get_or_make_attribute("New Payee", AttributeType.PAYEE)
     no_of_tags = len(record_keeper.tags)
     no_of_payees = len(record_keeper.payees)
-    tag2 = record_keeper.get_attribute("New Tag", AttributeType.TAG)
-    payee2 = record_keeper.get_attribute("New Payee", AttributeType.PAYEE)
+    tag2 = record_keeper.get_or_make_attribute("New Tag", AttributeType.TAG)
+    payee2 = record_keeper.get_or_make_attribute("New Payee", AttributeType.PAYEE)
     assert tag2 in record_keeper.tags
     assert payee2 in record_keeper.payees
     assert tag == tag2
@@ -601,14 +601,14 @@ def test_get_attribute() -> None:
 def test_get_attribute_invalid_path_type(name: Any, type_: AttributeType) -> None:
     record_keeper = RecordKeeper()
     with pytest.raises(TypeError, match=r"Parameter 'name' must be a string."):
-        record_keeper.get_attribute(name, type_)
+        record_keeper.get_or_make_attribute(name, type_)
 
 
 @given(type_=everything_except(AttributeType))
 def test_get_attribute_invalid_type_type(type_: Any) -> None:
     record_keeper = RecordKeeper()
     with pytest.raises(TypeError, match=r"Parameter 'type_' must be an AttributeType."):
-        record_keeper.get_attribute("test", type_)
+        record_keeper.get_or_make_attribute("test", type_)
 
 
 def test_add_refund() -> RecordKeeper:
@@ -844,7 +844,7 @@ def test_add_payee(name: str) -> None:
     assume(name.lower() != "total")
     record_keeper = RecordKeeper()
     record_keeper.add_payee(name)
-    payee = record_keeper.get_attribute(name, AttributeType.PAYEE)
+    payee = record_keeper.get_or_make_attribute(name, AttributeType.PAYEE)
     assert len(record_keeper.payees) == 1
     assert payee.name == name
 
@@ -862,7 +862,7 @@ def test_add_tag(name: str) -> None:
     record_keeper = RecordKeeper()
     record_keeper.add_tag(name)
     assume(name.lower() != "total")
-    tag = record_keeper.get_attribute(name, AttributeType.TAG)
+    tag = record_keeper.get_or_make_attribute(name, AttributeType.TAG)
     assert len(record_keeper.tags) == 1
     assert tag.name == name
 
