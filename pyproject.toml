@@ -18,7 +18,7 @@ testpaths = ["tests"]
 
 [tool.coverage.run]
 source = ["src"]
-core = "pytrace"
+core = "sysmon"
 omit = [
     ".venv/*",
     "tests/*",
