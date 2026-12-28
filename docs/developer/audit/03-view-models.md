@@ -260,7 +260,7 @@ These are reloaded after every data change through `update_filter_models` (P2 in
 
 ### The filter proxy
 
-[transaction_table_proxy_model.py](../../../src/view_models/proxy_models/transaction_table_proxy_model.py) is small and correct. Its cost is in `TransactionFilter.validate_transaction` ([transaction_filter.py:170-173](../../../src/models/transaction_filters/transaction_filter.py#L170-L173)), which now stops at the first filter that rejects the transaction and skips everything if no filter is active. The proxy should use the public `transactions` property instead of `_transactions` (L22).
+[transaction_table_proxy_model.py](../../../src/view_models/proxy_models/transaction_table_proxy_model.py) is small and correct. Its cost is in `TransactionFilter.validate_transaction` ([transaction_filter.py:170-173](../../../src/models/transaction_filters/transaction_filter.py#L170-L173)), which now stops at the first filter that rejects the transaction and skips everything if no filter is active.
 
 **Not worth changing now:** the `if column == ...` chains in `data()`. They add some cost per cell, but P1-P3 matter far more.
 
