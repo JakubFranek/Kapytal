@@ -17,8 +17,9 @@ pythonpath = "."
 testpaths = ["tests"]
 
 [tool.coverage.run]
-source = ["src", "main.py"]
-core = "pytrace"
+source = ["src"]
+core = "sysmon"
+branch = true
 omit = [
     ".venv/*",
     "tests/*",
@@ -33,6 +34,14 @@ exclude_lines = [
     "raise NotImplementedError",
     "@(abc\\.)?abstractmethod",
 ]
+
+# The PyQt6 stubs wrongly require the "arguments" parameter of pyqtSignal.
+# Remove this once PyQt6 corrects them.
+[[tool.ty.overrides]]
+include = ["src/views/**", "src/presenters/**", "src/view_models/**"]
+
+[tool.ty.overrides.rules]
+missing-argument = "ignore"
 
 [tool.ruff]
 target-version = "py315"
