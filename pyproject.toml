@@ -19,6 +19,7 @@ testpaths = ["tests"]
 [tool.coverage.run]
 source = ["src"]
 core = "sysmon"
+branch = true
 omit = [
     ".venv/*",
     "tests/*",
