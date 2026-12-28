@@ -18,6 +18,8 @@ class NameMixin(ABC):
     # in JSON de/serialization
     # TODO: allow colons and solve this in a more elegant way?
     ALLOW_COLON: ClassVar[bool] = False
+    # "Total" is used for the summary rows of Reports
+    ALLOW_TOTAL: ClassVar[bool] = True
 
     _name: str
 
@@ -57,5 +59,8 @@ class NameMixin(ABC):
             raise InvalidCharacterError(
                 f"Colons in {self.__class__.__name__}.name are forbidden."
             )
+
+        if not self.ALLOW_TOTAL and name.lower() == "total":
+            raise ValueError("The word 'Total' is reserved for Reports.")
 
         self._name = name  # ty: ignore[missing-slot]

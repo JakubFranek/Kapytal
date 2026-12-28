@@ -33,11 +33,10 @@ class Attribute(NameMixin):
     __slots__ = ("_name", "_type")
 
     ALLOW_SLASH = True
+    ALLOW_TOTAL = False
 
     def __init__(self, name: str, type_: AttributeType) -> None:
         super().__init__(name=name)
-        if name.lower() == "total":
-            raise ValueError("The word 'Total' is reserved for Reports.")
 
         if not isinstance(type_, AttributeType):
             raise TypeError("Attribute.type_ must be an AttributeType.")
@@ -74,12 +73,12 @@ class Category(NameMixin, UUIDMixin):
     _parent: Category | None
     _children: list[Category]
 
+    ALLOW_TOTAL = False
+
     def __init__(
         self, name: str, type_: CategoryType, parent: Category | None = None
     ) -> None:
         super().__init__(name)
-        if name.lower() == "total":
-            raise ValueError("The word 'Total' is reserved for Reports.")
 
         if not isinstance(type_, CategoryType):
             raise TypeError("Category.type_ must be a CategoryType.")

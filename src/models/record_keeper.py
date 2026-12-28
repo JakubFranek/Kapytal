@@ -1860,7 +1860,12 @@ class RecordKeeper:
         step = no_of_transactions // 34
         if step == 0:
             step = 1
-        for done, transaction_dict in enumerate(transaction_dicts):
+        # refunds must be loaded last, as they refer to other transactions and may
+        # be saved before them if their datetimes are equal
+        sorted_transaction_dicts = sorted(
+            transaction_dicts, key=lambda x: x["datatype"] == "RefundTransaction"
+        )
+        for done, transaction_dict in enumerate(sorted_transaction_dicts):
             transaction: Transaction
             if transaction_dict["datatype"] == "CashTransaction":
                 transaction = CashTransaction.deserialize(
