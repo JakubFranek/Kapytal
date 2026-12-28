@@ -2,6 +2,7 @@ import json
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
+from uuid import UUID
 from zoneinfo import ZoneInfo
 lazy from collections.abc import Iterable
 lazy from pathlib import Path
@@ -521,6 +522,37 @@ def test_record_keeper_balances() -> None:
         account.path: list(account.securities.values())
         for account in decoded.security_accounts
     } == {"Fund A": [Decimal(989)], "Fund B": [Decimal("0.75")]}
+
+
+def test_record_keeper_refund_at_the_time_of_its_expense(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A refund saved before the expense it refunds can be loaded."""
+
+    # transactions with the same time are saved in the order of their UUIDs, so
+    # descending UUIDs save the refund before the refunded expense
+    uuids = (UUID(int=i) for i in range(1000, 0, -1))
+    monkeypatch.setattr("src.models.mixins.uuid_mixin.uuid4", lambda: next(uuids))
+    record_keeper = RecordKeeper()
+    record_keeper.add_currency("CZK", 2)
+    record_keeper.add_cash_account("Cash", "CZK", 1000, "")
+    midnight = datetime(2024, 1, 1, tzinfo=user_settings.settings.time_zone)
+    pairs = [("Food", Decimal(100))]
+    record_keeper.add_cash_transaction(
+        "expense", midnight, CashTransactionType.EXPENSE, "Cash", "Shop", pairs, []
+    )
+    expense = _get_transaction(record_keeper, "expense")
+    record_keeper.add_refund(
+        "refund", midnight, expense.uuid, "Cash", "Shop", pairs, []
+    )
+    saved_transactions = _serialize(record_keeper)["transactions"]
+    assert [item["description"] for item in saved_transactions] == ["refund", "expense"]
+
+    decoded = _save_and_load(record_keeper)
+
+    refund = _get_transaction(decoded, "refund")
+    assert isinstance(refund, RefundTransaction)
+    assert refund.refunded_transaction is _get_transaction(decoded, "expense")
 
 
 def test_record_keeper_transactions_invalid_datatype() -> None:
