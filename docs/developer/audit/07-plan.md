@@ -69,12 +69,12 @@ Coverage after phase 0 (full suite: 869 passed, 2 skipped, 1 expected failure fo
 
 | Folder | Statements | Lines | Branches |
 |---|---:|---:|---:|
-| `src/models` | 4,931 | 98.8% | 94.7% |
+| `src/models` | 4,939 | 98.7% | 94.6% |
 | `src/presenters` | 3,674 | 34.4% | 5.1% |
 | `src/utilities` | 191 | 52.9% | 26.0% |
 | `src/view_models` | 2,621 | 51.9% | 29.4% |
 | `src/views` without `ui_files` | 5,116 | 51.6% | 4.8% |
-| **Total without `ui_files`** | **16,533** | **61.9%** | **44.3%** |
+| **Total without `ui_files`** | **16,541** | **61.9%** | **44.3%** |
 
 Run it with `QT_QPA_PLATFORM=offscreen .venv/bin/pytest --cov`. `main.py` is not measured, because listing it broke the import of `pyxirr`.
 
