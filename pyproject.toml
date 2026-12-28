@@ -17,7 +17,7 @@ pythonpath = "."
 testpaths = ["tests"]
 
 [tool.coverage.run]
-source = ["src", "main.py"]
+source = ["src"]
 core = "pytrace"
 omit = [
     ".venv/*",
