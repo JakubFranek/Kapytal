@@ -267,14 +267,7 @@ def test_tag_amount_pairs_invalid_amount_currency(
     transaction: CashTransaction, invalid_currency: Currency, data: st.DataObject
 ) -> None:
     assume(invalid_currency != transaction.currency)
-    max_amount = transaction.amount
-    amount = data.draw(
-        cash_amounts(
-            min_value="0.01",
-            max_value=max_amount.value_rounded,
-            currency=invalid_currency,
-        ),
-    )
+    amount = data.draw(cash_amounts(min_value="0.01", currency=invalid_currency))
     tag = data.draw(attributes(type_=AttributeType.TAG))
     tup = ((tag, amount),)
     with pytest.raises(

@@ -51,7 +51,11 @@ from src.models.transaction_filters.tagless_filter import TaglessFilter
 from src.models.transaction_filters.transaction_filter import FilterMode, TypeFilter
 from src.models.transaction_filters.uuid_filter import UUIDFilter
 from src.models.user_settings import user_settings
-from tests.models.test_assets.constants import MAX_DATETIME, MIN_DATETIME
+from tests.models.test_assets.constants import (
+    COMMON_DATETIMES,
+    MAX_DATETIME,
+    MIN_DATETIME,
+)
 lazy from src.models.base_classes.transaction import Transaction
 
 
@@ -147,7 +151,8 @@ def cash_accounts(
     if currency is None:
         currency = draw(currencies())
     initial_amount = draw(cash_amounts(currency=currency, min_value=0))
-    return CashAccount(name, currency, initial_amount)
+    parent = draw(st.none() | account_groups())
+    return CashAccount(name, currency, initial_amount, parent=parent)
 
 
 @st.composite
@@ -271,7 +276,7 @@ def category_amount_pairs(
 
 @st.composite
 def currencies(
-    draw: st.DrawFn, min_decimals: int = 2, max_decimals: int = 8
+    draw: st.DrawFn, min_decimals: int = 0, max_decimals: int = 8
 ) -> Currency:
     code = draw(st.text(alphabet=string.ascii_letters, min_size=3, max_size=3))
     decimals = draw(st.integers(min_value=min_decimals, max_value=max_decimals))
@@ -300,14 +305,19 @@ def datetime_filters(draw: st.DrawFn) -> DatetimeFilter:
 def datetimes(
     min_value: datetime = MIN_DATETIME, max_value: datetime = MAX_DATETIME
 ) -> st.SearchStrategy[datetime]:
-    """Times in the time zone of the settings, without the hour skipped in spring."""
+    """Times in the time zone of the settings, without the hour skipped in spring.
 
-    return st.datetimes(
+    Half of them come from a short list, so that some transactions share a day or even
+    the time."""
+
+    any_datetimes = st.datetimes(
         min_value.replace(tzinfo=None),
         max_value.replace(tzinfo=None),
         timezones=st.just(user_settings.settings.time_zone),
         allow_imaginary=False,
     )
+    common = [d for d in COMMON_DATETIMES if min_value <= d <= max_value]
+    return any_datetimes | st.sampled_from(common) if common else any_datetimes
 
 
 @st.composite
