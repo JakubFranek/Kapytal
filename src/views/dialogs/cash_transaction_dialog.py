@@ -2,7 +2,7 @@ import logging
 from datetime import date, datetime
 from decimal import Decimal
 from enum import Enum, auto
-lazy from collections.abc import Collection
+lazy from collections.abc import Collection, Sequence
 
 from PyQt6.QtCore import QSignalBlocker, Qt, pyqtSignal
 from PyQt6.QtWidgets import (
@@ -111,6 +111,8 @@ class CashTransactionDialog(CustomDialog, Ui_CashTransactionDialog):
             self._category_rows[0].enable_split(enable=False)
             self._tag_rows[0].enable_split(enable=False)
 
+        # otherwise each typed digit would be reported as the new amount
+        self.amountDoubleSpinBox.setKeyboardTracking(False)
         self.amountDoubleSpinBox.valueChanged.connect(self._amount_changed)
         self._amount_changed()
 
@@ -335,6 +337,8 @@ class CashTransactionDialog(CustomDialog, Ui_CashTransactionDialog):
                 button.setEnabled(False)
 
     def _handle_button_box_click(self, button: QAbstractButton) -> None:
+        # buttons do not take the focus on macOS, so the typed amount may be pending
+        self.amountDoubleSpinBox.interpretText()
         role = self.buttonBox.buttonRole(button)
         if role == QDialogButtonBox.ButtonRole.AcceptRole:
             self.signal_do_and_close.emit()
@@ -632,6 +636,24 @@ class CashTransactionDialog(CustomDialog, Ui_CashTransactionDialog):
         for row in split_tag_rows:
             row.maximum_amount = max_amount
 
+    def _scale_split_category_amounts(self, old_amounts: Sequence[Decimal]) -> None:
+        """Splits the new amount in the same proportions as the old amounts."""
+
+        rows = [
+            row
+            for row in self._category_rows
+            if isinstance(row, SplitCategoryRowWidget)
+        ]
+        old_total = sum(old_amounts)
+        new_total = self.amount
+        if not new_total or not old_total:
+            self._equalize_split_category_amounts()
+            return
+
+        for row, old_amount in zip(rows, old_amounts, strict=True):
+            row.amount = new_total * old_amount / old_total
+        rows[0].amount += new_total - sum(row.amount for row in rows)
+
     def _equalize_split_category_amounts(self) -> None:
         no_of_rows = len(self._category_rows)
         if self.amount is None:
@@ -663,10 +685,15 @@ class CashTransactionDialog(CustomDialog, Ui_CashTransactionDialog):
             if len(self._tag_rows) == 1:
                 self._tag_rows[0].enable_split(enable=not is_amount_none)
 
+        old_category_amounts = [
+            row.amount
+            for row in self._category_rows
+            if isinstance(row, SplitCategoryRowWidget)
+        ]
         if new_amount is not None:
             self._set_maximum_amounts(new_amount)
         if len(self._category_rows) > 1:
-            self._equalize_split_category_amounts()
+            self._scale_split_category_amounts(old_category_amounts)
         if isinstance(self._tag_rows[0], SplitTagRowWidget):
             for row in self._tag_rows:
                 row.set_total_amount(self.amount)

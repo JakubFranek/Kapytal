@@ -96,7 +96,8 @@ class SplitCategoryRowWidget(QWidget):
 
     @maximum_amount.setter
     def maximum_amount(self, maximum: Decimal) -> None:
-        self.double_spin_box.setMaximum(maximum)
+        with QSignalBlocker(self.double_spin_box):  # may lower the amount
+            self.double_spin_box.setMaximum(maximum)
 
     def __repr__(self) -> str:
         return f"SplitCategoryRowWidget('{self.category}')"
