@@ -134,7 +134,11 @@ In the application:
 What happens during import:
 
 - If a transaction’s IBAN matches another Cash Account, it is treated as a [Cash Transfer](./glossary.md#cash-transfer-icon), otherwise it becomes a Cash Transaction.
-- If an error is encountered, the error is reported and importing stops. All transactions imported up until this point are kept. Please save [backup](./glossary.md#backups) your data file before importing!
+- The whole file is checked first. If any line cannot be read, the problems are listed with their line numbers and nothing is imported.
+- If a line cannot be added, for example because its Category is not *Dual-Purpose*, the import is reverted. New Payees, Categories and Tags are kept.
+- Empty lines and lines with a zero amount are skipped.
+- A transfer to or from a Cash Account in a different Currency is refused, because the CSV contains only one of the two amounts. Remove the line and add the Cash Transfer manually.
+- Please save a [backup](./glossary.md#backups) of your data file before importing!
 
 ## 6. Review Imported Transactions
 
