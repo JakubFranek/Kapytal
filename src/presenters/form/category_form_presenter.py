@@ -1,8 +1,8 @@
 import logging
+from contextlib import nullcontext
 from typing import Any
 
 from PyQt6.QtCore import QSortFilterProxyModel, Qt
-from PyQt6.QtWidgets import QApplication
 from src.models.custom_exceptions import NotFoundError
 from src.models.model_objects.attributes import Category, CategoryType
 from src.models.statistics.category_stats import (
@@ -11,9 +11,10 @@ from src.models.statistics.category_stats import (
 from src.presenters.utilities.event import Event
 from src.presenters.utilities.handle_exception import handle_exception
 from src.view_models.category_tree_model import CategoryTreeModel
-from src.views.dialogs.busy_dialog import create_simple_busy_indicator
+from src.views.dialogs.busy_dialog import busy_indicator
 from src.views.dialogs.category_dialog import CategoryDialog
 lazy from src.models.record_keeper import RecordKeeper
+lazy from src.models.statistics.category_stats import CategoryStats
 lazy from src.presenters.form.transaction_table_form_presenter import (
     TransactionTableFormPresenter,
 )
@@ -38,7 +39,7 @@ class CategoryFormPresenter:
         self._initialize_models()
         self._initialize_signals()
         self._view.finalize_setup()
-        self._update_model_data()
+        self._update_model_data_with_busy_dialog()
 
     def load_record_keeper(self, record_keeper: RecordKeeper) -> None:
         self._record_keeper = record_keeper
@@ -51,44 +52,44 @@ class CategoryFormPresenter:
         if self._recalculate_data:
             self._reset_model()
 
-        self._view.show_form()
+        if not self._recalculate_data:  # still True after a failed calculation
+            self._view.show_form()
 
     def _reset_model(self) -> None:
+        try:
+            category_stats = self._calculate_stats()
+        except Exception as exception:
+            handle_exception(exception)
+            return
         self._model_income.pre_reset_model()
         self._model_expense.pre_reset_model()
         self._model_dual_purpose.pre_reset_model()
-        self._update_model_data_with_busy_dialog()
+        self._load_stats(category_stats)
         self._model_income.post_reset_model()
         self._model_expense.post_reset_model()
         self._model_dual_purpose.post_reset_model()
 
     def _update_model_data_with_busy_dialog(self) -> None:
-        no_of_transactions = len(self._record_keeper.transactions)
-        if no_of_transactions >= BUSY_DIALOG_TRANSACTION_LIMIT:
-            self._busy_dialog = create_simple_busy_indicator(
-                self._view, "Calculating Category stats, please wait..."
-            )
-            self._busy_dialog.open()
-            QApplication.processEvents()
-        try:
-            self._update_model_data()
-        except:
-            raise
-        finally:
-            if no_of_transactions >= BUSY_DIALOG_TRANSACTION_LIMIT:
-                self._busy_dialog.close()
+        self._load_stats(self._calculate_stats())
 
-    def _update_model_data(self) -> None:
+    def _calculate_stats(self) -> dict[Category, CategoryStats]:
         relevant_transactions = (
             self._record_keeper.cash_transactions
             + self._record_keeper.refund_transactions
         )
-        category_stats = calculate_category_stats(
-            relevant_transactions,
-            self._record_keeper.base_currency,
-            self._record_keeper.categories,
-        )
+        no_of_transactions = len(self._record_keeper.transactions)
+        with (
+            busy_indicator(self._view, "Calculating Category stats, please wait...")
+            if no_of_transactions >= BUSY_DIALOG_TRANSACTION_LIMIT
+            else nullcontext()
+        ):
+            return calculate_category_stats(
+                relevant_transactions,
+                self._record_keeper.base_currency,
+                self._record_keeper.categories,
+            )
 
+    def _load_stats(self, category_stats: dict[Category, CategoryStats]) -> None:
         self._model_income.load_data(
             self._record_keeper.income_categories, category_stats
         )
@@ -98,7 +99,6 @@ class CategoryFormPresenter:
         self._model_dual_purpose.load_data(
             self._record_keeper.dual_purpose_categories, category_stats
         )
-
         self._recalculate_data = False
 
     def _expand_all_below(self) -> None:

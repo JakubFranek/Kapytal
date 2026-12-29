@@ -35,6 +35,7 @@ Effort: S = under half a day, M = 1-2 days, L = longer.
 | B10 | A failed import stops halfway without saying what was imported | Confirmed | Medium | S-M |
 | B11 | An account with a negative initial balance is deleted without a warning | Confirmed | Medium | S |
 | B14 | Deleting an expense together with its refund can fail | Confirmed | Low | S |
+| B15 | Changing an open payee, tag or category form after an exchange rate went missing quits the app | Confirmed | Medium | S-M |
 
 Section 3 lists smaller bugs, section 4 performance and section 5 elegance.
 
@@ -182,6 +183,20 @@ transactions = sorted(
     transactions, key=lambda t: not isinstance(t, RefundTransaction)
 )
 ```
+
+### B15. An open form can still quit the app if an exchange rate goes missing
+
+**Confirmed for adding a payee or tag, the rest by reading. Risk:** Medium (lost work, but rare). **Effort:** S-M. Found during step 2.1.
+
+Opening the payee, tag and category forms is safe since step 2.1, but changing something in an open form is not. The data is changed first, then the model starts inserting, removing or moving a row, and only then are the statistics calculated. If that fails:
+
+- **Add** in all three forms, and **edit** and **delete** in the category form, quit the app: [payee_form_presenter.py:131-133](../../../src/presenters/form/payee_form_presenter.py#L131-L133), [tag_form_presenter.py:129-131](../../../src/presenters/form/tag_form_presenter.py#L129-L131), [category_form_presenter.py:160-162](../../../src/presenters/form/category_form_presenter.py#L160-L162), [L196-L205](../../../src/presenters/form/category_form_presenter.py#L196-L205), [L224-L226](../../../src/presenters/form/category_form_presenter.py#L224-L226).
+- **Merge** in the payee form also quits the app, because it runs inside an `except` block ([payee_form_presenter.py:167-172](../../../src/presenters/form/payee_form_presenter.py#L167-L172)).
+- **Merge** in the tag form and **remove** in both show a message, but leave the model in an unfinished row removal ([tag_form_presenter.py:167-169](../../../src/presenters/form/tag_form_presenter.py#L167-L169), [payee_form_presenter.py:192-194](../../../src/presenters/form/payee_form_presenter.py#L192-L194)).
+
+**To reach it:** open the payee form, show the transactions of a payee and move one to an account whose currency has no exchange rate. After closing the transactions, the form shows the error and stays open. Then add a payee.
+
+**Fix:** calculate the statistics before the model starts the row change, as `reset_model` does. If that fails, show the message and close the form, because the data has already changed.
 
 ## 3. Smaller issues
 

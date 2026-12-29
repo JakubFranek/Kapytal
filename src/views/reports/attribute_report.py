@@ -4,12 +4,12 @@ lazy from collections.abc import Collection, Sequence
 
 from PyQt6.QtCore import QSignalBlocker, Qt, pyqtSignal
 from PyQt6.QtGui import QContextMenuEvent, QCursor
-from PyQt6.QtWidgets import QApplication, QHeaderView, QLineEdit, QMenu, QWidget
+from PyQt6.QtWidgets import QHeaderView, QLineEdit, QMenu, QWidget
 from src.models.model_objects.attributes import AttributeType
 from src.models.model_objects.currency_objects import CashAmount
 from src.views import colors, icons
 from src.views.base_classes.custom_widget import CustomWidget
-from src.views.dialogs.busy_dialog import create_simple_busy_indicator
+from src.views.dialogs.busy_dialog import busy_indicator
 from src.views.ui_files.reports.Ui_attribute_report import (
     Ui_AttributeReport,
 )
@@ -214,22 +214,13 @@ class AttributeReport(CustomWidget, Ui_AttributeReport):
     def _show_hide_periods(self) -> None:
         state = self.actionShow_Hide_Period_Columns.isChecked()
         message = "Showing " if state else "Hiding "
-        self._busy_dialog = create_simple_busy_indicator(
-            self, message + "columns, please wait..."
-        )
-        self._busy_dialog.open()
-        QApplication.processEvents()
-        try:
+        with busy_indicator(self, message + "columns, please wait..."):
             if state:
                 for column in range(self.tableView.model().columnCount() - 2):
                     self.tableView.showColumn(column)
             else:
                 for column in range(self.tableView.model().columnCount() - 2):
                     self.tableView.hideColumn(column)
-        except:
-            raise
-        finally:
-            self._busy_dialog.close()
 
     def _create_context_menu(self, event: QContextMenuEvent) -> None:
         self.menu = QMenu(self)

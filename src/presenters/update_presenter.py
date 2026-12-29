@@ -3,9 +3,8 @@ import webbrowser
 
 import packaging.version
 import requests
-from PyQt6.QtWidgets import QApplication
 from src.utilities import constants
-from src.views.dialogs.busy_dialog import create_simple_busy_indicator
+from src.views.dialogs.busy_dialog import busy_indicator
 from src.views.utilities.handle_exception import display_error_message
 from src.views.utilities.message_box_functions import ask_yes_no_question, show_info_box
 lazy from src.views.main_view import MainView
@@ -18,17 +17,10 @@ class UpdatePresenter:
         self._view = view
 
     def check_for_updates(self, *, silent: bool, timeout: int = 5) -> None:
-        self._busy_dialog = create_simple_busy_indicator(
+        with busy_indicator(
             self._view, "Checking for updates, please wait..."
-        )
-        self._busy_dialog.open()
-        QApplication.processEvents()
-        try:
+        ) as self._busy_dialog:
             self._check_for_updates(silent=silent, timeout=timeout)
-        except:
-            raise
-        finally:
-            self._busy_dialog.close()
 
     def _check_for_updates(self, *, silent: bool, timeout: int = 5) -> None:
         logging.debug(f"Checking for updates: {silent=}")

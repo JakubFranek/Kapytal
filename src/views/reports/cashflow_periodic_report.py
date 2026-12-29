@@ -2,12 +2,12 @@ lazy from collections.abc import Collection
 
 from PyQt6.QtCore import QSortFilterProxyModel, Qt, pyqtSignal
 from PyQt6.QtGui import QContextMenuEvent, QCursor
-from PyQt6.QtWidgets import QApplication, QMenu, QWidget
+from PyQt6.QtWidgets import QMenu, QWidget
 from src.presenters.utilities.handle_exception import handle_exception
 from src.view_models.cash_flow_table_model import CashFlowTableModel
 from src.views import icons
 from src.views.base_classes.custom_widget import CustomWidget
-from src.views.dialogs.busy_dialog import create_simple_busy_indicator
+from src.views.dialogs.busy_dialog import busy_indicator
 from src.views.ui_files.reports.Ui_cash_flow_periodic_report import (
     Ui_CashFlowPeriodicReport,
 )
@@ -149,21 +149,15 @@ class CashFlowPeriodicReport(CustomWidget, Ui_CashFlowPeriodicReport):
             )
             return
 
-        self._busy_dialog = create_simple_busy_indicator(
-            self, "Redrawing chart, please wait..."
-        )
-        self._busy_dialog.open()
-        QApplication.processEvents()
-        try:
-            chart_data = STR_TO_CHART_DATA[self.dataSelectorComboBox.currentText()]
-            self.chart_widget.load_data(
-                self._stats[:-1],
-                chart_data,  # pass stats without Total
-            )
-        except Exception as exception:
-            handle_exception(exception)
-        finally:
-            self._busy_dialog.close()
+        with busy_indicator(self, "Redrawing chart, please wait..."):
+            try:
+                chart_data = STR_TO_CHART_DATA[self.dataSelectorComboBox.currentText()]
+                self.chart_widget.load_data(
+                    self._stats[:-1],
+                    chart_data,  # pass stats without Total
+                )
+            except Exception as exception:
+                handle_exception(exception)
 
     def _create_context_menu(self, event: QContextMenuEvent) -> None:
         self.menu = QMenu(self)

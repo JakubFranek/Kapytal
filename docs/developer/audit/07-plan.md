@@ -135,7 +135,7 @@ Presenter tests can use the fixtures in [tests/presenters/conftest.py](../../../
 | [ ] | **4.5** Stable and cached currency routes | 02-B16, P2 | Medium | S-M |
 | [ ] | **4.6** Rows move to their new sort position | 03-B10, P3 | Medium | M |
 | [ ] | **4.7** Backup pruning, timestamp parsing and damaged settings | 01-H9, N4, N5, 00-H10 | Medium | S |
-| [ ] | **4.8** Everything small that is left, one branch per audit | 04-B14 and the other L items | Low | M |
+| [ ] | **4.8** Everything small that is left, one branch per audit | 04-B14, B15 and the other L items | Low | M |
 
 Two items need **your decision**, not only a fix: 05-L1 (does Remove on the last split tag mean "undo split"?) and 05-L5 (is the price or the total the reference?).
 

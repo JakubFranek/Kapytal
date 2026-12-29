@@ -3,7 +3,6 @@ from datetime import datetime
 lazy from collections.abc import Collection, Sequence
 
 from PyQt6.QtCore import QSortFilterProxyModel, Qt
-from PyQt6.QtWidgets import QApplication
 from src.models.base_classes.account import Account
 from src.models.model_objects.account_group import AccountGroup
 from src.models.statistics.net_worth_stats import (
@@ -13,12 +12,12 @@ from src.models.statistics.net_worth_stats import (
 )
 from src.models.user_settings import user_settings
 from src.presenters.utilities.event import Event
+from src.presenters.utilities.preparing_report import preparing_report
 from src.utilities.general import flatten_tree
 from src.view_models.account_tree_model import AccountTreeModel
 from src.view_models.asset_type_tree_model import AssetTypeTreeModel
 from src.view_models.value_table_model import ValueTableModel, ValueType
 from src.views.constants import AccountTreeColumn
-from src.views.dialogs.busy_dialog import create_simple_busy_indicator
 from src.views.reports.table_and_line_chart_report import TableAndLineChartReport
 from src.views.reports.tree_and_sunburst_report import TreeAndSunburstReport
 from src.views.utilities.handle_exception import display_error_message
@@ -64,43 +63,16 @@ class NetWorthReportPresenter:
         )
 
     def _create_accounts_report_with_busy_dialog(self) -> None:
-        self._busy_dialog = create_simple_busy_indicator(
-            self._main_view, "Preparing report, please wait..."
-        )
-        self._busy_dialog.open()
-        QApplication.processEvents()
-        try:
+        with preparing_report(self._main_view):
             self._create_accounts_report()
-        except:
-            raise
-        finally:
-            self._busy_dialog.close()
 
     def _create_asset_type_report_with_busy_dialog(self) -> None:
-        self._busy_dialog = create_simple_busy_indicator(
-            self._main_view, "Preparing report, please wait..."
-        )
-        self._busy_dialog.open()
-        QApplication.processEvents()
-        try:
+        with preparing_report(self._main_view):
             self._create_asset_type_report()
-        except:
-            raise
-        finally:
-            self._busy_dialog.close()
 
     def _create_time_report_with_busy_dialog(self) -> None:
-        self._busy_dialog = create_simple_busy_indicator(
-            self._main_view, "Preparing report, please wait..."
-        )
-        self._busy_dialog.open()
-        QApplication.processEvents()
-        try:
+        with preparing_report(self._main_view):
             self._create_time_report()
-        except:
-            raise
-        finally:
-            self._busy_dialog.close()
 
     def _create_accounts_report(self) -> None:
         logging.debug("Net Worth Accounts Report requested")
