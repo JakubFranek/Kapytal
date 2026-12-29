@@ -258,7 +258,7 @@ class FilePresenter:
         if encryption_session is None:
             return False  # Password required, but not provided
 
-        backup_json_file(path)
+        self._back_up_file(path)
         self._open_file(path, encryption_session)
         return True
 
@@ -463,10 +463,23 @@ class FilePresenter:
         self.update_unsaved_changes(unsaved_changes=False)
 
         logging.info(f"File saved: {self._current_file_path}")
-        backup_json_file(self._current_file_path)
+        self._back_up_file(self._current_file_path)
 
         if callback is not None:
             callback()
+
+    def _back_up_file(self, path: Path) -> None:
+        errors = backup_json_file(path)
+        if errors:
+            directories = "\n".join(
+                f"{directory} ({error.strerror or error})"
+                for directory, error in errors.items()
+            )
+            display_error_message(
+                f"The file could not be backed up to:\n{directories}\n\n"
+                "Check the backup directories in Settings.",
+                title="Warning",
+            )
 
     def _initialize_recent_paths(self) -> None:
         self._recent_paths: list[Path] = []
