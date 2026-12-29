@@ -2,7 +2,6 @@ import logging
 from datetime import datetime
 from typing import Any
 
-from PyQt6.QtWidgets import QApplication
 from src.models.custom_exceptions import InvalidOperationError
 from src.models.statistics.cashflow_stats import (
     PeriodType,
@@ -11,8 +10,7 @@ from src.models.statistics.cashflow_stats import (
 )
 from src.models.transaction_filters.base_transaction_filter import FilterMode
 from src.models.user_settings import user_settings
-from src.presenters.utilities.handle_exception import handle_exception
-from src.views.dialogs.busy_dialog import create_simple_busy_indicator
+from src.presenters.utilities.preparing_report import preparing_report
 from src.views.reports.cashflow_periodic_report import CashFlowPeriodicReport
 from src.views.reports.cashflow_total_report import (
     CashFlowTotalReport,
@@ -59,32 +57,14 @@ class CashFlowReportPresenter:
         )
 
     def _create_total_cash_flow_report_with_busy_dialog(self) -> None:
-        self._busy_dialog = create_simple_busy_indicator(
-            self._main_view, "Preparing report, please wait..."
-        )
-        self._busy_dialog.open()
-        QApplication.processEvents()
-        try:
+        with preparing_report(self._main_view) as self._busy_dialog:
             self._create_total_cash_flow_report()
-        except Exception as exception:
-            handle_exception(exception)
-        finally:
-            self._busy_dialog.close()
 
     def _create_periodic_cash_flow_report_with_busy_dialog(
         self, period_type: PeriodType, title: str
     ) -> None:
-        self._busy_dialog = create_simple_busy_indicator(
-            self._main_view, "Preparing report, please wait..."
-        )
-        self._busy_dialog.open()
-        QApplication.processEvents()
-        try:
+        with preparing_report(self._main_view) as self._busy_dialog:
             self._create_periodic_cash_flow_report(period_type, title)
-        except Exception as exception:
-            handle_exception(exception)
-        finally:
-            self._busy_dialog.close()
 
     def _create_total_cash_flow_report(self) -> None:
         logging.debug("Total Cash Flow Report requested")

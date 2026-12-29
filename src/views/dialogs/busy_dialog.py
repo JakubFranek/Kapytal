@@ -1,6 +1,9 @@
+from contextlib import contextmanager
+lazy from collections.abc import Generator
+
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QIcon
-from PyQt6.QtWidgets import QDialog, QWidget
+from PyQt6.QtWidgets import QApplication, QDialog, QWidget
 from src.views import icons
 from src.views.ui_files.dialogs.Ui_busy_dialog import Ui_BusyDialog
 
@@ -62,6 +65,19 @@ def create_simple_busy_indicator(
     dialog.label.setText(text)
     dialog.setFixedSize(0, 0)
     return dialog
+
+
+@contextmanager
+def busy_indicator(parent: QWidget, text: str) -> Generator[BusyDialog]:
+    """Shows a busy dialog until the end of the with block."""
+
+    dialog = create_simple_busy_indicator(parent, text)
+    dialog.open()
+    QApplication.processEvents()
+    try:
+        yield dialog
+    finally:
+        dialog.close()
 
 
 def create_multi_step_busy_indicator(

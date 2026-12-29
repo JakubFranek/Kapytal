@@ -1,18 +1,20 @@
 import logging
+from contextlib import nullcontext
 from typing import Any
+lazy from collections.abc import Collection
 
 from PyQt6.QtCore import QSortFilterProxyModel, Qt
-from PyQt6.QtWidgets import QApplication
 from src.models.custom_exceptions import AlreadyExistsError, InvalidOperationError
 from src.models.model_objects.attributes import AttributeType
 from src.models.statistics.attribute_stats import calculate_attribute_stats
 from src.presenters.utilities.event import Event
 from src.presenters.utilities.handle_exception import handle_exception
 from src.view_models.attribute_table_model import AttributeTableModel
-from src.views.dialogs.busy_dialog import create_simple_busy_indicator
+from src.views.dialogs.busy_dialog import busy_indicator
 from src.views.dialogs.payee_dialog import PayeeDialog
 from src.views.utilities.message_box_functions import ask_yes_no_question
 lazy from src.models.record_keeper import RecordKeeper
+lazy from src.models.statistics.attribute_stats import AttributeStats
 lazy from src.presenters.form.transaction_table_form_presenter import (
     TransactionTableFormPresenter,
 )
@@ -36,7 +38,7 @@ class PayeeFormPresenter:
 
         self._proxy = QSortFilterProxyModel(self._view.tableView)
         self._model = AttributeTableModel(self._view.tableView, self._proxy)
-        self._update_model_data()
+        self._update_model_data_with_busy_dialog()
         self._proxy.setSourceModel(self._model)
         self._proxy.setSortRole(Qt.ItemDataRole.UserRole)
         self._proxy.setSortCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
@@ -65,41 +67,40 @@ class PayeeFormPresenter:
     def show_form(self) -> None:
         if self._recalculate_data:
             self.reset_model()
-        self._view.show_form()
+        if not self._recalculate_data:  # still True after a failed calculation
+            self._view.show_form()
 
     def reset_model(self) -> None:
+        try:
+            stats = self._calculate_stats()
+        except Exception as exception:
+            handle_exception(exception)
+            return
         self._model.pre_reset_model()
-        self._update_model_data_with_busy_dialog()
+        self._model.load_attribute_stats(stats)
         self._model.post_reset_model()
+        self._recalculate_data = False
 
-    def _update_model_data(self) -> None:
+    def _calculate_stats(self) -> Collection[AttributeStats]:
         relevant_transactions = (
             self._record_keeper.cash_transactions
             + self._record_keeper.refund_transactions
         )
-        payee_stats = calculate_attribute_stats(
-            relevant_transactions,
-            self._record_keeper.base_currency,
-            self._record_keeper.payees,
-        ).values()
-        self._model.load_attribute_stats(payee_stats)
-        self._recalculate_data = False
+        no_of_transactions = len(self._record_keeper.transactions)
+        with (
+            busy_indicator(self._view, "Calculating Payee stats, please wait...")
+            if no_of_transactions >= BUSY_DIALOG_TRANSACTION_LIMIT
+            else nullcontext()
+        ):
+            return calculate_attribute_stats(
+                relevant_transactions,
+                self._record_keeper.base_currency,
+                self._record_keeper.payees,
+            ).values()
 
     def _update_model_data_with_busy_dialog(self) -> None:
-        no_of_transactions = len(self._record_keeper.transactions)
-        if no_of_transactions >= BUSY_DIALOG_TRANSACTION_LIMIT:
-            self._busy_dialog = create_simple_busy_indicator(
-                self._view, "Calculating Payee stats, please wait..."
-            )
-            self._busy_dialog.open()
-            QApplication.processEvents()
-        try:
-            self._update_model_data()
-        except:
-            raise
-        finally:
-            if no_of_transactions >= BUSY_DIALOG_TRANSACTION_LIMIT:
-                self._busy_dialog.close()
+        self._model.load_attribute_stats(self._calculate_stats())
+        self._recalculate_data = False
 
     def _run_payee_dialog(self, *, edit: bool) -> None:
         self._dialog = PayeeDialog(self._view, edit=edit)

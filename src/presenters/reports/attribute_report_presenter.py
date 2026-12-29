@@ -2,7 +2,6 @@ import logging
 lazy from collections.abc import Collection
 
 from PyQt6.QtCore import QSortFilterProxyModel, Qt
-from PyQt6.QtWidgets import QApplication
 from src.models.custom_exceptions import InvalidOperationError
 from src.models.model_objects.attributes import AttributeType
 from src.models.model_objects.cash_objects import (
@@ -14,10 +13,10 @@ from src.models.statistics.attribute_stats import (
     calculate_periodic_totals_and_averages,
     split_attribute_stats,
 )
+from src.presenters.utilities.preparing_report import preparing_report
 from src.view_models.periodic_attribute_stats_table_model import (
     PeriodicAttributeStatsTableModel,
 )
-from src.views.dialogs.busy_dialog import create_simple_busy_indicator
 from src.views.reports.attribute_report import AttributeReport, StatsType
 from src.views.utilities.handle_exception import display_error_message
 from src.views.utilities.message_box_functions import ask_yes_no_question
@@ -78,17 +77,8 @@ class AttributeReportPresenter:
     def _create_periodic_report_with_busy_dialog(
         self, period_format: str, title: str, attribute_type: AttributeType
     ) -> None:
-        self._busy_dialog = create_simple_busy_indicator(
-            self._main_view, "Preparing report, please wait..."
-        )
-        self._busy_dialog.open()
-        QApplication.processEvents()
-        try:
+        with preparing_report(self._main_view) as self._busy_dialog:
             self._create_periodic_report(period_format, title, attribute_type)
-        except:
-            raise
-        finally:
-            self._busy_dialog.close()
 
     def _create_periodic_report(
         self, period_format: str, title: str, attribute_type: AttributeType
