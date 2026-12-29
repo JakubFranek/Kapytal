@@ -32,7 +32,7 @@ Do phases 0 to 4 in order. Phase 5 is independent and suits days when you want s
 
 ## 2. Working so that you can review every line
 
-1. **One branch per row** in the tables below, and only one branch waiting for your review at a time. Unreviewed work should never pile up.
+1. **One branch per row** in the tables below.
 2. **Small diffs.** Aim for under about 200 changed lines in `src`. If a branch grows beyond that, split it.
 3. **Separate commits**, so you can read them one by one:
    1. the test that shows the bug
