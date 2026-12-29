@@ -22,7 +22,7 @@ So for bugs, each fix brings its own test. Before refactoring, broad tests do co
 |---|---|---|---:|---|
 | [x] | 0 | Green, safe baseline | 3 | Test results can be trusted |
 | [x] | 1 | No lost or unloadable files | 9 | **Your data is safe** |
-| [ ] | 2 | No crashes or silently wrong numbers | 11 | **All Critical and High bugs are fixed** |
+| [ ] | 2 | No crashes or silently wrong numbers | 13 | **All Critical and High bugs are fixed** |
 | [ ] | 3 | Broad test coverage | 5 | Refactoring is safe |
 | [ ] | 4 | Remaining bugs | 8 | All known bugs are fixed |
 | [ ] | 5 | ty and ruff | about 7 | New errors stand out |
@@ -109,6 +109,7 @@ Presenter tests can use the fixtures in [tests/presenters/conftest.py](../../../
 | [ ] | **2.10** Exchange rate quotes keep their precision. Audit this area first; it is still open in the map. | 00-H5, 02-L17, 06-B5 | [functions.py:27](../../../src/models/online_quotes/functions.py#L27) | High | S-M |
 | [ ] | **2.11** No UI events while the account tree is half updated. Try to reproduce it first. | 03-B4, L10 | [account_tree_presenter.py:151](../../../src/presenters/widget/account_tree_presenter.py#L151) | High | S-M |
 | [ ] | **2.12** Bulk editing keeps shared values as they are (found during 2.5) | 05-B14 | [security_transaction_dialog.py:511](../../../src/views/dialogs/security_transaction_dialog.py#L511) | High | S |
+| [ ] | **2.13** Check the currency of downloaded quotes (found during 2.10) | 08-B1 | [quotes_update_form_presenter.py:116](../../../src/presenters/form/quotes_update_form_presenter.py#L116) | High | S |
 
 ## 6. Phase 3: broad test coverage
 
@@ -136,7 +137,7 @@ Presenter tests can use the fixtures in [tests/presenters/conftest.py](../../../
 | [ ] | **4.5** Stable and cached currency routes | 02-B16, P2 | Medium | S-M |
 | [ ] | **4.6** Rows move to their new sort position | 03-B10, P3 | Medium | M |
 | [ ] | **4.7** Backup pruning, timestamp parsing and damaged settings | 01-H9, N4, N5, 00-H10 | Medium | S |
-| [ ] | **4.8** Everything small that is left, one branch per audit | 04-B14, B15 and the other L items | Low | M |
+| [ ] | **4.8** Everything small that is left, one branch per audit | 04-B14, B15, 08-B2, B3 and the other L items | Low | M |
 
 Two items need **your decision**, not only a fix: 05-L1 (does Remove on the last split tag mean "undo split"?) and 05-L5 (is the price or the total the reference?).
 
