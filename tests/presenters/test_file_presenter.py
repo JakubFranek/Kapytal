@@ -1,5 +1,6 @@
 import json
 import logging
+import threading
 import time
 from typing import Any
 lazy from collections.abc import Callable
@@ -152,6 +153,77 @@ def test_worker_thread_is_not_deleted_while_running(
     app.save()
 
     assert _read_payees(tmp_path / "file.json") == []
+
+
+def test_other_operations_are_refused_while_saving(
+    app: App, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Save, Open and New File do nothing until a running save ends."""
+
+    path_a = tmp_path / "a.json"
+    path_b = tmp_path / "b.json"
+    _write_file(path_b, "B")
+    app.edit("A")
+    monkeypatch.setattr(app.view, "get_save_path", lambda: str(path_a))
+    presenter = app.presenter
+    saves = 0
+    run = SaveFileWorker.run
+
+    def count_saves(self: SaveFileWorker) -> None:
+        nonlocal saves
+        saves += 1
+        run(self)
+
+    monkeypatch.setattr(SaveFileWorker, "run", count_saves)
+
+    # the worker cannot finish before the next events are processed
+    assert presenter.save_to_file(app.record_keeper, save_as=True)
+    app.save_answers = [False, False]
+    assert not presenter.load_from_file(path_b)
+    assert not presenter.save_to_file(app.record_keeper, save_as=True)
+    presenter.create_new_file()
+    app.wait()
+
+    assert saves == 1
+    assert app.payees == ["A"]
+    assert _read_payees(path_a) == ["A"]
+    assert app.load(path_b)  # possible again
+    assert app.payees == ["B"]
+
+
+def test_views_are_updated_by_the_ui_thread(
+    app: App, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Signals of the workers are handled in the UI thread."""
+
+    threads: dict[str, int] = {}
+
+    def record_thread(name: str) -> None:
+        function = getattr(FilePresenter, name)
+
+        def wrapper(*args: Any, **kwargs: Any) -> None:
+            threads[name] = threading.get_ident()
+            function(*args, **kwargs)
+
+        monkeypatch.setattr(FilePresenter, name, wrapper)
+
+    names = (
+        "_update_load_progress",
+        "_file_load_completed",
+        "_update_file_save_progress",
+        "_update_file_save_status_text",
+        "_update_file_save_progress_bar_range",
+        "_file_save_completed",
+        "_worker_operation_failed",
+    )
+    for name in names:
+        record_thread(name)
+
+    app.load(constants.demo_basic_file_path)
+    app.save_as(tmp_path / "a.json")
+    app.save_as(tmp_path / "missing folder" / "a.json")
+
+    assert threads == dict.fromkeys(names, threading.get_ident())
 
 
 @pytest.fixture(params=[None, "password of A"])
