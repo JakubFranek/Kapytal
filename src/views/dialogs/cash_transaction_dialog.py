@@ -20,7 +20,7 @@ from src.views.ui_files.dialogs.Ui_cash_transaction_dialog import (
 )
 from src.views.utilities.helper_functions import (
     convert_datetime_format_to_qt,
-    get_spinbox_value_as_decimal,
+    get_optional_decimal,
 )
 from src.views.widgets.add_attribute_row_widget import AddAttributeRowWidget
 from src.views.widgets.description_plain_text_edit import DescriptionPlainTextEdit
@@ -94,7 +94,7 @@ class CashTransactionDialog(CustomDialog, Ui_CashTransactionDialog):
             lambda: self._setup_all_categories_comboboxes(keep_text=False)
         )
 
-        if edit_mode != EditMode.ADD:
+        if edit_mode in EditMode.get_multiple_edit_values():
             self.dateTimeEdit.setSpecialValueText(self.KEEP_CURRENT_VALUES)
             self.dateTimeEdit.setMinimumDate(date(1900, 1, 1))
             self.amountDoubleSpinBox.setSpecialValueText(self.KEEP_CURRENT_VALUES)
@@ -207,10 +207,7 @@ class CashTransactionDialog(CustomDialog, Ui_CashTransactionDialog):
 
     @property
     def amount(self) -> Decimal | None:
-        text = self.amountDoubleSpinBox.cleanText()
-        if text == self.KEEP_CURRENT_VALUES:
-            return None
-        return get_spinbox_value_as_decimal(self.amountDoubleSpinBox)
+        return get_optional_decimal(self.amountDoubleSpinBox)
 
     @amount.setter
     def amount(self, amount: Decimal) -> None:
@@ -354,7 +351,6 @@ class CashTransactionDialog(CustomDialog, Ui_CashTransactionDialog):
         self.expenseRadioButton.setEnabled(False)
 
     def _disable_account(self) -> None:
-        self.accountsComboBox.setCurrentText(self.KEEP_CURRENT_VALUES)
         self.accountsComboBox.setEnabled(False)
 
     def _disable_amount(self) -> None:

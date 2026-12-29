@@ -18,7 +18,7 @@ from src.views.ui_files.dialogs.Ui_security_transfer_dialog import (
 )
 from src.views.utilities.helper_functions import (
     convert_datetime_format_to_qt,
-    get_spinbox_value_as_decimal,
+    get_optional_decimal,
 )
 from src.views.widgets.description_plain_text_edit import DescriptionPlainTextEdit
 from src.views.widgets.multiple_tags_selector_widget import MultipleTagsSelectorWidget
@@ -102,7 +102,7 @@ class SecurityTransferDialog(CustomDialog, Ui_SecurityTransferDialog):
     @property
     def sender_path(self) -> str | None:
         text = self.senderComboBox.currentText()
-        if text == self.KEEP_CURRENT_VALUES:
+        if not text and self.edit_mode == EditMode.EDIT_MULTIPLE:
             return None
         return text
 
@@ -113,7 +113,7 @@ class SecurityTransferDialog(CustomDialog, Ui_SecurityTransferDialog):
     @property
     def recipient_path(self) -> str | None:
         text = self.recipientComboBox.currentText()
-        if text == self.KEEP_CURRENT_VALUES:
+        if not text and self.edit_mode == EditMode.EDIT_MULTIPLE:
             return None
         return text
 
@@ -162,10 +162,7 @@ class SecurityTransferDialog(CustomDialog, Ui_SecurityTransferDialog):
 
     @property
     def shares(self) -> Decimal | None:
-        text = self.sharesDoubleSpinBox.cleanText()
-        if text == self.KEEP_CURRENT_VALUES:
-            return None
-        return get_spinbox_value_as_decimal(self.sharesDoubleSpinBox)
+        return get_optional_decimal(self.sharesDoubleSpinBox)
 
     @shares.setter
     def shares(self, shares: Decimal) -> None:
@@ -328,5 +325,5 @@ class SecurityTransferDialog(CustomDialog, Ui_SecurityTransferDialog):
     def _swap_accounts(self) -> None:
         sender = self.sender_path
         recipient = self.recipient_path
-        self.sender_path = recipient
-        self.recipient_path = sender
+        self.sender_path = recipient or ""
+        self.recipient_path = sender or ""

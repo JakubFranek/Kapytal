@@ -1,8 +1,8 @@
 import unicodedata
 from datetime import date, datetime
+from decimal import Decimal
 from enum import Enum, auto
 lazy from collections.abc import Collection
-lazy from decimal import Decimal
 
 from PyQt6.QtCore import QSignalBlocker, Qt, pyqtSignal
 from PyQt6.QtWidgets import (
@@ -27,7 +27,7 @@ from src.views.ui_files.dialogs.Ui_security_transaction_dialog import (
 )
 from src.views.utilities.helper_functions import (
     convert_datetime_format_to_qt,
-    get_spinbox_value_as_decimal,
+    get_optional_decimal,
 )
 from src.views.widgets.description_plain_text_edit import DescriptionPlainTextEdit
 from src.views.widgets.multiple_tags_selector_widget import MultipleTagsSelectorWidget
@@ -151,7 +151,7 @@ class SecurityTransactionDialog(CustomDialog, Ui_SecurityTransactionDialog):
     @property
     def cash_account_path(self) -> str | None:
         text = self.cashAccountComboBox.currentText()
-        if text == self.KEEP_CURRENT_VALUES:
+        if not text and self.edit_mode in EditMode.get_multiple_edit_values():
             return None
         return text
 
@@ -162,7 +162,7 @@ class SecurityTransactionDialog(CustomDialog, Ui_SecurityTransactionDialog):
     @property
     def security_account_path(self) -> str | None:
         text = self.securityAccountComboBox.currentText()
-        if text == self.KEEP_CURRENT_VALUES:
+        if not text and self.edit_mode in EditMode.get_multiple_edit_values():
             return None
         return text
 
@@ -211,10 +211,7 @@ class SecurityTransactionDialog(CustomDialog, Ui_SecurityTransactionDialog):
 
     @property
     def shares(self) -> Decimal | None:
-        text = self.sharesDoubleSpinBox.cleanText()
-        if text == self.KEEP_CURRENT_VALUES:
-            return None
-        return get_spinbox_value_as_decimal(self.sharesDoubleSpinBox)
+        return get_optional_decimal(self.sharesDoubleSpinBox)
 
     @shares.setter
     def shares(self, shares: Decimal) -> None:
@@ -223,10 +220,7 @@ class SecurityTransactionDialog(CustomDialog, Ui_SecurityTransactionDialog):
 
     @property
     def amount_per_share(self) -> Decimal | None:
-        text = self.priceDoubleSpinBox.cleanText()
-        if text == self.KEEP_CURRENT_VALUES:
-            return None
-        return get_spinbox_value_as_decimal(self.priceDoubleSpinBox)
+        return get_optional_decimal(self.priceDoubleSpinBox)
 
     @amount_per_share.setter
     def amount_per_share(self, amount_per_share: Decimal) -> None:
@@ -234,8 +228,12 @@ class SecurityTransactionDialog(CustomDialog, Ui_SecurityTransactionDialog):
         self._fixed_spinboxes = []
 
     @property
+    def _total(self) -> Decimal:
+        return get_optional_decimal(self.totalDoubleSpinBox) or Decimal(0)
+
+    @property
     def currency_code(self) -> str | None:
-        if self.priceDoubleSpinBox.cleanText() == self.KEEP_CURRENT_VALUES:
+        if self.amount_per_share is None:
             return None
         suffix = self.priceDoubleSpinBox.suffix()
         return suffix.strip()
@@ -393,7 +391,7 @@ class SecurityTransactionDialog(CustomDialog, Ui_SecurityTransactionDialog):
                 self.cashAccountComboBox.load_items(
                     items, icons.cash_account, placeholder_text
                 )
-                self.cash_account_path = cash_account_path
+                self.cash_account_path = cash_account_path or ""
             else:
                 self.cashAccountComboBox.setEnabled(False)
                 self.cashAccountComboBox.load_items(
@@ -420,7 +418,7 @@ class SecurityTransactionDialog(CustomDialog, Ui_SecurityTransactionDialog):
             return
         with QSignalBlocker(self.priceDoubleSpinBox):
             shares = self.shares
-            total = get_spinbox_value_as_decimal(self.totalDoubleSpinBox)
+            total = self._total
             if (shares is None or shares == 0) and len(self._fixed_spinboxes) == 2:
                 self.priceDoubleSpinBox.setValue(0)
                 return
@@ -444,7 +442,7 @@ class SecurityTransactionDialog(CustomDialog, Ui_SecurityTransactionDialog):
         elif self.priceDoubleSpinBox not in self._fixed_spinboxes:
             with QSignalBlocker(self.priceDoubleSpinBox):
                 shares = self.shares
-                total = get_spinbox_value_as_decimal(self.totalDoubleSpinBox)
+                total = self._total
                 if shares is None or shares == 0:
                     self.priceDoubleSpinBox.setValue(0)
                     with QSignalBlocker(self.totalDoubleSpinBox):
@@ -454,7 +452,7 @@ class SecurityTransactionDialog(CustomDialog, Ui_SecurityTransactionDialog):
         elif self.sharesDoubleSpinBox not in self._fixed_spinboxes:
             with QSignalBlocker(self.sharesDoubleSpinBox):
                 amount_per_share = self.amount_per_share
-                total = get_spinbox_value_as_decimal(self.totalDoubleSpinBox)
+                total = self._total
                 if amount_per_share is None or amount_per_share == 0:
                     self.sharesDoubleSpinBox.setValue(0)
                     with QSignalBlocker(self.totalDoubleSpinBox):
@@ -465,8 +463,7 @@ class SecurityTransactionDialog(CustomDialog, Ui_SecurityTransactionDialog):
         else:
             raise ValueError("Invalid spinbox")
 
-        value = get_spinbox_value_as_decimal(spinbox)
-        if value == 0:
+        if not get_optional_decimal(spinbox):
             self._fixed_spinboxes.remove(spinbox)
 
     def _set_spinboxes_currencies(self) -> None:
