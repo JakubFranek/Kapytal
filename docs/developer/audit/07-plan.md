@@ -22,7 +22,7 @@ So for bugs, each fix brings its own test. Before refactoring, broad tests do co
 |---|---|---|---:|---|
 | [x] | 0 | Green, safe baseline | 3 | Test results can be trusted |
 | [x] | 1 | No lost or unloadable files | 9 | **Your data is safe** |
-| [ ] | 2 | No crashes or silently wrong numbers | 13 | **All Critical and High bugs are fixed** |
+| [ ] | 2 | No crashes or silently wrong numbers | 14 | **All Critical and High bugs are fixed** |
 | [ ] | 3 | Broad test coverage | 5 | Refactoring is safe |
 | [ ] | 4 | Remaining bugs | 8 | All known bugs are fixed |
 | [ ] | 5 | ty and ruff | about 7 | New errors stand out |
@@ -110,6 +110,7 @@ Presenter tests can use the fixtures in [tests/presenters/conftest.py](../../../
 | [ ] | **2.11** No UI events while the account tree is half updated. Try to reproduce it first. | 03-B4, L10 | [account_tree_presenter.py:151](../../../src/presenters/widget/account_tree_presenter.py#L151) | High | S-M |
 | [ ] | **2.12** Bulk editing keeps shared values as they are (found during 2.5) | 05-B14 | [security_transaction_dialog.py:511](../../../src/views/dialogs/security_transaction_dialog.py#L511) | High | S |
 | [ ] | **2.13** Check the currency of downloaded quotes (found during 2.10) | 08-B1 | [quotes_update_form_presenter.py:116](../../../src/presenters/form/quotes_update_form_presenter.py#L116) | High | S |
+| [ ] | **2.14** Exchange rates that are multiples of ten (found during 2.11) | 02-B19 | [currency_objects.py:421](../../../src/models/model_objects/currency_objects.py#L421) | High | S |
 
 ## 6. Phase 3: broad test coverage
 
