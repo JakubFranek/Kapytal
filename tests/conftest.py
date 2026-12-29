@@ -1,12 +1,28 @@
+import locale
 lazy from pathlib import Path
 
 import pytest
 from hypothesis import settings
 from src.utilities import constants
+lazy from PyQt6.QtCore import QLocale
 
 settings.register_profile("dev", max_examples=10)
 settings.register_profile("default", max_examples=100)
 settings.register_profile("thorough", max_examples=1000)
+
+
+@pytest.fixture(autouse=True)
+def _locale(request: pytest.FixtureRequest) -> None:
+    """Formatted numbers do not depend on the system or on previous tests. Tests which
+    need Qt use a locale with a separator of thousands, because Python must be able to
+    read the numbers written by Qt."""
+
+    name = "C"
+    if "qapp" in request.fixturenames:
+        request.getfixturevalue("qapp")  # QApplication sets the locale of the system
+        QLocale.setDefault(QLocale("en_US"))
+        name = "en_US.UTF-8"
+    locale.setlocale(locale.LC_ALL, name)
 
 
 @pytest.fixture(autouse=True)

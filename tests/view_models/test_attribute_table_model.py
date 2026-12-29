@@ -1,11 +1,7 @@
-from pathlib import Path
-
 from PyQt6.QtCore import QSortFilterProxyModel
 from PyQt6.QtWidgets import QWidget
 from src.models.statistics.attribute_stats import calculate_attribute_stats
-from src.utilities import constants
 from src.view_models.attribute_table_model import AttributeTableModel
-from src.views import icons
 from src.views.forms.payee_form import PayeeForm
 from src.views.forms.tag_form import TagForm
 from tests.models.test_record_keeper import (
@@ -16,10 +12,6 @@ lazy from pytestqt.qtbot import QtBot
 
 
 def test_payee_table_model(qtbot: QtBot, qtmodeltester: ModelTester) -> None:
-    root_path = Path(__file__).parent.parent.parent
-    constants.set_app_root_path(root_path)
-    icons.setup()
-
     parent = QWidget()
     qtbot.add_widget(parent)
     payee_form = PayeeForm(parent)
@@ -44,8 +36,6 @@ def test_payee_table_model(qtbot: QtBot, qtmodeltester: ModelTester) -> None:
 
 
 def test_tag_table_model(qtbot: QtBot, qtmodeltester: ModelTester) -> None:
-    icons.setup()
-
     parent = QWidget()
     qtbot.add_widget(parent)
     tag_form = TagForm(parent)

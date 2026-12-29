@@ -1,28 +1,3 @@
-import gc
-from pathlib import Path
-lazy from collections.abc import Generator
+from tests.qt_fixtures import _icons, _isolated_events
 
-import pytest
-from src.presenters.utilities.event import Event
-from src.utilities import constants
-from src.views import icons
-lazy from PyQt6.QtWidgets import QApplication
-
-
-@pytest.fixture(autouse=True)
-def _icons(qapp: QApplication) -> None:
-    del qapp  # icons can be created only when a QApplication exists
-    constants.set_app_root_path(Path(__file__).resolve().parents[2])
-    icons.setup()
-
-
-@pytest.fixture(autouse=True)
-def _isolated_events() -> Generator[None]:
-    """Removes observers added by the test, because most Events of presenters are
-    class attributes and would keep them for the following tests."""
-
-    events = [obj for obj in gc.get_objects() if isinstance(obj, Event)]
-    observers = [list(event) for event in events]
-    yield
-    for event, original in zip(events, observers, strict=True):
-        event[:] = original
+__all__ = ["_icons", "_isolated_events"]
