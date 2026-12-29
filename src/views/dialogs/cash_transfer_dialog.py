@@ -16,7 +16,7 @@ from src.views.base_classes.custom_dialog import CustomDialog
 from src.views.ui_files.dialogs.Ui_cash_transfer_dialog import Ui_CashTransferDialog
 from src.views.utilities.helper_functions import (
     convert_datetime_format_to_qt,
-    get_spinbox_value_as_decimal,
+    get_optional_decimal,
 )
 from src.views.widgets.description_plain_text_edit import DescriptionPlainTextEdit
 from src.views.widgets.multiple_tags_selector_widget import MultipleTagsSelectorWidget
@@ -116,7 +116,7 @@ class CashTransferDialog(CustomDialog, Ui_CashTransferDialog):
     @property
     def sender_path(self) -> str | None:
         text = self.senderComboBox.currentText()
-        if text == self.KEEP_CURRENT_VALUES:
+        if not text and self._edit_mode in EditMode.get_multiple_edit_values():
             return None
         return text
 
@@ -127,7 +127,7 @@ class CashTransferDialog(CustomDialog, Ui_CashTransferDialog):
     @property
     def recipient_path(self) -> str | None:
         text = self.recipientComboBox.currentText()
-        if text == self.KEEP_CURRENT_VALUES:
+        if not text and self._edit_mode in EditMode.get_multiple_edit_values():
             return None
         return text
 
@@ -148,10 +148,7 @@ class CashTransferDialog(CustomDialog, Ui_CashTransferDialog):
 
     @property
     def amount_sent(self) -> Decimal | None:
-        text = self.sentDoubleSpinBox.cleanText()
-        if text == self.KEEP_CURRENT_VALUES:
-            return None
-        return get_spinbox_value_as_decimal(self.sentDoubleSpinBox)
+        return get_optional_decimal(self.sentDoubleSpinBox)
 
     @amount_sent.setter
     def amount_sent(self, amount: Decimal) -> None:
@@ -159,10 +156,7 @@ class CashTransferDialog(CustomDialog, Ui_CashTransferDialog):
 
     @property
     def amount_received(self) -> Decimal | None:
-        text = self.receivedDoubleSpinBox.cleanText()
-        if text == self.KEEP_CURRENT_VALUES:
-            return None
-        return get_spinbox_value_as_decimal(self.receivedDoubleSpinBox)
+        return get_optional_decimal(self.receivedDoubleSpinBox)
 
     @amount_received.setter
     def amount_received(self, amount: Decimal) -> None:
@@ -187,18 +181,18 @@ class CashTransferDialog(CustomDialog, Ui_CashTransferDialog):
     def _set_spinbox_currency(
         self, account_path: str | None, spinbox: QDoubleSpinBox
     ) -> None:
-        if account_path is None:
-            spinbox.setSuffix("")
-            return
-
         account = self._get_account(account_path)
         if account is None:
             spinbox.setSuffix("")
+            if self._edit_mode in EditMode.get_multiple_edit_values():
+                # an amount shared by transfers of various accounts must not be rounded
+                decimals = (account.currency.decimals for account in self._accounts)
+                spinbox.setDecimals(max(decimals, default=2))
             return
         spinbox.setSuffix(" " + account.currency.code)
         spinbox.setDecimals(account.currency.decimals)
 
-    def _get_account(self, account_path: str) -> CashAccount | None:
+    def _get_account(self, account_path: str | None) -> CashAccount | None:
         for account in self._accounts:
             if account.path == account_path:
                 return account
@@ -216,7 +210,7 @@ class CashTransferDialog(CustomDialog, Ui_CashTransferDialog):
         self.exchangeRateLineEdit.setVisible(sender.currency != recipient.currency)
 
         if sender.currency == recipient.currency:
-            self.receivedDoubleSpinBox.setValue(float(self.amount_sent))
+            self.receivedDoubleSpinBox.setValue(float(self.amount_sent or 0))
             return
 
         try:
@@ -349,12 +343,17 @@ class CashTransferDialog(CustomDialog, Ui_CashTransferDialog):
         sent = self.amount_sent
         received = self.amount_received
         with QSignalBlocker(self.senderComboBox):
-            self.senderComboBox.setCurrentText(recipient)
+            self.senderComboBox.setCurrentText(recipient or "")
         with QSignalBlocker(self.recipientComboBox):
-            self.recipientComboBox.setCurrentText(sender)
-        with QSignalBlocker(self.sentDoubleSpinBox):
-            self.sentDoubleSpinBox.setValue(received)
-        with QSignalBlocker(self.receivedDoubleSpinBox):
-            self.receivedDoubleSpinBox.setValue(sent)
-        self._set_spinboxes_currencies()
+            self.recipientComboBox.setCurrentText(sender or "")
+        with (
+            QSignalBlocker(self.sentDoubleSpinBox),
+            QSignalBlocker(self.receivedDoubleSpinBox),
+        ):
+            # the decimals must be set first, otherwise the amounts are rounded
+            self._set_spinbox_currency(recipient, self.sentDoubleSpinBox)
+            self._set_spinbox_currency(sender, self.receivedDoubleSpinBox)
+            self.sentDoubleSpinBox.setValue(float(received or 0))
+            self.receivedDoubleSpinBox.setValue(float(sent or 0))
+        self._set_exchange_rate()
         self._set_spinbox_states()

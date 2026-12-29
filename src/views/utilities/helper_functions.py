@@ -3,7 +3,7 @@ from datetime import datetime
 from decimal import Decimal
 
 from PyQt6.QtCore import QDateTime, Qt
-from PyQt6.QtWidgets import QDateTimeEdit, QSpinBox, QTableView
+from PyQt6.QtWidgets import QDateTimeEdit, QDoubleSpinBox, QTableView
 from src.models.user_settings import user_settings
 lazy from PyQt6.QtGui import QKeyEvent, QWheelEvent
 
@@ -15,11 +15,20 @@ def calculate_table_width(table: QTableView) -> int:
     return table.horizontalHeader().length() + table.verticalHeader().width()
 
 
-def get_spinbox_value_as_decimal(spinbox: QSpinBox) -> Decimal:
+def get_spinbox_value_as_decimal(spinbox: QDoubleSpinBox) -> Decimal:
     text = spinbox.cleanText()
     text_delocalized = locale.delocalize(text)
     text_cleaned = "".join(text_delocalized.split())
     return Decimal(text_cleaned)
+
+
+def get_optional_decimal(spinbox: QDoubleSpinBox) -> Decimal | None:
+    """Returns None if the special value text ("Keep current values") is shown."""
+
+    special_text = spinbox.specialValueText()
+    if special_text and spinbox.text() == special_text:
+        return None
+    return get_spinbox_value_as_decimal(spinbox)
 
 
 def convert_datetime_format_to_qt(datetime_format: str) -> str:

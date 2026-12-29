@@ -40,6 +40,7 @@ Effort: S = under half a day, M = 1-2 days, L = longer.
 | B11 | Expand All in net worth reports does not show the native balance column | Confirmed (Qt) | Low-Medium | S |
 | B12 | Quote dialogs round to nine decimals | Confirmed (Qt) | Low-Medium | S |
 | B13 | A chart with one data point can have an unusable value axis | Confirmed | Low | S |
+| B14 | Editing several transactions rounds shared share counts, and fails for equal numbers | Confirmed (Qt) | High | S |
 
 Section 3 lists smaller bugs, section 4 performance and section 5 elegance.
 
@@ -228,6 +229,18 @@ Fewer decimals are lossy too: with the default setting of four, editing a downlo
 For a single point, the axis range is ±10%, rounded to **whole numbers** ([date_line_chart_view.py:128-132](../../../src/views/widgets/charts/date_line_chart_view.py#L128-L132)). A rate of 0.04 gives a range of 0 to 0. For a negative net worth, minimum and maximum are swapped.
 
 **Fix:** `margin = abs(value) * 0.1 or 1`, then `setRange(value - margin, value + margin)` without rounding.
+
+### B14. Editing several transactions rounds shared share counts, and fails for equal numbers
+
+**Confirmed (Qt). Risk:** High (wrong data, no message). **Effort:** S. Found during step 2.5 of the [plan](07-plan.md).
+
+A bulk edit fills a field if all transactions have the same value in it. Three cases go wrong:
+
+- **Shares are rounded:** if the securities differ, the shares box keeps its default of zero decimals. Two purchases of 1.25 shares are both saved as 1 share, even if only the description was changed. `_security_changed` returns before it sets the decimals ([security_transaction_dialog.py:511-527](../../../src/views/dialogs/security_transaction_dialog.py#L511-L527)). `SecurityTransferDialog` does the same.
+- **Equal number, different currencies:** `run_edit_dialog` compares amounts without their currency ([cash_transaction_dialog_presenter.py:137-140](../../../src/presenters/dialog/cash_transaction_dialog_presenter.py#L137-L140)). For 100 CZK and 100 EUR it fills in 100, and pressing OK always ends with an error message.
+- **Equal tag amounts, different totals:** two transactions of 100 and 200, each with the split tag "Food: 50". The dialog splits the tags while the total is "Keep current values", so `setMaximum(None)` raises `TypeError` and quits the app ([split_tag_row_widget.py:136](../../../src/views/widgets/split_tag_row_widget.py#L136)).
+
+**Fix:** use the largest number of decimals of all securities while none is selected, as `CashTransferDialog` does for accounts. Compare `CashAmount` instead of its value. Leave the tags empty if the totals differ.
 
 ## 3. Smaller issues
 
