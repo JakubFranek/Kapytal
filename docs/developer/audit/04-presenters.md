@@ -1,6 +1,6 @@
 # Audit 4: src/presenters
 
-2026-12-20, branch `refactor/chronological-key` at `800110d`. Updated 2026-12-23 for `refactor/transaction_state` at `36bde77`: all findings below are still open, and line numbers refer to that commit.
+2026-12-20, branch `refactor/chronological-key` at `800110d`. Updated 2026-12-29 after phase 1 of the [plan](07-plan.md), `develop` at `235c97c`: B4, B5, B12 and B13 are fixed and have been removed together with their steps, and line numbers refer to that commit.
 
 **Scope:** [src/presenters/](../../../src/presenters/). This covers backlog item 7 of the [architecture map](00-architecture-map.md) and parts of items 6 and 9.
 
@@ -28,31 +28,26 @@ Effort: S = under half a day, M = 1-2 days, L = longer.
 | B1 | A missing exchange rate quits the app from most reports and three forms | Confirmed | High | S |
 | B2 | A bad CSV file quits the app, possibly halfway through an import | Confirmed | High | S |
 | B3 | Importing a transfer between two currencies records a wrong amount | Confirmed | High | S |
-| B4 | Saving after opening a demo or template overwrites that demo or template | Confirmed | High | S |
-| B5 | The "fatal error" exit can be cancelled, or can offer to save | Lead | High | S |
 | B6 | Closing the filter form with X or Escape can disconnect the account tree from the filter | Confirmed | Medium | S |
 | B7 | Net worth reports use account ticks that were never applied | Confirmed | Medium | S |
 | B8 | The net worth chart leaves out accounts in partly checked groups | Confirmed | Medium | S |
 | B9 | The transaction filter of the previous file stays active for the next one | Confirmed | Medium | S |
 | B10 | A failed import stops halfway without saying what was imported | Confirmed | Medium | S-M |
 | B11 | An account with a negative initial balance is deleted without a warning | Confirmed | Medium | S |
-| B12 | Files created with Save As do not appear in Recent Files | Confirmed | Low-Medium | S |
-| B13 | "Save and quit" asks for confirmation a second time | Confirmed | Low | S |
 | B14 | Deleting an expense together with its refund can fail | Confirmed | Low | S |
 
 Section 3 lists smaller bugs, section 4 performance and section 5 elegance.
 
-**Start with B1-B4.** Each is a small fix for lost work or wrong data. `file_presenter.py` still has the most serious problems in this folder (H1-H4 in [audit 1](01-file-lifecycle.md)); the code is unchanged, so they remain the top priority.
+**Start with B1-B3.** Each is a small fix for lost work or wrong data.
 
 **Already reported, not repeated here**
 
 | Topic | Where |
 |---|---|
-| Failed loads, passwords, atomic saves, worker threads, busy dialog closed by Escape | [Audit 1](01-file-lifecycle.md), all findings |
-| Merging a tag used in a refunded transaction | [Audit 2](02-src-models.md), B6 |
+| Backup pruning; damaged settings file at startup | [Audit 1](01-file-lifecycle.md), H9, N4, N5 |
 | Events processed while the account tree is half updated | [Audit 3](03-view-models.md), B4 |
 | Wrong "Selected Total" if a rate is missing; refund events connected twice; double work in table columns | [Audit 3](03-view-models.md), L1, P7, P6 |
-| Update check errors at startup; quote rounding; quotes downloaded on the UI thread | [Map](00-architecture-map.md), H6, H5, P3 |
+| Quote rounding; quotes downloaded on the UI thread | [Map](00-architecture-map.md), H5, P3 |
 
 ## 2. Bugs
 
@@ -65,7 +60,7 @@ Section 3 lists smaller bugs, section 4 performance and section 5 elegance.
 | Opened from | Unhandled conversion | Passes the error on |
 |---|---|---|
 | Net worth reports: accounts, asset types, over time | `get_balance` ([net_worth_report_presenter.py:412](../../../src/presenters/reports/net_worth_report_presenter.py#L412)) and [net_worth_stats.py](../../../src/models/statistics/net_worth_stats.py#L186) | [L74, L87, L100](../../../src/presenters/reports/net_worth_report_presenter.py#L74) |
-| Tag and payee reports | [attribute_stats.py:274](../../../src/models/statistics/attribute_stats.py#L274) | [attribute_report_presenter.py:88](../../../src/presenters/reports/attribute_report_presenter.py#L88) |
+| Tag and payee reports | [attribute_stats.py:290](../../../src/models/statistics/attribute_stats.py#L290) | [attribute_report_presenter.py:88](../../../src/presenters/reports/attribute_report_presenter.py#L88) |
 | Category report | [category_stats.py:186](../../../src/models/statistics/category_stats.py#L186) | [category_report_presenter.py:72](../../../src/presenters/reports/category_report_presenter.py#L72) |
 | Payee, tag and category **forms** | [attribute_stats.py:103-107](../../../src/models/statistics/attribute_stats.py#L103-L107), [category_stats.py:88](../../../src/models/statistics/category_stats.py#L88) | [payee_form_presenter.py:98](../../../src/presenters/form/payee_form_presenter.py#L98), [category_form_presenter.py:75](../../../src/presenters/form/category_form_presenter.py#L75) |
 
@@ -99,36 +94,6 @@ If the IBAN in a row belongs to one of the user's accounts, the row becomes a tr
 The log entry hides the problem, as it prints the importing account's currency for both amounts (L206-L207).
 
 **Fix:** if the currencies differ, stop with a clear message for that row. Do not convert silently, because the bank's real rate is not in the file.
-
-### B4. Saving overwrites the demo or template
-
-**Confirmed. Risk:** High. **Effort:** S.
-
-Demos and templates are loaded like any other file ([main_presenter.py:57-68](../../../src/presenters/main_presenter.py#L57-L68), [L253-L264](../../../src/presenters/main_presenter.py#L253-L264)). `_current_file_path` then points to the template, and Ctrl+S writes to it.
-
-Templates are meant as a starting point, so this is easy to do:
-
-- The user's real data ends up in `template_category_en.json` in the app's data folder, unencrypted.
-- The template is changed for good. On Linux it is recreated only if it is missing ([file_presenter.py:634-635](../../../src/presenters/file_presenter.py#L634-L635)).
-- On Windows the file is inside the app folder ([constants.py:154-165](../../../src/utilities/constants.py#L154-L165)), so reinstalling or deleting the app may remove it. I did not check the installer.
-
-**Fix:** after loading one of these four files, set `_current_file_path` to `None` and do not add it to Recent Files. Save is then disabled and Save As asks for a location. Pass this to `load_from_file` as an explicit `as_template=True`, rather than comparing paths.
-
-### B5. The "fatal error" exit can be cancelled
-
-**Lead. Risk:** High. **Effort:** S. This may explain the known bug "this sometimes does not quit the app" (H10 in the map), a question [audit 1](01-file-lifecycle.md) left open.
-
-As far as I know, `QApplication.quit()` in Qt 6 first asks all windows to close and stops if one refuses. `MainView.closeEvent` always refuses, and calls `_quit` ([main_view.py:203-205](../../../src/views/main_view.py#L203-L205)).
-
-- **Normal quit:** `_quit` sets `_quitting` and calls `quit()` ([main_presenter.py:118-120](../../../src/presenters/main_presenter.py#L118-L120)). The close event calls `_quit` again, which calls `quit()` again. That second call appears to succeed only because the window is already closing.
-- **Fatal error:** the handler calls `app.quit()` directly ([handle_exception.py:34](../../../src/views/utilities/handle_exception.py#L34)), so `_quitting` is still `False`. The user then sees "Do you want to quit?" or "Save changes?" after being told that the app will quit without saving. No or Cancel can keep a broken app running, and Yes can save data in an unknown state.
-
-**To confirm:** raise an exception from a temporary menu action, once with and once without unsaved changes.
-
-**Fix:** make both paths explicit.
-
-1. In the fatal handler, use `app.exit(1)` followed by `sys.exit(1)`. `exit` does not send close events.
-2. Let `MainView` have an `allow_close` flag. `_quit` sets it just before `quit()`, and `closeEvent` accepts the event when it is set.
 
 ### B6. Closing the filter form with X or Escape can disconnect the account tree
 
@@ -173,7 +138,7 @@ The chart starts from items without a parent and walks down ([net_worth_report_p
 
 `load_record_keeper` passes the new data to the filter presenters but keeps the old filter, except when the base currency changes ([transaction_filter_form_presenter.py:212-255](../../../src/presenters/form/transaction_filter/transaction_filter_form_presenter.py#L212-L255)).
 
-Accounts are compared by UUID. If the old filter kept selected accounts, **no transaction of another file matches** and the table is empty. Payee, tag and date filters also carry over, as does a UUID filter from "Find Related".
+Accounts are compared by UUID. If the old filter kept selected accounts, **no transaction of another file matches** and the table is empty. Since phase 1, the same applies to payees and tags: they are compared by identity, so a kept filter no longer matches items with the same name in another file. Date filters and a UUID filter from "Find Related" also carry over.
 
 `reset_filter_to_default` ([L257](../../../src/presenters/form/transaction_filter/transaction_filter_form_presenter.py#L257)) does what is needed but is never called.
 
@@ -203,25 +168,6 @@ Harmless rows also trigger it:
 The log and the question both say "non-zero", but the test is `> 0` ([account_tree_presenter.py:127](../../../src/presenters/widget/account_tree_presenter.py#L127)). Loans and credit cards with a negative initial balance are deleted at once, and there is no undo.
 
 **Fix:** use `!= 0`. Consider asking before every account deletion, as is done for transactions, securities and exchange rates. Payees, tags, categories and currencies are also removed without a question.
-
-### B12. Save As does not update Recent Files
-
-**Confirmed. Risk:** Low-Medium. **Effort:** S.
-
-`_add_recent_path` is called only after a load ([file_presenter.py:354](../../../src/presenters/file_presenter.py#L354)). A new file saved for the first time is missing from the menu, and "Open Most Recent File" on the welcome screen opens a different file at the next start.
-
-**Fix:** also call it in `_file_save_completed`. While there:
-
-- Limit the list to about 10 entries; it has no limit today.
-- Remove an entry when its file no longer exists.
-
-### B13. "Save and quit" asks twice
-
-**Confirmed. Risk:** Low. **Effort:** S.
-
-After saving, the callback calls `_quit()` with its default `ask_confirmation=True` ([main_presenter.py:111-112](../../../src/presenters/main_presenter.py#L111-L112)). There are no unsaved changes any more, so the app now asks "Do you want to quit Kapytal?".
-
-**Fix:** `callback=lambda: self._quit(ask_confirmation=False)`.
 
 ### B14. Deleting an expense together with its refund can fail
 
@@ -263,7 +209,7 @@ transactions = sorted(
 | P2 | Closed reports are never freed | Medium | M |
 | P3 | Loading a file can filter all transactions twice | Medium | S |
 | P4 | Some actions run the full refresh twice | Medium | S |
-| P5 | Encryption keys are cached but hardly ever reused | Low | S |
+| P5 | Encryption keys are cached but never reused | Low | S |
 
 ### P1. Every edit refreshes hidden forms
 
@@ -309,7 +255,7 @@ Event handlers pile up in the same way:
 
 ### P5. Key cache
 
-`_derive_key` caches keys by salt and password ([file_presenter.py:61-69](../../../src/presenters/file_presenter.py#L61-L69)). Every save creates a new salt, so a save never finds its key in the cache and always adds an entry. Loads ask for the password again, so a hit is possible only when the same file is reopened. The dictionary also holds extra copies of the password.
+`_derive_key` caches keys by salt and password ([file_presenter.py:61-69](../../../src/presenters/file_presenter.py#L61-L69)). Every save creates a new salt, and since phase 1 every load gets a new `EncryptionSession`, so the cache is never hit. Each save adds an entry, which also holds an extra copy of the password.
 
 **Fix:** remove the cache and derive the key directly.
 
@@ -357,7 +303,7 @@ Risk: Low. Effort: M. This has the best ratio of gain to effort in this section.
 
 ### 5.3 Payee and tag forms
 
-The two presenters (247 and 245 lines) differ almost only in names. One `AttributeFormPresenter` with the attribute type, a display name and the function that returns the relevant transactions would replace both. The views need common signal names first. Saves about 200 lines. Risk: Low. Effort: M.
+The two presenters (247 lines each) differ mostly in names. Since phase 1, the tag form asks about a merge *before* it changes anything, while the payee form still merges inside an `except` block ([payee_form_presenter.py:154-172](../../../src/presenters/form/payee_form_presenter.py#L154-L172)). Keep the version of the tag form. One `AttributeFormPresenter` with the attribute type, a display name and the function that returns the relevant transactions would replace both. The views need common signal names first. Saves about 200 lines. Risk: Low. Effort: M.
 
 ### 5.4 Account dialogs
 
@@ -387,10 +333,9 @@ Risk: Low. Effort: S.
 
 ### 5.9 `FilePresenter`
 
-- `_is_password_required` sounds like a question but clears the stored password ([file_presenter.py:479-481](../../../src/presenters/file_presenter.py#L479-L481)). This contributes to H1 in audit 1. Move the clearing to the caller.
-- `EncryptionSession.password` is declared as `str | None` but returns `bytes` (L47).
-- The presenter handles encryption, workers, recent files and demo files. Moving `EncryptionSession` and both workers to their own module, and recent files to a small `RecentFiles` class, leaves only the workflow. Do this together with the fixes from audit 1, not separately. Risk: Medium. Effort: M.
-- The progress slots call `processEvents()` (L331-L333, L411-L421). The work runs in another thread, so the dialog should repaint without it, and the call allows unexpected user actions. Decide after the thread check for H8 in audit 1.
+- `EncryptionSession.password` is declared as `str | None` but returns `bytes` ([file_presenter.py:50-51](../../../src/presenters/file_presenter.py#L50-L51)).
+- The presenter handles encryption, workers, recent files and demo files. Moving `EncryptionSession` and both workers to their own module, and recent files to a small `RecentFiles` class, leaves only the workflow. [test_file_presenter.py](../../../tests/presenters/test_file_presenter.py) now protects this change. Risk: Low-Medium. Effort: M.
+- The progress slots call `processEvents()` ([file_presenter.py:373-375](../../../src/presenters/file_presenter.py#L373-L375), [L466-L476](../../../src/presenters/file_presenter.py#L466-L476)). They run in the UI thread and the work runs in another one, so the dialog should repaint without these calls. Check a large file after removing them.
 
 ### 5.10 `MainPresenter`
 
@@ -402,19 +347,15 @@ Risk: Low. Effort: S.
 |---:|---|---|---|
 | 1 | Busy dialog helper with error handling in all reports; calculate before the reset in forms | B1, 5.1 | S |
 | 2 | Parse the CSV first; reject transfers between currencies; report row numbers | B2, B3, B10, L4 | S-M |
-| 3 | Load demos and templates without a save path; Recent Files after Save As | B4, B12 | S |
 | 4 | Read account state from the filter, not the form; reset the filter on load | B6-B9, P3 | M |
-| 5 | Test the fatal error exit, then fix both quit paths | B5, B13 | S |
 | 6 | Independent small fixes | B11, B14, L1-L3, L5-L13 | S |
 | 7 | Refresh hidden forms only when opened; remove double refreshes | P1, P4 | S-M |
 | 8 | Share the transaction table logic; add callbacks to `show_data`; free closed reports | 5.2, P2 | M |
 | 9 | Remaining clean-ups | 5.3-5.10, P5 | M |
 
-Do the steps from [audit 1](01-file-lifecycle.md) before step 3, as both change `load_from_file`.
-
 ### Regression tests to add
 
-There are still no presenter tests (T1 in the map). These need little or no Qt:
+The fixtures in [tests/presenters/conftest.py](../../../tests/presenters/conftest.py) set up icons and isolate the events. These tests need little or no Qt:
 
 1. CSV import: wrong encoding, empty file, blank lines, an invalid row in the middle, and a transfer between two currencies.
 2. The filter after loading a second file equals the default filter.

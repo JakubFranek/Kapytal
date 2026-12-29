@@ -1,6 +1,6 @@
 # Audit 5: src/views
 
-2026-12-20, branch `refactor/chronological-key` at `800110d`. Updated 2026-12-23 for `refactor/transaction_state` at `36bde77`: all findings below are still open, and line numbers refer to that commit.
+2026-12-20, branch `refactor/chronological-key` at `800110d`. Updated 2026-12-29 after phase 1 of the [plan](07-plan.md), `develop` at `235c97c`: L8 is fixed and has been removed, and line numbers refer to that commit.
 
 **Scope:** [src/views/](../../../src/views/), without `ui_files/`. This also covers the chart part of backlog item 9 in the [architecture map](00-architecture-map.md).
 
@@ -51,7 +51,6 @@ Section 3 lists smaller bugs, section 4 performance and section 5 elegance.
 
 | Topic | Where |
 |---|---|
-| Save path extension added after the overwrite check; busy dialog closed by Escape; `MainView.closeEvent` and the "does not quit" bug | [Audit 1](01-file-lifecycle.md), N3, N1, section 5 |
 | Hidden Date column breaks selection; slow selection and search | [Audit 3](03-view-models.md), B1, P1, P2 |
 | Sunburst chart divides by zero if subcategories cancel out | [Audit 3](03-view-models.md), B9 |
 | Closed report windows are never freed | [Audit 4](04-presenters.md), P2 |
@@ -241,7 +240,6 @@ For a single point, the axis range is ±10%, rounded to **whole numbers** ([date
 | L5 | [security_transaction_dialog.py:416-427](../../../src/views/dialogs/security_transaction_dialog.py#L416-L427) | When focus leaves a box, the price is recalculated from the rounded total. Entering 3 shares at 1.2345 turns the price into 1.2333. If the total rounds to 0, the price becomes 0. **Please check the intent.** If the paid total is the reference, a short comment would help; if not, skip this when the user typed the price. | Medium | S |
 | L6 | [attribute_report.py:165](../../../src/views/reports/attribute_report.py#L165), [category_report.py:172](../../../src/views/reports/category_report.py#L172), [cashflow_periodic_report.py:118](../../../src/views/reports/cashflow_periodic_report.py#L118) | `setIcon(Qt.ToolButtonStyle...)` should be `setToolButtonStyle(...)` on the button. It would raise `TypeError`, but today nobody calls it with `enabled=False`. | Low | S |
 | L7 | [import_transactions_dialog.py:74-76](../../../src/views/dialogs/import_transactions_dialog.py#L74-L76), [load_data_dialog.py:31-33](../../../src/views/dialogs/load_data_dialog.py#L31-L33) | Cancelling the file picker clears the path chosen earlier. | Low | S |
-| L8 | [handle_exception.py:25-29](../../../src/views/utilities/handle_exception.py#L25-L29) | The exception text is put into HTML without escaping. Anything like `<class 'str'>` disappears from the message. Use `html.escape`. | Low | S |
 | L9 | [transaction_table_widget.py:426-432](../../../src/views/widgets/transaction_table_widget.py#L426-L432) | Loading the saved column order also moves sections, so "Save Column Order" is enabled although nothing changed. Disable it at the end of `load_column_order`. | Low | S |
 | L10 | [pie_chart_view.py:57](../../../src/views/widgets/charts/pie_chart_view.py#L57), [L118-L121](../../../src/views/widgets/charts/pie_chart_view.py#L118-L121) | A click on "(others)" opens an empty transaction table, because L9 in [audit 4](04-presenters.md) does not stop it. Ignore that slice here, and add it only if it is not zero. | Low | S |
 | L11 | [pie_chart_view.py:68](../../../src/views/widgets/charts/pie_chart_view.py#L68) | `data_.index(...)` gives two equal entries the same colour and searches the list for every slice. Use `zip(data_, colors_)`. | Low | S |
@@ -460,7 +458,7 @@ All are low risk and effort S.
 | 3 | Set decimals before values; read numbers without a locale | B6, B12, L15, 5.3 | S |
 | 4 | Tag completion and security names | B8, B9, L4 | S |
 | 5 | One function for bar chart data; other chart fixes | B10, B11, B13, P2-P4, L10-L13 | S-M |
-| 6 | Independent small fixes; decide L1 and L5 | L1-L3, L5-L9, L14 | S |
+| 6 | Independent small fixes; decide L1 and L5 | L1-L3, L5-L7, L9, L14 | S |
 | 7 | Free dialogs, menus and busy indicators | P1 | S |
 | 8 | Easy clean-ups | 5.6, 5.9, 5.10, P5 | S |
 | 9 | Shared base classes for dialogs, charts and reports | 5.1, 5.7, 5.8 | M |
@@ -470,7 +468,7 @@ Steps 1 to 4 change only a few lines each. Add the tests below before steps 9 an
 
 ### Regression tests to add
 
-There are no view tests. These need a `QApplication` but no visible window. Type with `QTest.keyClicks`, because `setValue` does not reproduce B1 and B5.
+There are only a few view tests: the main window, the busy dialog and the fatal error handler. The ones below need a `QApplication` but no visible window. Type with `QTest.keyClicks`, because `setValue` does not reproduce B1 and B5.
 
 1. Retype the total of a transaction with a split tag; the tag amount must not shrink.
 2. Open each edit dialog in every `EditMode` with equal and with different accounts, change nothing, and save.

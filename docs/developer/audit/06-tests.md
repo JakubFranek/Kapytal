@@ -1,6 +1,6 @@
 # Audit 6: tests
 
-2026-12-20, branch `refactor/chronological-key` at `800110d`. Updated 2026-12-23 for `refactor/transaction_state` at `36bde77`: all findings below are still open, and line numbers refer to that commit. Fixed findings have been removed, so some IDs are missing.
+2026-12-20, branch `refactor/chronological-key` at `800110d`. Updated 2026-12-29 after phase 1 of the [plan](07-plan.md), `develop` at `235c97c`: all findings below are still open, and line numbers refer to that commit. Fixed findings have been removed, so some IDs and step numbers are missing.
 
 **Scope:** [tests/](../../../tests/): bugs in the tests, gaps that hide bugs in `src`, performance, code smells and elegance.
 
@@ -20,11 +20,10 @@ Effort: S = under half a day, M = 1-2 days, L = longer. "Audit 2" means [02-src-
 
 ## 1. Summary
 
-The suite is broad: about 780 test functions, roughly 480 of them property-based. Validation of wrong types and values is covered very well. The weak point is the **assertions**: many tests execute the right lines but would still pass if the result were wrong. That is why several serious bugs from Audit 2 exist next to near-complete line coverage.
+The suite is broad: about 840 test functions, more than half of them property-based. Validation of wrong types and values is covered very well. The weak point is the **assertions**: many tests execute the right lines but would still pass if the result were wrong. That is why several serious bugs from Audit 2 exist next to near-complete line coverage.
 
 | ID | Finding | Confidence | Risk | Effort |
 |---|---|---|---|---|
-| B3 | Save/load tests mostly compare counts, so most lost or changed data passes | Confirmed | High | S-M |
 | B4 | Six filter test files almost never test a match | Confirmed | High | S-M |
 | B5 | Cash flow, net worth and quote code has no tests | Confirmed | High | M |
 | B6 | Running balances are barely checked | Confirmed | Medium | S |
@@ -40,26 +39,6 @@ Section 3 lists smaller issues, section 4 performance and section 5 elegance. Se
 **On "almost 100% coverage of `src/models/`":** this cannot be right for the whole folder. `cashflow_stats.py`, `net_worth_stats.py` and `online_quotes/functions.py` are not referenced by any test. Together they are 622 of about 10,400 lines, or 6%.
 
 ## 2. Bugs
-
-### B3. Save/load tests compare counts, not content
-
-**Confirmed. Risk:** High. **Effort:** S-M.
-
-| Test | What it checks |
-|---|---|
-| [Currencies and rates, L65](../../../tests/models/json/test_json_serdes.py#L65) | `decoded.currencies == decoded.currencies`, which is always true. Rates are compared by name only, not by history. |
-| [Account groups, L88](../../../tests/models/json/test_json_serdes.py#L88); [accounts, L112](../../../tests/models/json/test_json_serdes.py#L112); [securities, L145](../../../tests/models/json/test_json_serdes.py#L145); [tags and payees, L166-L167](../../../tests/models/json/test_json_serdes.py#L166-L167); [categories, L190-L199](../../../tests/models/json/test_json_serdes.py#L190-L199) | Number of items |
-| [Transactions, L279-L286](../../../tests/models/json/test_json_serdes.py#L279-L286) | Currencies and securities by equality, everything else by number |
-| [User settings, L305-L319](../../../tests/models/json/test_json_serdes.py#L305-L319) | Default settings against defaults. Optional keys fall back to the same defaults, so it passes even if they are never saved. `transaction_table_column_order` is not checked. |
-
-Two newer tests do compare content: tags on transfers and security transactions, and the order of children ([L654-L706](../../../tests/models/json/test_json_serdes.py#L654-L706)). They were added with the fixes for two serious bugs that the count-based tests had missed.
-
-**Fix:** use their round-trip helper, `_save_and_load` ([L362-L366](../../../tests/models/json/test_json_serdes.py#L362-L366)), in all these tests, with two kinds of checks:
-
-1. `decoded.serialize(...) == original.serialize(...)`. This is cheap and catches wrong order, rates, balances and descriptions.
-2. Explicit checks on the loaded objects. Check 1 alone **cannot** catch a field that is never saved, because it is missing on both sides. Compare at least times, amounts, refund links, account balances and the tags of cash transactions.
-
-Use data that differs from the defaults: a dividend, an exchange rate with several dates, prices, and settings where every value is changed.
 
 ### B4. Filter tests almost never test a match
 
@@ -141,8 +120,7 @@ This is the most important table in the app, and Audit 3 found bugs in it.
 | Where | Problem |
 |---|---|
 | [test_record_keeper_remove_objects.py:261](../../../tests/models/test_record_keeper_remove_objects.py#L261) | `test_remove_payee` checks `tags`, not `payees`. It passes even if the payee is not removed. |
-| [test_record_keeper_edit_objects.py:177-378](../../../tests/models/test_record_keeper_edit_objects.py#L177-L378) | The merge tests check only that the old tag or payee is gone, not that its transactions now use the new one. Merging a refunded tag fails in the app (Audit 2, B6). |
-| [test_record_keeper_edit_objects.py:133-146](../../../tests/models/test_record_keeper_edit_objects.py#L133-L146) | Renaming is tested without any transaction. Renaming a used tag breaks lookups (Audit 2, B2). |
+| [test_record_keeper_edit_objects.py:371-378](../../../tests/models/test_record_keeper_edit_objects.py#L371-L378) | The payee merge test checks only that the old payee is gone, not that its transactions now use the new one. Merging tags is covered since phase 1. |
 | [test_record_keeper_edit_objects.py:994-1002](../../../tests/models/test_record_keeper_edit_objects.py#L994-L1002) | The expected tag is read from the result itself, and the changed category amounts are not checked. |
 | [test_record_keeper_edit_objects.py:916-925](../../../tests/models/test_record_keeper_edit_objects.py#L916-L925), [L1005-L1014](../../../tests/models/test_record_keeper_edit_objects.py#L1005-L1014), [L1178-L1186](../../../tests/models/test_record_keeper_edit_objects.py#L1178-L1186), [L1257-L1263](../../../tests/models/test_record_keeper_edit_objects.py#L1257-L1263) | No assertion. Check that nothing changed. |
 | [test_record_keeper_edit_objects.py:547-550](../../../tests/models/test_record_keeper_edit_objects.py#L547-L550), [L677-L681](../../../tests/models/test_record_keeper_edit_objects.py#L677-L681), [L781-L782](../../../tests/models/test_record_keeper_edit_objects.py#L781-L782) | Seconds are ignored because cash accounts used to shift times. They no longer do. Compare exactly; this also protects the refactoring. |
@@ -164,7 +142,7 @@ This is the most important table in the app, and Audit 3 found bugs in it.
 |---|---|---|
 | `app_root_path` | [test_attribute_table_model.py:46-47](../../../tests/view_models/test_attribute_table_model.py#L46-L47) | `test_tag_table_model` never sets it. Run alone, it fails with `AttributeError`. |
 | Locale | [test_formatting.py:99](../../../tests/utilities/test_formatting.py#L99), [L108](../../../tests/utilities/test_formatting.py#L108), [L121](../../../tests/utilities/test_formatting.py#L121); [test_cash_amount.py:487](../../../tests/models/model_objects/test_cash_amount.py#L487), [L514](../../../tests/models/model_objects/test_cash_amount.py#L514); [test_user_settings_class.py:378](../../../tests/models/user_settings/test_user_settings_class.py#L378) | Never restored. [`test_..._no_locale_set`](../../../tests/models/user_settings/test_user_settings_class.py#L388-L389) sets nothing, and passes in a full run only because "C" is the last locale tried before it. If `en_US.UTF-8` is missing, the first two files fail instead of skipping. |
-| JSON encoder, decoder and `settings` | [test_user_settings.py](../../../tests/models/user_settings/test_user_settings.py) | L17-L18 expect `None`, so the order matters. `settings_path` is left pointing to a deleted folder. |
+| JSON encoder, decoder and `settings` | [test_user_settings.py](../../../tests/models/user_settings/test_user_settings.py) | L17-L18 expect `None`, so the order matters. |
 | A folder inside the source tree | [test_user_settings.py:57-70](../../../tests/models/user_settings/test_user_settings.py#L57-L70), [test_user_settings_class.py:110-133](../../../tests/models/user_settings/test_user_settings_class.py#L110-L133), [L144-L155](../../../tests/models/user_settings/test_user_settings_class.py#L144-L155) | All three use the same `Test Directory` and delete it only on success. After one failure, the next test fails with `FileExistsError`. They cannot run in parallel. |
 
 **Fix:** use pytest's own tools: `tmp_path` for folders and `monkeypatch.setattr` for globals. Add a small fixture in `conftest.py` that restores the locale.
@@ -184,7 +162,7 @@ This is the most important table in the app, and Audit 3 found bugs in it.
 - [test_record_keeper.py:291](../../../tests/models/test_record_keeper.py#L291), [L336](../../../tests/models/test_record_keeper.py#L336), [L471-L474](../../../tests/models/test_record_keeper.py#L471-L474): no guard
 - [test_category.py:12-14](../../../tests/models/model_objects/test_category.py#L12-L14), [L76-L82](../../../tests/models/model_objects/test_category.py#L76-L82), [L100](../../../tests/models/model_objects/test_category.py#L100): no guard
 
-**Fix:** add an `attribute_names()` strategy that filters out the reserved word, use it everywhere and delete the scattered `assume` calls. Also test rejection with `"total"` and `"TOTAL"`, and by renaming (Audit 2, B3).
+**Fix:** add an `attribute_names()` strategy that filters out the reserved word, use it everywhere and delete the scattered `assume` calls. Also test that the constructors reject `"total"` and `"TOTAL"`; renaming is already tested.
 
 **Limits of the calendar (very rare).** Some tests add or subtract a day from an unlimited random date, which raises `OverflowError` at the extremes: [composites.py:353-358](../../../tests/models/test_assets/composites.py#L353-L358), [test_transaction_filter.py:116-122](../../../tests/models/transaction_filters/test_transaction_filter.py#L116-L122), [test_security.py:258](../../../tests/models/model_objects/test_security.py#L258). [composites.py:467](../../../tests/models/test_assets/composites.py#L467) and [test_record_keeper.py:744](../../../tests/models/test_record_keeper.py#L744) allow the year 1, where the new conversion to UTC in `chronological_key` can overflow.
 **Fix:** one shared `datetimes()` strategy limited to, say, 1971-2100.
@@ -234,7 +212,7 @@ This is the most important table in the app, and Audit 3 found bugs in it.
 
 ## 4. Performance
 
-Nothing was measured. First run `pytest --durations=30` to see where the time goes.
+Only P5 was measured. First run `pytest --durations=30` to see where the time goes.
 
 ### P1. Building whole transactions where one would do
 
@@ -269,7 +247,7 @@ For daily work, the existing "dev" profile already does this for the whole suite
 
 **Risk:** Low. **Effort:** S, after B9.
 
-`pytest-xdist` would suit this suite, but only after B9, because of the shared folder and global state.
+`pytest-xdist` would suit this suite, but only after B9, because of the shared folder and global state. It has not been tried yet. In phase 1, a temporary script ran one pytest process per test file, 14 at a time, with the three slowest files split up. The full suite took about 18 s instead of 2 minutes. The slowest files are `test_file_presenter`, `test_cash_transaction` and `test_transaction_balance`.
 
 ## 5. Code smells and elegance
 
@@ -277,7 +255,7 @@ For daily work, the existing "dev" profile already does this for the whole suite
 
 **Effort:** M.
 
-The suite defines no pytest fixtures of its own. Thirteen files import helpers from a *test* file, [test_record_keeper.py:915-1252](../../../tests/models/test_record_keeper.py#L915-L1252). Pytest loads that file once under its own name and once as `tests.models.test_record_keeper`, so it is executed twice.
+The suite has only a few fixtures: temporary user folders in [tests/conftest.py](../../../tests/conftest.py), and icons and events in [tests/presenters/conftest.py](../../../tests/presenters/conftest.py). Thirteen files import helpers from a *test* file, [test_record_keeper.py:915-1252](../../../tests/models/test_record_keeper.py#L915-L1252). Pytest loads that file once under its own name and once as `tests.models.test_record_keeper`, so it is executed twice.
 
 - Move the helpers to `tests/models/test_assets/record_keepers.py`.
 - In `tests/view_models/conftest.py`, add an automatic fixture for `set_app_root_path` and `icons.setup()`, and one for the parent widget. This removes several lines from most view model tests and fixes `test_tag_table_model`.
@@ -339,7 +317,6 @@ Property-based tests for `CashAmount` and `Currency`, exact numbers in the stati
 |---:|---|---|---|
 | 1 | Check running balances | B6 | S |
 | 2 | Correct the wrong and missing assertions | B8 | S |
-| 3 | Real round-trip tests | B3 | S-M |
 | 4 | Fixed examples for every filter | B4 | S-M |
 | 5 | Fixtures for paths, locale and Qt; load data in the empty view model tests | B7, B9, 5.1 | S-M |
 | 6 | Cash flow and net worth tests | B5 | M |

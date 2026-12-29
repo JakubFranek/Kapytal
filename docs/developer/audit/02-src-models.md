@@ -1,6 +1,6 @@
 # Audit 2: src/models
 
-2026-12-19, branch `develop` at `05ec482`. Updated 2026-12-23 for `refactor/transaction_state` at `36bde77`: all findings below were checked against that commit and are still open, and line numbers refer to it.
+2026-12-19, branch `develop` at `05ec482`. Updated 2026-12-29 after phase 1 of the [plan](07-plan.md), `develop` at `235c97c`; line numbers refer to that commit.
 
 Fixed and obsolete findings and finished steps have been removed, so some IDs and step numbers are missing.
 
@@ -12,14 +12,11 @@ Effort: S = under half a day, M = 1-2 days, L = longer.
 
 ## 1. Summary
 
-The domain model is well structured and well validated. The serious problems are in three places: saving and loading, renaming, and statistics that involve security transfers.
+The domain model is well structured and well validated. The problems that could make a file unloadable (B2, B3, B6 and the refund part of B5) were fixed in phase 1. The serious ones left are statistics that involve security transfers, and edits that fail halfway.
 
 | ID | Finding | Risk | Effort |
 |---|---|---|---|
-| B2 | Renaming a tag breaks lookups; deleting or merging it afterwards can make the file unloadable | Critical | S-M |
-| B3 | Renaming a tag, payee or category to "Total" makes the file unloadable | Critical | S |
-| B5 | Transactions with the same time: a refund can make the file unloadable, and opposite security transfers recurse forever | Critical | S-M |
-| B6 | Merging a tag used in a refunded transaction fails and quits the app | High | S-M |
+| B5 | Opposite security transfers with the same time recurse forever | High | S-M |
 | B7 | The Securities form can crash the app | High | S |
 | B8 | The cash flow report fails or misreports with transfers, partial accounts and future dates | High | S-M |
 | B9 | IRR per security type includes other types | High | S |
@@ -36,58 +33,19 @@ Section 3 lists smaller bugs, section 4 performance and section 5 elegance.
 
 **On splitting `RecordKeeper`:** Do not split it into managers. Extract serialization (about 415 lines) and remove repetition in place. See 5.2.
 
-**Fix B2, B3 and B5 before saving any more important data.** All three can make the file unloadable.
-
 ## 2. Bugs
 
-### B2. Renaming a tag breaks lookups
-
-**Confirmed. Risk:** Critical. **Effort:** S-M.
-
-`Attribute.__hash__` uses the name ([attributes.py:50-56](../../../src/models/model_objects/attributes.py#L50-L56)), and the name can change ([record_keeper.py:1017-1019](../../../src/models/record_keeper.py#L1017-L1019)). Transactions keep tags in a `frozenset`, which remembers the old hash. After a rename, `tag in transaction.tags` is `False` for every transaction that uses the tag, until the file is reloaded.
-
-| Action after a rename | Result |
-|---|---|
-| Delete the tag | The "still in use" check ([L1310](../../../src/models/record_keeper.py#L1310)) passes. The transactions still save its name, but the tag list does not contain it. **The next load fails with `KeyError`.** |
-| Merge the tag into another | Transactions are skipped ([L1031](../../../src/models/record_keeper.py#L1031)), but the tag is removed. **Same result.** |
-| Remove the tag from transactions | Nothing happens. |
-| Add the tag again | Raises a misleading "must be unique" error. |
-
-Payees are mostly unaffected because they are compared with `==`, but an active payee or tag filter stops matching after a rename.
-
-**Fix:** make the hash independent of the name. The simplest option is identity: remove `__eq__` and `__hash__`, as `RecordKeeper` already guarantees unique names. Some tests may compare equal copies and need adjusting. `UUIDMixin`, as used by `Category`, also works.
-
-### B3. Renaming to "Total" makes the file unloadable
-
-**Confirmed. Risk:** Critical. **Effort:** S.
-
-The reserved-name check exists only in the constructors ([attributes.py:39](../../../src/models/model_objects/attributes.py#L39), [L81](../../../src/models/model_objects/attributes.py#L81)). Renaming uses the `NameMixin` setter, which does not check it, and neither do the presenters. The file saves normally, but loading calls the constructor, which raises `ValueError`.
-
-**Fix:** override the `name` setter in both classes, or add a `RESERVED_NAMES` class variable checked in [name_mixin.py:40-66](../../../src/models/mixins/name_mixin.py#L40-L66). It is also worth letting the loader accept such names, so that affected files can be opened and repaired.
-
-### B5. Transactions with the same time
-
-**Confirmed. Risk:** Critical. **Effort:** S-M.
-
-Transactions with the same time are ordered by `chronological_key`, which is the time followed by the random UUID. Such ties are common, because the dialogs default to midnight, and cause two problems:
-
-1. **The file can become unloadable.** A refund may have the same time as its purchase ([cash_objects.py:1513](../../../src/models/model_objects/cash_objects.py#L1513)). Saving sorts by `chronological_key` ([record_keeper.py:1560-1562](../../../src/models/record_keeper.py#L1560-L1562)), so in about half of such cases the refund is saved first. Loading then fails with `KeyError` ([cash_objects.py:1371](../../../src/models/model_objects/cash_objects.py#L1371)).
-2. **Opposite security transfers recurse forever.** `get_average_amount_per_share` calls itself on the sender of each incoming transfer, up to and including the transfer's time ([security_objects.py:551-565](../../../src/models/model_objects/security_objects.py#L551-L565)). Transfers A to B and B to A with the same time call each other until `RecursionError`.
-
-**Fix:** load refunds after all other transactions. This also opens files that are already affected. For the recursion, fix P1.
-
-### B6. Merging a tag used in a refunded transaction fails
+### B5. Opposite security transfers with the same time
 
 **Confirmed. Risk:** High. **Effort:** S-M.
 
-`edit_attribute` replaces the tag one transaction at a time ([record_keeper.py:1028-1033](../../../src/models/record_keeper.py#L1028-L1033)). `replace_tag` on a refund checks each step against the refunded transaction ([cash_objects.py:1550-1555](../../../src/models/model_objects/cash_objects.py#L1550-L1555)), but the two are temporarily out of step:
+Transactions with the same time are common, because the dialogs default to midnight.
 
-- After a load, transactions are ordered newest first. The refund comes first and its new tag does not match yet: "Delivered tags do not match expected tags."
-- With two or more refunds, the limit check can fail in any order, because the other refunds still have the old tag.
+`get_average_amount_per_share` calls itself on the sender of each incoming transfer, up to and including the transfer's time ([security_objects.py:551-565](../../../src/models/model_objects/security_objects.py#L551-L565)). Transfers A to B and B to A with the same time call each other until `RecursionError`.
 
-The merge stops half-finished. The presenter calls it inside an `except` block ([tag_form_presenter.py:152-167](../../../src/presenters/form/tag_form_presenter.py#L152-L167)), so the error reaches the global handler and **the app quits without saving**.
+**Fix:** see P1.
 
-**Fix:** process each refunded transaction with all its refunds as one group and validate at the end. Validation can be skipped for a pure replacement where the target tag is not already present, as no amounts change. Also move the merge call out of the `except` block.
+The first part of this finding, a refund saved before its purchase, was fixed in phase 1: refunds are now loaded last.
 
 ### B7. The Securities form can crash the app
 
@@ -236,6 +194,7 @@ All are Low risk and S effort unless noted.
 | L15 | [user_settings_class.py:351-361](../../../src/models/user_settings/user_settings_class.py#L351-L361) | Fallback decimals are 9, the defaults are 4. A removed or renamed table column makes the settings fail to load. |
 | L16 | [user_settings.py:17](../../../src/models/user_settings/user_settings.py#L17), [L26](../../../src/models/user_settings/user_settings.py#L26) | The encoder and decoder checks accept any class. Use `issubclass`. |
 | L17 | [functions.py:27](../../../src/models/online_quotes/functions.py#L27) | Besides the rounding in H5, a `null` closing price raises an unclear `TypeError`. Left for backlog item 2. |
+| L18 | [name_mixin.py:63](../../../src/models/mixins/name_mixin.py#L63) | Renaming to "Total" is refused since phase 1, but a file that was saved with such a name earlier still cannot be opened. Let the loader accept or rename it, or show which name to correct in the file. |
 
 ## 4. Performance
 
@@ -297,25 +256,18 @@ All S effort and Low risk.
 
 | Step | Change | Covers | Effort |
 |---:|---|---|---|
-| 1 | Save and load fixes: reserved names, refund load order | B3, B5 | S |
-| 2 | Tag identity and merge with refunds | B2, B6 | M |
 | 3 | Stop report and form crashes; ignore sold securities | B7, B8, B14, B15, B18 | M |
-| 4 | Correct the statistics | B9, B11, P1 | M |
+| 4 | Correct the statistics | B5, B9, B11, P1 | M |
 | 5 | All-or-nothing edits; small `RecordKeeper` helpers | B10, B13, L3 | M |
 | 7 | Batch updates | P3 | M |
 | 8 | Currency routes and caching | B16, P2 | S-M |
 | 9 | Extract serialization; add a schema version and an account opening date | 5.2, B17 | M |
 
-Steps 1-3 are small, low-risk fixes. They are a sensible stopping point before any refactoring.
-
 ### Regression tests to add
 
-1. **Full round trip.** Save and load a file with every transaction type, then compare the serialized output before and after. Only tags and the order of children are covered so far.
-2. After a tag rename: deleting it is refused, merging works, and the file can be reloaded. Renaming to "Total" is refused.
-3. Merging a tag on a transaction with two refunds works, both before and after a reload.
-4. A refund with the same time as its purchase, and a smaller UUID, can be saved and loaded. Opposite security transfers with the same time do not recurse.
-5. Security statistics for an account that only received shares by transfer, with a known price, and for a future-dated transaction.
-6. The A/B example in B11, and IRR for two security types in one account.
-7. Cash flow with only the security account selected, and with a transfer of a foreign security.
-8. Each failed edit in B10 leaves the serialized `RecordKeeper` unchanged.
-9. Selling all shares of a security without a price leaves a zero balance, not NaN (B18).
+1. Opposite security transfers with the same time do not recurse.
+2. Security statistics for an account that only received shares by transfer, with a known price, and for a future-dated transaction.
+3. The A/B example in B11, and IRR for two security types in one account.
+4. Cash flow with only the security account selected, and with a transfer of a foreign security.
+5. Each failed edit in B10 leaves the serialized `RecordKeeper` unchanged.
+6. Selling all shares of a security without a price leaves a zero balance, not NaN (B18).

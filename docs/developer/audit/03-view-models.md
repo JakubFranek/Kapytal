@@ -1,6 +1,6 @@
 # Audit 3: src/view_models
 
-2026-12-19, branch `refactor/chronological-key` at `800110d`. Updated 2026-12-23 for `refactor/transaction_state` at `36bde77`: all findings below are still open, and line numbers refer to that commit.
+2026-12-19, branch `refactor/chronological-key` at `800110d`. Updated 2026-12-29 after phase 1 of the [plan](07-plan.md), `develop` at `235c97c`: all findings below are still open, and line numbers refer to that commit.
 
 **Scope:** [src/view_models/](../../../src/view_models/), mainly the transaction table, its filter proxy and the account tree. The other models were read more quickly. This covers most of backlog item 8 of the [architecture map](00-architecture-map.md).
 

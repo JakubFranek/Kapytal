@@ -1,6 +1,6 @@
 # Pass 1: architecture map and audit backlog
 
-2026-12-18, branch `develop` at `053be1a`. Updated 2026-12-23 for `refactor/transaction_state` at `36bde77`; line numbers refer to that commit.
+2026-12-18, branch `develop` at `053be1a`. Updated 2026-12-29 after phase 1 of the [plan](07-plan.md), `develop` at `235c97c`; line numbers refer to that commit.
 
 IDs are never reused. A missing ID belongs to a finding that has been fixed.
 
@@ -14,7 +14,7 @@ Effort: S = under half a day, M = 1-2 days, L = longer.
 
 ## 1. Summary
 
-The app is a layered MVP desktop app with a well-tested domain model. The largest risk is the **file load/save lifecycle**, which is untested and can put user data at risk. Start there (H1-H4, details in [audit 1](01-file-lifecycle.md)). Quotes and startup networking (backlog item 2) still need an audit.
+The app is a layered MVP desktop app with a well-tested domain model. The largest risk was the file load/save lifecycle, which was fixed and tested in phase 1 of the [plan](07-plan.md). The largest remaining risks are crashes and wrong numbers in reports, import and dialogs (phase 2). Quotes (backlog item 2) still need an audit.
 
 ## 2. How the app fits together
 
@@ -48,7 +48,7 @@ presenters ──> views (PyQt widgets and generated UI)
 - **Edit:** view signal → presenter → `RecordKeeper` → domain object updates accounts → `Event` callbacks → `MainPresenter._data_changed` ([main_presenter.py:301](../../../src/presenters/main_presenter.py#L301)) refreshes the UI and marks the file unsaved.
 - **Balances:** a transaction change rebuilds the account history (`CashAccount.update`, [cash_objects.py:250](../../../src/models/model_objects/cash_objects.py#L250); `SecurityAccount.update`, [security_objects.py:456](../../../src/models/model_objects/security_objects.py#L456)). `event_balance_updated` then propagates up through account groups.
 - **Load:** JSON or AES-GCM file → worker in a `QThread` → `RecordKeeper.deserialize` ([record_keeper.py:1595](../../../src/models/record_keeper.py#L1595)) → `MainPresenter._load_record_keeper` ([main_presenter.py:119](../../../src/presenters/main_presenter.py#L119)) passes the new object to each presenter. Balance updates are suspended until all transactions exist.
-- **Save:** worker serializes `RecordKeeper`, writes to the target path, then the presenter makes a backup.
+- **Save:** worker serializes `RecordKeeper`, writes to the target path, then the presenter makes a backup. The new path and password become current only when a load or save succeeds.
 
 ### Conventions to know
 
@@ -62,15 +62,9 @@ presenters ──> views (PyQt widgets and generated UI)
 
 | ID | Finding | Confidence | Risk | Effort |
 |---|---|---|---|---|
-| H1 | **A failed load retargets Save.** The current path is set before loading ([file_presenter.py:246](../../../src/presenters/file_presenter.py#L246)) and not restored if the file is missing (L313) or loading fails (L371). The old `RecordKeeper` stays active, so a later Save can write the old data over the file that failed to load. | Read | Critical | S |
-| H2 | **Saves are not atomic.** Both writers open the target with truncation ([file_presenter.py:158-168](../../../src/presenters/file_presenter.py#L158-L168)). A crash, full disk or mid-stream JSON error can destroy the current file. Backups made on load and after save reduce the damage, if those backups are intact. Settings and recent files use the same pattern ([user_settings.py:42](../../../src/models/user_settings/user_settings.py#L42), [file_presenter.py:453](../../../src/presenters/file_presenter.py#L453)). | Read | High | S |
-| H3 | **Failure cleanup is incomplete.** `_worker_operation_failed` ([file_presenter.py:416](../../../src/presenters/file_presenter.py#L416)) never re-enables item view updates. A failed deserialize also skips `logging.disable(NOTSET)` (L104-L113), leaving INFO and below suppressed. | Read | High | S |
-| H4 | **Password dialog cancel is inferred from stored state** ([file_presenter.py:491-517](../../../src/presenters/file_presenter.py#L491-L517)). After a wrong password, Cancel still counts as accepted because the wrong password remains set, so the retry loops. Save As with the same password as before is treated as cancelled. | Read | High | S |
 | H5 | **Exchange rate quotes are rounded to 2 decimals**, as `get_latest_quote` serves both securities and FX ([functions.py:32](../../../src/models/online_quotes/functions.py#L32)). A rate of 0.0412 becomes 0.04, distorting converted balances. | Read | High | S |
-| H6 | **The startup update check can raise outside its handlers.** JSON is parsed before the status check ([update_presenter.py:63](../../../src/presenters/update_presenter.py#L63)), so a non-JSON reply (captive portal, proxy) or an empty release list (L77) raises. It is called before `app.exec()` ([main.py:104-106](../../../main.py#L104-L106)), where the global handler tries to exit the app. | Read | High | S |
-| H8 | **File worker callbacks may run off the UI thread.** `FilePresenter` is not a `QObject`, yet its methods and a lambda receive worker signals and touch widgets ([file_presenter.py:349-362](../../../src/presenters/file_presenter.py#L349-L362), [449-464](../../../src/presenters/file_presenter.py#L449-L464)). Which thread they run on depends on PyQt's slot handling; needs a runtime check. | Lead | High | M |
-| H9 | **Backups of all files share one size quota per folder** ([general.py:50-79](../../../src/utilities/general.py#L50-L79)), so frequent saves of one file can delete another file's only backup. | Read | Medium | S |
-| H10 | **Two known bugs are marked in code:** the critical error handler sometimes does not quit ([handle_exception.py:31](../../../src/views/utilities/handle_exception.py#L31)), and timestamp parsing fails for legitimate logs ([general.py:127](../../../src/utilities/general.py#L127)). | Author note | Medium | S-M |
+| H9 | **Backups of all files share one size quota per folder** ([general.py:70-99](../../../src/utilities/general.py#L70-L99)), so frequent saves of one file can delete another file's only backup. | Read | Medium | S |
+| H10 | **A known bug is marked in code:** timestamp parsing fails for legitimate logs ([general.py:127](../../../src/utilities/general.py#L127)). | Author note | Low-Medium | S |
 
 ### Architecture
 
@@ -96,8 +90,8 @@ presenters ──> views (PyQt widgets and generated UI)
 
 | ID | Finding | Risk | Effort |
 |---|---|---|---|
-| T1 | **No presenter tests were found**, although presenters are about 11k lines and own file safety, import and quotes. First target: [file_presenter.py](../../../src/presenters/file_presenter.py). | High | M |
-| T2 | No dedicated tests were found for quote parsing, backups or the update check ([functions.py](../../../src/models/online_quotes/functions.py), [general.py](../../../src/utilities/general.py), [update_presenter.py](../../../src/presenters/update_presenter.py)). | High | S |
+| T1 | **Most presenters have no tests.** Phase 1 added the first ones: file, main window, update check and tag form ([tests/presenters/](../../../tests/presenters/)). Import, quotes, reports, dialogs and the filter form are still untested. | High | M |
+| T2 | No tests exist for quote parsing or for deleting old backups ([functions.py](../../../src/models/online_quotes/functions.py), [general.py](../../../src/utilities/general.py)). | High | S |
 | T3 | Statistics tests cover security, attribute and category stats. No dedicated files exist for cash flow or net worth ([cashflow_stats.py](../../../src/models/statistics/cashflow_stats.py), [net_worth_stats.py](../../../src/models/statistics/net_worth_stats.py)). | Medium | M |
 | T4 | No GitHub Actions workflow is in the repository (no `.github/`), so tests, lint and type checks appear to be run manually. | Medium | S |
 
@@ -109,8 +103,8 @@ Each row is sized for one fresh session. Effort covers the audit plus small fixe
 
 | # | Audit | Start with | Questions to settle | Risk | Effort | Status |
 |---:|---|---|---|---|---|---|
-| 1 | **File lifecycle** | [file_presenter.py](../../../src/presenters/file_presenter.py), [general.py](../../../src/utilities/general.py), [busy_dialog.py](../../../src/views/dialogs/busy_dialog.py) | H1-H4, H8, H9. Is every failure and cancel path safe? | Critical | M | Audited: [1](01-file-lifecycle.md) |
-| 2 | **Quotes, updates and fatal errors** | [functions.py](../../../src/models/online_quotes/functions.py), [quotes_update_form_presenter.py](../../../src/presenters/form/quotes_update_form_presenter.py), [update_presenter.py](../../../src/presenters/update_presenter.py), [handle_exception.py](../../../src/views/utilities/handle_exception.py) | H5, H6, H10, P3. Null prices, quote currency mismatch, bad responses? | High | S-M | **Open** |
+| 1 | **File lifecycle** | [file_presenter.py](../../../src/presenters/file_presenter.py), [general.py](../../../src/utilities/general.py) | H9. Is every failure and cancel path safe? | Medium | S | Audited: [1](01-file-lifecycle.md). Fixed except backup pruning and damaged settings |
+| 2 | **Quotes** | [functions.py](../../../src/models/online_quotes/functions.py), [quotes_update_form_presenter.py](../../../src/presenters/form/quotes_update_form_presenter.py) | H5, P3. Null prices, quote currency mismatch, bad responses? | High | S-M | **Open**, step 2.10 of the plan. The update check and the fatal error exit were fixed in phase 1 |
 | 4 | **RecordKeeper and serialization** | [record_keeper.py](../../../src/models/record_keeper.py), [src/models/json/](../../../src/models/json/) | A2, A4. Are bulk edits all-or-nothing? Do old files load? | High | M | Audited: [2](02-src-models.md) |
 | 5 | **Currency conversion and statistics** | [currency_objects.py](../../../src/models/model_objects/currency_objects.py), [src/models/statistics/](../../../src/models/statistics/) | P5, T3. Cache invalidation, date boundaries, IRR edge cases? | High | M | Audited: [2](02-src-models.md) |
 | 6 | **Transaction import and dialogs** | [import_transactions_presenter.py](../../../src/presenters/dialog/import_transactions_presenter.py), [src/presenters/dialog/](../../../src/presenters/dialog/) | What remains after a partial import failure? Are updates batched? | Medium | M | Mostly audited: [4](04-presenters.md), [5](05-views.md). Open: presenters of the transfer, security transaction and account group dialogs |
