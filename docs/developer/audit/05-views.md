@@ -41,6 +41,7 @@ Effort: S = under half a day, M = 1-2 days, L = longer.
 | B12 | Quote dialogs round to nine decimals | Confirmed (Qt) | Low-Medium | S |
 | B13 | A chart with one data point can have an unusable value axis | Confirmed | Low | S |
 | B14 | Editing several transactions rounds shared share counts, and fails for equal numbers | Confirmed (Qt) | High | S |
+| B15 | Saving a security transaction rounds its price to the decimals in the settings | Confirmed (Qt) | Medium | S |
 
 Section 3 lists smaller bugs, section 4 performance and section 5 elegance.
 
@@ -242,6 +243,16 @@ A bulk edit fills a field if all transactions have the same value in it. Three c
 
 **Fix:** use the largest number of decimals of all securities while none is selected, as `CashTransferDialog` does for accounts. Compare `CashAmount` instead of its value. Leave the tags empty if the totals differ.
 
+### B15. Saving a security transaction rounds its price
+
+**Confirmed (Qt). Risk:** Medium (wrong data, no message). **Effort:** S. Found during step 3.3.
+
+The price box always has the number of decimals from the settings, four by default ([security_transaction_dialog.py:89-91](../../../src/views/dialogs/security_transaction_dialog.py#L89-L91)). A price of 0.123456789 is shown as 0.1235, and OK saves that, even if only the description was changed. Duplicating has the same effect. Prices with more decimals come from a CSV import, or from a time when the setting was higher.
+
+[test_save_price_with_many_decimals](../../../tests/presenters/dialog/test_edit_dialogs.py) is marked as an expected failure because of this finding.
+
+**Fix:** as in B12: use the larger of the setting and the decimals of the edited prices.
+
 ## 3. Smaller issues
 
 | ID | Where | Issue | Risk | Effort |
@@ -259,7 +270,7 @@ A bulk edit fills a field if all transactions have the same value in it. Three c
 | L12 | [date_line_chart_view.py:190](../../../src/views/widgets/charts/date_line_chart_view.py#L190) | The distance mixes milliseconds with money, so the vertical distance has practically no effect. Divide each by its axis range. | Low | S |
 | L13 | [colors.py:106-117](../../../src/views/colors.py#L106-L117) | The Bezier formula uses `1 - x**2` instead of `(1 - x)**2`. Middle colours are brighter than intended. The colours will change visibly, so check the look after fixing. | Low | S |
 | L14 | [helper_functions.py:25-48](../../../src/views/utilities/helper_functions.py#L25-L48) | Codes such as `%I`, `%A` or `%j` are not converted and appear literally. The check at the end cannot detect this, because `toString` does not raise for unknown text. Raise if a `%` is left. | Low | S |
-| L15 | [helper_functions.py:18-22](../../../src/views/utilities/helper_functions.py#L18-L22) | **Lead.** Amounts are read by parsing the *displayed* text, which was written by `QLocale` and is read with Python's `locale`. If their separators differ on some system, reading any amount fails. Section 5.3 removes the dependency. | Medium | S |
+| L15 | [helper_functions.py:18-22](../../../src/views/utilities/helper_functions.py#L18-L22) | **Confirmed in step 3.3; quits the app.** Amounts are read by parsing the *displayed* text, which was written by `QLocale` and is read with Python's `locale`. With the number format `1234.5678` (no separator of thousands), the settings use the locale "C". Qt still writes `1,234.50`, because all amount boxes show the group separator, and Python then raises `InvalidOperation`. **To reach it:** choose this format, restart and type an amount of 1,000 or more. Section 5.3 removes the dependency. [test_read_amount_in_every_number_format](../../../tests/views/utilities/test_helper_functions.py) is marked as an expected failure. | High | S |
 
 ## 4. Performance
 
@@ -468,7 +479,7 @@ All are low risk and effort S.
 |---:|---|---|---|
 | 1 | Turn off keyboard tracking for the total; remove the link between the filter limits | B1, B5 | S |
 | 2 | Helpers for optional values; fix bulk edit in all dialogs | B2, B3, B4, B7, 5.2 | S |
-| 3 | Set decimals before values; read numbers without a locale | B6, B12, L15, 5.3 | S |
+| 3 | Set decimals before values; read numbers without a locale | B6, B12, B15, L15, 5.3 | S |
 | 4 | Tag completion and security names | B8, B9, L4 | S |
 | 5 | One function for bar chart data; other chart fixes | B10, B11, B13, P2-P4, L10-L13 | S-M |
 | 6 | Independent small fixes; decide L1 and L5 | L1-L3, L5-L7, L9, L14 | S |

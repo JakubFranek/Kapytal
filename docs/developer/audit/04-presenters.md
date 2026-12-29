@@ -8,7 +8,8 @@
 |---|---|
 | In full | `main_presenter`, `file_presenter`, `account_tree_presenter`, `transactions_presenter`, the filter form, the transaction table form, the currency, payee, quotes, settings and security account forms, the cash transaction, refund, cash account, tags and import dialogs, the net worth and cash flow reports, `utilities/` |
 | In part | Security and category forms, tag and category reports, update check, tag form (compared with the payee form), security account dialog |
-| Not read | Transfer, security transaction and account group dialogs; most of the small filter presenters |
+| Read in step 3.3 | Transfer, security transaction and account group dialogs (L15 to L17; also 05-B15) |
+| Not read | Most of the small filter presenters |
 
 **Method:** static reading only. No code or tests were run and nothing was profiled.
 
@@ -216,6 +217,9 @@ Opening the payee, tag and category forms is safe since step 2.1, but changing s
 | L12 | [transaction_table_form_presenter.py:42](../../../src/presenters/form/transaction_table_form_presenter.py#L42) | `presenters.dialog...` lacks `src.`. It works only because the lazy import is never used at runtime. | Low | S |
 | L13 | [net_worth_report_presenter.py:241-247](../../../src/presenters/reports/net_worth_report_presenter.py#L241-L247) | With a "discard" date filter, the end of the *discarded* range becomes the end of the chart. The cash flow report refuses this mode with a message. | Low | S |
 | L14 | [import_transactions_presenter.py:81](../../../src/presenters/dialog/import_transactions_presenter.py#L81) | The user guide calls the payee mapping optional, but the import fails if it is empty: `Path("")` is the current folder, which cannot be read as a file. Use `{}` if no file is selected. Found during step 2.2. | Low | S |
+| L15 | [security_transaction_dialog_presenter.py:347](../../../src/presenters/dialog/security_transaction_dialog_presenter.py#L347), [security_transfer_dialog_presenter.py:286](../../../src/presenters/dialog/security_transfer_dialog_presenter.py#L286) | The available shares ("/ 10") are too high after the date is moved *before* the original date. The edited shares are added although they were not yet gone on that day. Add them only if the new date is not earlier. Only the hint is wrong. | Low | S |
+| L16 | [security_transaction_dialog_presenter.py:84](../../../src/presenters/dialog/security_transaction_dialog_presenter.py#L84) | Duplicating a sale does not show the available shares until a field changes. Call `_update_shares_suffix(())` before the dialog opens, as the transfer presenter does. | Low | S |
+| L17 | [security_transfer_dialog_presenter.py:161](../../../src/presenters/dialog/security_transfer_dialog_presenter.py#L161) | If no security is chosen, the message is "Parameter 'name' must be a string." Ask for a security instead. The security transaction dialog does the same once an account is filled in. | Low | S |
 
 ## 4. Performance
 

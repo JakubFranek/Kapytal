@@ -22,7 +22,7 @@ So for bugs, each fix brings its own test. Before refactoring, broad tests do co
 |---|---|---|---:|---|
 | [x] | 0 | Green, safe baseline | 3 | Test results can be trusted |
 | [x] | 1 | No lost or unloadable files | 9 | **Your data is safe** |
-| [ ] | 2 | No crashes or silently wrong numbers | 14 | **All Critical and High bugs are fixed** |
+| [ ] | 2 | No crashes or silently wrong numbers | 15 | **All Critical and High bugs are fixed** |
 | [ ] | 3 | Broad test coverage | 5 | Refactoring is safe |
 | [ ] | 4 | Remaining bugs | 8 | All known bugs are fixed |
 | [ ] | 5 | ty and ruff | about 7 | New errors stand out |
@@ -111,6 +111,7 @@ Presenter tests can use the fixtures in [tests/presenters/conftest.py](../../../
 | [ ] | **2.12** Bulk editing keeps shared values as they are (found during 2.5) | 05-B14 | [security_transaction_dialog.py:511](../../../src/views/dialogs/security_transaction_dialog.py#L511) | High | S |
 | [ ] | **2.13** Check the currency of downloaded quotes (found during 2.10) | 08-B1 | [quotes_update_form_presenter.py:116](../../../src/presenters/form/quotes_update_form_presenter.py#L116) | High | S |
 | [ ] | **2.14** Exchange rates that are multiples of ten (found during 2.11) | 02-B19 | [currency_objects.py:421](../../../src/models/model_objects/currency_objects.py#L421) | High | S |
+| [ ] | **2.15** Read amounts without a locale (found during 3.3) | 05-L15, 5.3 | [helper_functions.py:18](../../../src/views/utilities/helper_functions.py#L18) | High | S |
 
 ## 6. Phase 3: broad test coverage
 
@@ -123,7 +124,7 @@ Presenter tests can use the fixtures in [tests/presenters/conftest.py](../../../
 | [ ] | **3.5** Remove random failures and generate the missing cases | 06-B9, B10, B11, B12 | Medium | M |
 
 - **3.3 and 3.4 are the best value for untested code.** Most of `src/presenters` and `src/views` is never run by a test. Simple "does it open and save" tests cover a lot of it and catch the kind of crash that audits 3 to 5 found.
-- **First finish reading the code.** The presenters of the transfer, security transaction and account group dialogs were never audited. Do that together with 3.3.
+- **First finish reading the code.** The presenters of the transfer, security transaction and account group dialogs had never been audited. This was done together with 3.3.
 - **Tests that hit a bug from phase 4** get `@pytest.mark.xfail(strict=True)` and the finding's ID as the reason. pytest then reports when the bug is gone.
 - **Set targets per folder, not one overall number.** Suggested: keep `src/models` above 95% and never let any folder drop. Choose targets for presenters and views after 0.3 shows where they stand. Leave out `src/views/ui_files`, which is generated.
 
@@ -133,7 +134,7 @@ Presenter tests can use the fixtures in [tests/presenters/conftest.py](../../../
 |---|---|---|---|---|
 | [ ] | **4.1** The filter holds the account state, not the form | 04-B6, B7, B8, B9, P3 | Medium | M |
 | [ ] | **4.2** Account tree | 03-B6, B7, L2, L3, 04-B11 | Medium | S-M |
-| [ ] | **4.3** Dialogs: decimals, tag completion, security names | 05-B6, B8, B9, B12, L4, L15, 5.3 | Medium | S-M |
+| [ ] | **4.3** Dialogs: decimals, tag completion, security names | 05-B6, B8, B9, B12, B15, L4 | Medium | S-M |
 | [ ] | **4.4** Reports and charts | 02-B20, 03-B8, B9, L4, 05-B10, B11, B13, P2-P4, L10-L13 | Medium | M |
 | [ ] | **4.5** Stable and cached currency routes | 02-B16, P2 | Medium | S-M |
 | [ ] | **4.6** Rows move to their new sort position | 03-B10, P3 | Medium | M |
