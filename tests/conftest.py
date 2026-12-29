@@ -13,7 +13,8 @@ settings.register_profile("thorough", max_examples=1000)
 def _temporary_user_folders(
     tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Keeps tests away from the real settings, recent files, backups and logs."""
+    """Keeps tests away from the real settings, recent files, backups, logs
+    and demo files."""
 
     folder = tmp_path_factory.mktemp("user")
     set_app_root_path = constants.set_app_root_path
@@ -24,6 +25,16 @@ def _temporary_user_folders(
             ("recent_files_path", folder / constants.RECENT_FILES_FILE_NAME),
             ("backups_directory", folder / constants.BACKUPS_FOLDER_NAME),
             ("logs_directory", folder / constants.LOGS_FOLDER_NAME),
+            ("demo_basic_file_path", folder / constants.DEMO_BASIC_FILE_NAME),
+            ("demo_mortgage_file_path", folder / constants.DEMO_MORTGAGE_FILE_NAME),
+            (
+                "template_category_en_file_path",
+                folder / constants.TEMPLATE_CATEGORY_EN_FILE_NAME,
+            ),
+            (
+                "template_category_cz_file_path",
+                folder / constants.TEMPLATE_CATEGORY_CZ_FILE_NAME,
+            ),
         ):
             monkeypatch.setattr(constants, name, path, raising=False)
 

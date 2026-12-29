@@ -93,7 +93,7 @@ class LoadFileWorker(QObject):
     def __init__(self, parent: QObject | None = None) -> None:
         super().__init__(parent)
         self.path: Path
-        self.encryption_session: EncryptionSession | None = None
+        self.encryption_session: EncryptionSession
 
     def run(self) -> None:
         try:
@@ -102,11 +102,13 @@ class LoadFileWorker(QObject):
             else:
                 self.data = self._load_unencrypted_json()
             logging.disable(logging.INFO)  # suppress logging of object creation
-            self.record_keeper = RecordKeeper.deserialize(
-                self.data["data"],
-                progress_callable=self._progress,
-            )
-            logging.disable(logging.NOTSET)
+            try:
+                self.record_keeper = RecordKeeper.deserialize(
+                    self.data["data"],
+                    progress_callable=self._progress,
+                )
+            finally:
+                logging.disable(logging.NOTSET)
             self.finished.emit()
         except Exception as exc:
             self.exception = exc
@@ -135,7 +137,7 @@ class SaveFileWorker(QObject):
         super().__init__(parent)
         self.path: Path
         self.record_keeper: RecordKeeper
-        self.encryption_session: EncryptionSession | None = None
+        self.encryption_session: EncryptionSession
 
     def run(self) -> None:
         try:
@@ -205,21 +207,21 @@ class FilePresenter:
         callback: Callable | None = None,
     ) -> bool:
         logging.debug("Save to file initiated")
-        if save_as is True or self._current_file_path is None:
+        path = self._current_file_path
+        if save_as is True or path is None:
             logging.debug("Asking the user for destination path")
             file_path = self._view.get_save_path()
             if not file_path:
                 logging.info("Save to file cancelled: invalid or no file path received")
                 return False
+            path = Path(file_path)
 
-            if self._is_password_required(
-                Path(file_path), operation=FileOperation.SAVE
-            ) and not self._run_password_dialog(FileOperation.SAVE):
-                return False  # Password required, but not provided
-            self._current_file_path = Path(file_path)
+        encryption_session = self._get_encryption_session(path, FileOperation.SAVE)
+        if encryption_session is None:
+            return False  # Password required, but not provided
 
-        logging.debug(f"Saving to file: {self._current_file_path}")
-        self._save_to_file(record_keeper, self._current_file_path, callback=callback)
+        logging.debug(f"Saving to file: {path}")
+        self._save_to_file(record_keeper, path, encryption_session, callback=callback)
         return True
 
     def load_from_file(self, path: str | Path | None = None) -> bool:
@@ -237,14 +239,18 @@ class FilePresenter:
                 )
                 return False
 
-        if self._is_password_required(
-            Path(path), operation=FileOperation.LOAD
-        ) and not self._run_password_dialog(FileOperation.LOAD):
+        path = Path(path).absolute()
+        logging.debug(f"File path: {path}")
+        if not path.exists():
+            display_error_message(f"File does not exist: {path}")
+            return False
+
+        encryption_session = self._get_encryption_session(path, FileOperation.LOAD)
+        if encryption_session is None:
             return False  # Password required, but not provided
 
-        logging.debug(f"File path: {path}")
-        self._current_file_path = Path(path).absolute()
-        self._open_file(self._current_file_path)
+        backup_json_file(path)
+        self._open_file(path, encryption_session)
         return True
 
     def load_most_recent_file(self) -> bool:
@@ -268,6 +274,7 @@ class FilePresenter:
         logging.info("Creating New File, resetting to clean state")
         self.event_load_record_keeper(RecordKeeper())
         self._current_file_path = None
+        self._encryption_session = EncryptionSession()
         self.update_unsaved_changes(unsaved_changes=False)
 
     def update_unsaved_changes(self, *, unsaved_changes: bool) -> None:
@@ -306,20 +313,15 @@ class FilePresenter:
         logging.info(f"Operation '{operation}' cancelled")
         return False
 
-    def _open_file(self, path: Path) -> None:
+    def _open_file(self, path: Path, encryption_session: EncryptionSession) -> None:
         self._busy_indicator = create_multi_step_busy_indicator(
             self._view, "Loading data, please wait...", 100, "Deserializing data..."
         )
-        if not path.exists():
-            display_error_message(f"File does not exist: {path}")
-            return
-
-        backup_json_file(self._current_file_path)
         self._thread = QThread()
         self._worker = LoadFileWorker()
         self._worker.moveToThread(self._thread)
         self._worker.path = path
-        self._worker.encryption_session = self._encryption_session
+        self._worker.encryption_session = encryption_session
         self._thread.started.connect(self._worker.run)
         self._worker.finished.connect(self._file_load_completed)
         self._worker.failed.connect(self._worker_operation_failed)
@@ -327,6 +329,14 @@ class FilePresenter:
         self._view.set_item_view_update_state(enabled=False)
         self._thread.start()
         self._busy_indicator.open()
+
+    def _stop_worker_thread(self) -> None:
+        # The worker has already emitted its last signal, but the thread may still be
+        # running, and deleting it at that moment would crash the app
+        self._worker.deleteLater()
+        self._thread.quit()
+        self._thread.wait()
+        self._thread.deleteLater()
 
     def _update_load_progress(self, progress: int) -> None:
         self._busy_indicator.set_value(progress)
@@ -343,10 +353,10 @@ class FilePresenter:
 
         data = self._worker.data
         record_keeper = self._worker.record_keeper
-        self._worker.thread().quit()
-        self._worker.deleteLater()
-        self._thread.deleteLater()
+        self._stop_worker_thread()
 
+        self._current_file_path = self._worker.path
+        self._encryption_session = self._worker.encryption_session
         self.event_load_record_keeper(record_keeper)
 
         self.update_unsaved_changes(unsaved_changes=False)
@@ -369,21 +379,27 @@ class FilePresenter:
         self._busy_indicator.close()
 
     def _worker_operation_failed(self) -> None:
+        self._view.set_item_view_update_state(enabled=True)
         exception = self._worker.exception
-        self._worker.thread().quit()
-        self._worker.deleteLater()
-        self._thread.deleteLater()
+        path = self._worker.path
+        self._stop_worker_thread()
         self._busy_indicator.close()
         if isinstance(exception, InvalidTag):
             display_error_message(
                 "Decryption failed, please check password and try again."
             )
-            self.load_from_file(self._current_file_path)
+            encryption_session = self._get_encryption_session(path, FileOperation.LOAD)
+            if encryption_session is not None:
+                self._open_file(path, encryption_session)
         else:
             handle_exception(exception)
 
     def _save_to_file(
-        self, record_keeper: RecordKeeper, path: Path, callback: Callable | None = None
+        self,
+        record_keeper: RecordKeeper,
+        path: Path,
+        encryption_session: EncryptionSession,
+        callback: Callable | None = None,
     ) -> None:
         self._busy_indicator = create_multi_step_busy_indicator(
             self._view,
@@ -396,7 +412,7 @@ class FilePresenter:
         self._worker = SaveFileWorker()
         self._worker.moveToThread(self._thread)
         self._worker.path = path
-        self._worker.encryption_session = self._encryption_session
+        self._worker.encryption_session = encryption_session
         self._worker.record_keeper = record_keeper
         self._thread.started.connect(self._worker.run)
         self._worker.finished.connect(lambda: self._file_save_completed(callback))
@@ -424,10 +440,10 @@ class FilePresenter:
         self._busy_indicator.close()
         self._view.set_item_view_update_state(enabled=True)
 
-        self._worker.thread().quit()
-        self._worker.deleteLater()
-        self._thread.deleteLater()
+        self._stop_worker_thread()
 
+        self._current_file_path = self._worker.path
+        self._encryption_session = self._worker.encryption_session
         self.update_unsaved_changes(unsaved_changes=False)
 
         logging.info(f"File saved: {self._current_file_path}")
@@ -473,24 +489,31 @@ class FilePresenter:
         self._save_recent_paths()
         self._update_recent_paths_menu()
 
-    def _is_password_required(self, path: Path, *, operation: FileOperation) -> bool:
-        """Returns true if new password is required for the operation."""
+    def _get_encryption_session(
+        self, path: Path, operation: FileOperation
+    ) -> EncryptionSession | None:
+        """Returns the session needed to load or save the file, or None if the user
+        cancels the password dialog. The current session must be replaced only after
+        the operation succeeds, together with the current file path."""
 
         if path.suffix != ".enc":
-            self._encryption_session.clear_password_cache()
-            return False
+            return EncryptionSession()
 
-        if operation == FileOperation.SAVE:
-            return (
-                not self._encryption_session.is_password_set
-                or path != self._current_file_path
-            )
+        if (
+            operation == FileOperation.SAVE
+            and path == self._current_file_path
+            and self._encryption_session.is_password_set
+        ):
+            return self._encryption_session
 
-        return True  # Always require password for encrypted file load
+        password = self._ask_for_password(operation)
+        if password is None:
+            return None
+        encryption_session = EncryptionSession()
+        encryption_session.password = password
+        return encryption_session
 
-    def _run_password_dialog(self, operation: FileOperation) -> bool:
-        old_password = self._encryption_session.password
-
+    def _ask_for_password(self, operation: FileOperation) -> str | None:
         self._dialog = PasswordDialog(self._view)
         if operation == FileOperation.LOAD:
             self._dialog.set_window_title("Decrypt File")
@@ -501,25 +524,15 @@ class FilePresenter:
         self._dialog.signal_cancel.connect(self._dialog.close)
 
         logging.debug("Asking the user for password")
-        self._dialog.exec()
-
-        if self._encryption_session.is_password_set and (
-            operation == FileOperation.LOAD
-            or (
-                operation == FileOperation.SAVE
-                and old_password != self._encryption_session.password
-            )
-        ):
+        if self._dialog.exec() == PasswordDialog.DialogCode.Accepted:
             logging.debug("Password accepted")
-            return True
+            return self._dialog.password
 
         logging.debug("Password dialog cancelled")
-        return False
+        return None
 
     def _validate_password_dialog(self) -> None:
-        password = self._dialog.password
-        if len(password) >= constants.PASSWORD_MIN_LENGTH:
-            self._encryption_session.password = password
+        if len(self._dialog.password) >= constants.PASSWORD_MIN_LENGTH:
             self._dialog.accept()
         else:
             display_error_message(
