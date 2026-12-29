@@ -532,7 +532,7 @@ def tagless_filters(draw: st.DrawFn) -> TaglessFilter:
 
 
 @st.composite
-def transactions(draw: st.DrawFn) -> tuple[Transaction]:
+def transactions(draw: st.DrawFn) -> tuple[Transaction, ...]:
     transactions = draw(
         st.lists(
             st.one_of(
@@ -567,8 +567,7 @@ def transaction_balances(
     draw: st.DrawFn, currency: Currency | None = None
 ) -> TransactionBalance:
     balance = draw(cash_amounts(currency=currency))
-    _transactions = draw(st.lists(transactions()))
-    return TransactionBalance(balance, _transactions)
+    return TransactionBalance(balance, draw(transactions()))
 
 
 @st.composite
