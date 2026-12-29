@@ -3,6 +3,7 @@ import logging
 
 from src.models.user_settings.user_settings_class import UserSettings
 from src.utilities import constants
+from src.utilities.atomic_write import write_atomically
 
 settings: UserSettings = UserSettings()  # this is where the settings are
 
@@ -39,7 +40,7 @@ def load() -> None:
 
 def save() -> None:
     constants.settings_path.parent.mkdir(parents=True, exist_ok=True)
-    with constants.settings_path.open(mode="w", encoding="UTF-8") as file:
-        logging.debug(f"Saving UserSettings: {constants.settings_path}")
-        json.dump(settings, file, cls=_json_encoder)
-        logging.info(f"UserSettings saved: {constants.settings_path}")
+    logging.debug(f"Saving UserSettings: {constants.settings_path}")
+    text = json.dumps(settings, cls=_json_encoder)
+    write_atomically(constants.settings_path, text.encode("UTF-8"))
+    logging.info(f"UserSettings saved: {constants.settings_path}")

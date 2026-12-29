@@ -14,6 +14,7 @@ from src.presenters.file_presenter import (
     FilePresenter,
     SaveFileWorker,
 )
+from src.utilities import constants
 from src.views.dialogs.password_dialog import PasswordDialog
 from src.views.main_view import MainView
 lazy from pytestqt.qtbot import QtBot
@@ -347,3 +348,16 @@ def test_cleanup_after_failed_save(app: App, tmp_path: Path) -> None:
     assert len(app.errors) == 1
     assert app.view.account_tree_widget.treeView.updatesEnabled()
     assert app.view.transaction_table_widget.tableView.updatesEnabled()
+
+
+@pytest.mark.parametrize("content", ["", '["/a.json", "/b', "null"])
+def test_damaged_recent_files_are_ignored(
+    qtbot: QtBot, monkeypatch: pytest.MonkeyPatch, content: str
+) -> None:
+    """The app starts even if the list of recent files is damaged."""
+
+    constants.recent_files_path.write_text(content)
+
+    app = App(qtbot, monkeypatch)
+
+    assert app.presenter.recent_file_paths == ()
