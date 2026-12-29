@@ -189,13 +189,15 @@ class TransactionTableWidget(QWidget, Ui_TransactionTableWidget):
         self.resize_table_to_contents()
 
     def set_actions(
-        self, *, enable_duplicate: bool, enable_refund: bool, enable_find_related: bool
+        self,
+        *,
+        n_selected: int,
+        enable_duplicate: bool,
+        enable_refund: bool,
+        enable_find_related: bool,
     ) -> None:
-        selected_indexes = self.tableView.selectionModel().selectedIndexes()
-        selected_rows = [index for index in selected_indexes if index.column() == 0]
-
-        is_any_selected = len(selected_rows) > 0
-        is_one_selected = len(selected_rows) == 1
+        is_any_selected = n_selected > 0
+        is_one_selected = n_selected == 1
 
         self.actionEdit.setEnabled(is_any_selected)
         self.actionDuplicate.setEnabled(is_one_selected and enable_duplicate)

@@ -214,13 +214,15 @@ class TransactionTableModel(QAbstractTableModel):
         self.endRemoveRows()
 
     def get_selected_items(self) -> tuple[Transaction, ...]:
-        indexes = self._view.selectedIndexes()
+        selection_model = self._view.selectionModel()
+        if selection_model is None:
+            return ()
+        # unlike selectedIndexes() of the view, this includes hidden columns
+        indexes = selection_model.selectedRows()
         indexes = [self._proxy_viewside.mapToSource(index) for index in indexes]
         if self._proxy_sourceside is not None:
             indexes = [self._proxy_sourceside.mapToSource(index) for index in indexes]
-        return tuple(
-            self._transactions[index.row()] for index in indexes if index.column() == 0
-        )
+        return tuple(self._transactions[index.row()] for index in indexes)
 
     def get_visible_items(self) -> tuple[Transaction, ...]:
         items: list[Transaction] = []
@@ -376,12 +378,12 @@ class TransactionTableModel(QAbstractTableModel):
             return transaction.chronological_key
         if column == TransactionTableColumn.SHARES:
             shares = TransactionTableModel._get_transaction_shares(transaction)
-            return float(shares) if shares else float("-inf")
+            return _get_sort_value(shares)
         if column == TransactionTableColumn.AMOUNT_PER_SHARE:
             amount_per_share = TransactionTableModel._get_transaction_amount_per_share(
                 transaction
             )
-            return float(amount_per_share) if amount_per_share else float("-inf")
+            return _get_sort_value(amount_per_share)
         if column == TransactionTableColumn.AMOUNT_NATIVE:
             return self._get_transaction_amount_value(transaction, base=False)
         if column == TransactionTableColumn.AMOUNT_BASE:
@@ -398,7 +400,9 @@ class TransactionTableModel(QAbstractTableModel):
             return transaction.datetime_created.timestamp()
         if column == TransactionTableColumn.BALANCE:
             balance = self._get_account_balance(transaction)
-            return float(balance.value_normalized)
+            if balance is None:
+                return float("-inf")
+            return _get_sort_value(balance.value_normalized)
         return unicodedata.normalize(
             "NFD", self._get_display_role_data(transaction, column)
         )
@@ -410,7 +414,7 @@ class TransactionTableModel(QAbstractTableModel):
             return transaction.description
         if column == TransactionTableColumn.SHARES:
             shares = TransactionTableModel._get_transaction_shares(transaction)
-            return f"{shares:n}"
+            return f"{shares:n}" if shares.is_finite() else ""
         if column == TransactionTableColumn.AMOUNT_PER_SHARE:
             return TransactionTableModel._get_transaction_amount_per_share_tooltip(
                 transaction
@@ -450,7 +454,7 @@ class TransactionTableModel(QAbstractTableModel):
                 return colors.get_blue_brush()
         if column == TransactionTableColumn.BALANCE:
             balance = self._get_account_balance(transaction)
-            if not balance.is_finite():
+            if balance is None or not balance.is_finite():
                 return None
             if balance.value_rounded < 0:
                 return colors.get_red_brush()
@@ -587,10 +591,11 @@ class TransactionTableModel(QAbstractTableModel):
             return float("-inf")
 
         if base:
-            return float(
-                amount.convert(self._base_currency, transaction.date_).value_rounded
-            )
-        return float(amount.value_rounded)
+            try:
+                amount = amount.convert(self._base_currency, transaction.date_)
+            except ConversionFactorNotFoundError:
+                return float("-inf")
+        return _get_sort_value(amount.value_rounded)
 
     @staticmethod
     def _get_transfer_amount_string(transaction: Transaction, *, sent: bool) -> str:
@@ -635,7 +640,7 @@ class TransactionTableModel(QAbstractTableModel):
             tag_names = sorted(tag.name for tag in transaction.tags)
         return ", ".join(tag_names)
 
-    def _get_account_balance(self, transaction: Transaction) -> CashAmount:
+    def _get_account_balance(self, transaction: Transaction) -> CashAmount | None:
         if (
             isinstance(transaction, CashRelatedTransaction)
             and len(self._valid_accounts) == 1
@@ -647,30 +652,23 @@ class TransactionTableModel(QAbstractTableModel):
                 return account.get_balance_after_transaction(
                     account.currency, transaction
                 )
-            return CashAmount("-inf", self._base_currency)
-        return CashAmount("-inf", self._base_currency)
+        return None
 
     def _get_account_balance_string(self, transaction: Transaction) -> str:
-        if (
-            isinstance(transaction, CashRelatedTransaction)
-            and len(self._valid_accounts) == 1
-        ):
-            account = self._valid_accounts[0]
-            if isinstance(account, CashAccount) and transaction.is_account_related(
-                account
-            ):
-                balance = account.get_balance_after_transaction(
-                    account.currency, transaction
-                )
-                return balance.to_str_rounded()
-            return ""
-        return ""
+        balance = self._get_account_balance(transaction)
+        return balance.to_str_rounded() if balance is not None else ""
 
     def emit_data_changed_for_uuids(self, uuids: Collection[UUID]) -> None:
         for uuid_ in uuids:
             item = self._transaction_uuid_dict[uuid_]
             index = self.get_index_from_item(item)
             self.dataChanged.emit(index, index)
+
+
+def _get_sort_value(value: Decimal) -> float:
+    """NaN cannot be sorted, so it is placed below all numbers."""
+
+    return float(value) if value.is_finite() else float("-inf")
 
 
 def _get_split_category_string(
