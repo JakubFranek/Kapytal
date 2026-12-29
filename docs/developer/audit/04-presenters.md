@@ -215,6 +215,7 @@ Opening the payee, tag and category forms is safe since step 2.1, but changing s
 | L11 | [account_tree_presenter.py:309-313](../../../src/presenters/widget/account_tree_presenter.py#L309-L313) | Clearing the search leaves the whole tree expanded. Remember the expanded items when a search starts. | Low | S |
 | L12 | [transaction_table_form_presenter.py:42](../../../src/presenters/form/transaction_table_form_presenter.py#L42) | `presenters.dialog...` lacks `src.`. It works only because the lazy import is never used at runtime. | Low | S |
 | L13 | [net_worth_report_presenter.py:241-247](../../../src/presenters/reports/net_worth_report_presenter.py#L241-L247) | With a "discard" date filter, the end of the *discarded* range becomes the end of the chart. The cash flow report refuses this mode with a message. | Low | S |
+| L14 | [import_transactions_presenter.py:81](../../../src/presenters/dialog/import_transactions_presenter.py#L81) | The user guide calls the payee mapping optional, but the import fails if it is empty: `Path("")` is the current folder, which cannot be read as a file. Use `{}` if no file is selected. Found during step 2.2. | Low | S |
 
 ## 4. Performance
 
