@@ -57,16 +57,16 @@ class MainPresenter:
             self._load_most_recent_file
         )
         self._welcome_dialog.signal_open_demo_basic.connect(
-            lambda: self._load_file(constants.demo_basic_file_path)
+            lambda: self._load_template(constants.demo_basic_file_path)
         )
         self._welcome_dialog.signal_open_demo_mortgage.connect(
-            lambda: self._load_file(constants.demo_mortgage_file_path)
+            lambda: self._load_template(constants.demo_mortgage_file_path)
         )
         self._welcome_dialog.signal_open_template_category_en.connect(
-            lambda: self._load_file(constants.template_category_en_file_path)
+            lambda: self._load_template(constants.template_category_en_file_path)
         )
         self._welcome_dialog.signal_open_template_category_cz.connect(
-            lambda: self._load_file(constants.template_category_cz_file_path)
+            lambda: self._load_template(constants.template_category_cz_file_path)
         )
         self._welcome_dialog.signal_open_docs.connect(self._open_docs)
         self._welcome_dialog.signal_quit.connect(
@@ -74,6 +74,10 @@ class MainPresenter:
         )
         self._welcome_dialog.signal_close.connect(self._close_welcome_dialog)
 
+        self._update_open_recent_file_button()
+        self._welcome_dialog.show()
+
+    def _update_open_recent_file_button(self) -> None:
         file_path = (
             self._file_presenter.recent_file_paths[0]
             if len(self._file_presenter.recent_file_paths) > 0
@@ -83,13 +87,16 @@ class MainPresenter:
             enabled=len(self._file_presenter.recent_file_paths) > 0,
             file_path=file_path,
         )
-        self._welcome_dialog.show()
 
     def _load_most_recent_file(self) -> None:
         self._file_presenter.load_most_recent_file()
+        self._update_open_recent_file_button()  # the file may be missing
 
     def _load_file(self, path: Path | str | None = None) -> None:
         self._file_presenter.load_from_file(path)
+
+    def _load_template(self, path: Path) -> None:
+        self._file_presenter.load_from_file(path, as_template=True)
 
     def _quit(self, *, ask_confirmation: bool = True) -> None:
         if not self._quitting:  # shortcut if already quitting from previous _quit call
@@ -246,16 +253,16 @@ class MainPresenter:
         )
         self._view.signal_open_file.connect(self._file_presenter.load_from_file)
         self._view.signal_open_basic_demo.connect(
-            lambda: self._load_file(constants.demo_basic_file_path)
+            lambda: self._load_template(constants.demo_basic_file_path)
         )
         self._view.signal_open_mortgage_demo.connect(
-            lambda: self._load_file(constants.demo_mortgage_file_path)
+            lambda: self._load_template(constants.demo_mortgage_file_path)
         )
         self._view.signal_open_category_template_en.connect(
-            lambda: self._load_file(constants.template_category_en_file_path)
+            lambda: self._load_template(constants.template_category_en_file_path)
         )
         self._view.signal_open_category_template_cz.connect(
-            lambda: self._load_file(constants.template_category_cz_file_path)
+            lambda: self._load_template(constants.template_category_cz_file_path)
         )
         self._view.signal_open_recent_file.connect(
             lambda path: self._file_presenter.load_from_file(path)

@@ -109,9 +109,16 @@ class App:
         """Waits until the running file operation ends."""
         self._qtbot.waitUntil(lambda: not self.presenter._busy_indicator.isVisible())
 
-    def load(self, path: Path, *passwords: str | None) -> bool:
+    def wait_until_loaded(self, payee: str) -> None:
+        """Waits for a load which starts only after a save ends."""
+        self._qtbot.waitUntil(lambda: self.payees == [payee])
+        self.wait()
+
+    def load(
+        self, path: Path, *passwords: str | None, as_template: bool = False
+    ) -> bool:
         self.passwords = list(passwords)
-        started = self.presenter.load_from_file(path)
+        started = self.presenter.load_from_file(path, as_template=as_template)
         if started:
             self.wait()
         assert self.passwords == []
@@ -492,3 +499,99 @@ def test_save_with_failing_backup_folders(
     assert not app.presenter.unsaved_changes
     assert _read_payees(tmp_path / "a.json") == ["A"]
     _assert_backed_up_with_warning(app, tmp_path / "a.json", backup_folders)
+
+
+def _assert_template_is_open(app: App, template: Path, content: bytes) -> None:
+    assert app.payees == ["Template"]
+    assert template.name not in app.view.windowTitle()
+    assert not app.view.actionSave.isEnabled()
+    assert template not in app.presenter.recent_file_paths
+
+    app.edit("Mine")
+    path = template.with_name("mine.json")
+    app.save_as(path)
+    app.edit("Mine 2")
+    app.save()
+
+    assert _read_payees(path) == ["Mine", "Mine 2", "Template"]
+    assert template.read_bytes() == content
+
+
+def test_template_is_never_overwritten(app: App, tmp_path: Path) -> None:
+    """Data created from a template are saved to a file chosen by the user."""
+
+    template = tmp_path / "template.json"
+    content = _write_file(template, "Template")
+
+    app.load(template, as_template=True)
+
+    _assert_template_is_open(app, template, content)
+
+
+def test_template_opened_after_saving_changes(app: App, tmp_path: Path) -> None:
+    """The file is still opened as a template if the open file must be saved first."""
+
+    template = tmp_path / "template.json"
+    content = _write_file(template, "Template")
+    _write_file(tmp_path / "a.json", "A")
+    app.load(tmp_path / "a.json")
+    app.edit("A2")
+    app.save_answers = [True]
+
+    app.load(template, as_template=True)
+    app.wait_until_loaded("Template")
+
+    assert _read_payees(tmp_path / "a.json") == ["A", "A2"]
+    _assert_template_is_open(app, template, content)
+
+
+def test_save_as_updates_recent_files(app: App, tmp_path: Path) -> None:
+    """The last saved file is offered as the most recent file after a restart."""
+
+    _write_file(tmp_path / "a.json", "A")
+    app.load(tmp_path / "a.json")
+
+    app.save_as(tmp_path / "b.json")
+
+    paths = (tmp_path / "b.json", tmp_path / "a.json")
+    assert app.presenter.recent_file_paths == paths
+    saved_paths = json.loads(constants.recent_files_path.read_text(encoding="UTF-8"))
+    assert saved_paths == [str(path) for path in paths]
+
+
+def test_number_of_recent_files_is_limited(app: App, tmp_path: Path) -> None:
+    """Only the 10 most recent files are kept."""
+
+    paths = [tmp_path / f"{i}.json" for i in range(12)]
+
+    for path in paths:
+        app.presenter._add_recent_path(path)
+
+    assert app.presenter.recent_file_paths == tuple(reversed(paths[2:]))
+
+
+def test_missing_file_is_removed_from_recent_files(app: App, tmp_path: Path) -> None:
+    """A deleted file is not offered again after a failed attempt to open it."""
+
+    for name in ("a.json", "b.json"):
+        app.save_as(tmp_path / name)
+    (tmp_path / "b.json").unlink()
+
+    assert not app.load(tmp_path / "b.json")
+
+    assert len(app.errors) == 1
+    assert app.presenter.recent_file_paths == (tmp_path / "a.json",)
+
+
+def test_recent_files_which_cannot_be_saved(app: App, tmp_path: Path) -> None:
+    """The list of recent files is not important enough to interrupt a save."""
+
+    constants.recent_files_path = tmp_path / "missing folder" / "recent_files.json"
+    callbacks: list[str] = []
+    app.save_as(tmp_path / "a.json")
+    app.edit("A")
+
+    app.save(callback=lambda: callbacks.append("called"))
+
+    assert callbacks == ["called"]
+    assert _read_payees(tmp_path / "a.json") == ["A"]
