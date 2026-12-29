@@ -1,0 +1,164 @@
+import math
+from datetime import datetime
+from decimal import Decimal
+from unittest.mock import Mock
+
+import pytest
+from PyQt6.QtCore import Qt
+from src.models.base_classes.account import Account
+from src.models.model_objects.attributes import CategoryType
+from src.models.model_objects.cash_objects import CashTransactionType
+from src.models.user_settings import user_settings
+from src.presenters.widget.transactions_presenter import TransactionsPresenter
+from src.views.constants import TransactionTableColumn
+from src.views.widgets.transaction_table_widget import TransactionTableWidget
+from tests.models.test_record_keeper import (
+    get_preloaded_record_keeper_with_various_transactions,
+)
+lazy from pytestqt.qtbot import QtBot
+lazy from src.models.record_keeper import RecordKeeper
+
+ACCOUNT = "Bank Accounts/Raiffeisen CZK"
+ACCOUNT_NO_RATE = "No Rate"
+ACCOUNT_EMPTY_RATE = "Empty Rate"
+
+
+def _add_foreign_expense(record_keeper: RecordKeeper, code: str, path: str) -> None:
+    record_keeper.add_currency(code, 2)
+    record_keeper.add_cash_account(path, code, 0, "")
+    record_keeper.add_cash_transaction(
+        path,
+        datetime.now(user_settings.settings.time_zone),
+        CashTransactionType.EXPENSE,
+        path,
+        "Payee",
+        [("Foreign", Decimal(10))],
+        [],
+    )
+
+
+@pytest.fixture
+def presenter(qtbot: QtBot) -> TransactionsPresenter:
+    """Contains all types of transactions, one in a currency without an exchange rate
+    and one in a currency whose exchange rate has no data."""
+
+    record_keeper = get_preloaded_record_keeper_with_various_transactions()
+    record_keeper.add_category("Foreign", CategoryType.EXPENSE)
+    _add_foreign_expense(record_keeper, "XXX", ACCOUNT_NO_RATE)
+    _add_foreign_expense(record_keeper, "YYY", ACCOUNT_EMPTY_RATE)
+    record_keeper.add_exchange_rate("YYY", "CZK")
+
+    view = TransactionTableWidget(None)
+    qtbot.add_widget(view)
+    presenter = TransactionsPresenter(view, record_keeper)
+    presenter.load_record_keeper(record_keeper)
+    return presenter
+
+
+def _select(presenter: TransactionsPresenter, *account_paths: str) -> None:
+    """Selects the first transaction of each account."""
+
+    table = presenter._view.tableView
+    selection_model = table.selectionModel()
+    table_model = table.model()
+    assert selection_model is not None
+    assert table_model is not None
+    selection_model.clearSelection()
+    visible = presenter.get_visible_transactions()
+    for path in account_paths:
+        account = presenter._record_keeper.get_account(path, Account)
+        row = next(i for i, t in enumerate(visible) if t.is_account_related(account))
+        selection_model.select(
+            table_model.index(row, table.columnAt(0)),
+            selection_model.SelectionFlag.Select | selection_model.SelectionFlag.Rows,
+        )
+
+
+@pytest.mark.parametrize("n_accounts", [1, 2])
+@pytest.mark.parametrize("column", TransactionTableColumn)
+def test_sorting(
+    presenter: TransactionsPresenter, column: TransactionTableColumn, n_accounts: int
+) -> None:
+    """Sorting works for every column. A NaN among the sort values would make the order
+    of all rows unreliable, because it is neither smaller nor larger than any number."""
+
+    presenter._model.valid_accounts = presenter._record_keeper.cash_accounts[
+        :n_accounts
+    ]
+    proxy = presenter._view.tableView.model()
+    assert proxy is not None
+
+    presenter._view.tableView.sortByColumn(column, Qt.SortOrder.AscendingOrder)
+
+    values = [
+        proxy.index(row, column).data(Qt.ItemDataRole.UserRole)
+        for row in range(proxy.rowCount())
+    ]
+    assert len(values) == len(presenter._record_keeper.transactions)
+    assert not any(isinstance(v, float) and math.isnan(v) for v in values)
+    if not isinstance(values[0], str):
+        assert values == sorted(values)
+
+
+def test_balance_is_empty_if_unknown(presenter: TransactionsPresenter) -> None:
+    """There is no balance to show if several accounts are checked."""
+
+    model = presenter._model
+    model.valid_accounts = presenter._record_keeper.cash_accounts[:2]
+
+    for row in range(model.rowCount()):
+        index = model.index(row, TransactionTableColumn.BALANCE)
+        assert index.data(Qt.ItemDataRole.DisplayRole) == ""
+        assert index.data(Qt.ItemDataRole.ForegroundRole) is None
+
+
+def test_shares_tooltip_is_empty_without_shares(
+    presenter: TransactionsPresenter,
+) -> None:
+    """Transactions without shares do not show NaN."""
+
+    model = presenter._model
+    tooltips = [
+        model.index(row, TransactionTableColumn.SHARES).data(
+            Qt.ItemDataRole.ToolTipRole
+        )
+        for row in range(model.rowCount())
+    ]
+    assert "" in tooltips
+    assert "NaN" not in tooltips
+
+
+@pytest.mark.parametrize("hidden", [None, *TransactionTableColumn])
+def test_selection_with_hidden_column(
+    presenter: TransactionsPresenter, hidden: TransactionTableColumn | None
+) -> None:
+    """Any column can be hidden, also the first one."""
+
+    for column in TransactionTableColumn:
+        presenter._view.tableView.setColumnHidden(column, column == hidden)
+
+    _select(presenter, ACCOUNT, ACCOUNT_NO_RATE)
+
+    selected = presenter._model.get_selected_items()
+    assert len(selected) == 2
+    assert selected[1].description == ACCOUNT_NO_RATE
+    assert presenter._view.actionEdit.isEnabled()
+    assert not presenter._view.actionDuplicate.isEnabled()
+
+    _select(presenter)
+
+    assert presenter._model.get_selected_items() == ()
+    assert not presenter._view.actionEdit.isEnabled()
+
+
+def test_selected_total_with_missing_rate(
+    presenter: TransactionsPresenter, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A total which leaves out some of the amounts would be wrong."""
+
+    set_selected_amount = Mock()
+    monkeypatch.setattr(presenter._view, "set_selected_amount", set_selected_amount)
+
+    _select(presenter, ACCOUNT, ACCOUNT_NO_RATE)
+
+    set_selected_amount.assert_called_with(2, "N/A")
