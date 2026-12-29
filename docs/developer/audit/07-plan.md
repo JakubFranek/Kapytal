@@ -134,7 +134,7 @@ Presenter tests can use the fixtures in [tests/presenters/conftest.py](../../../
 | [ ] | **4.1** The filter holds the account state, not the form | 04-B6, B7, B8, B9, P3 | Medium | M |
 | [ ] | **4.2** Account tree | 03-B6, B7, L2, L3, 04-B11 | Medium | S-M |
 | [ ] | **4.3** Dialogs: decimals, tag completion, security names | 05-B6, B8, B9, B12, L4, L15, 5.3 | Medium | S-M |
-| [ ] | **4.4** Reports and charts | 03-B8, B9, L4, 05-B10, B11, B13, P2-P4, L10-L13 | Medium | M |
+| [ ] | **4.4** Reports and charts | 02-B20, 03-B8, B9, L4, 05-B10, B11, B13, P2-P4, L10-L13 | Medium | M |
 | [ ] | **4.5** Stable and cached currency routes | 02-B16, P2 | Medium | S-M |
 | [ ] | **4.6** Rows move to their new sort position | 03-B10, P3 | Medium | M |
 | [ ] | **4.7** Backup pruning, timestamp parsing and damaged settings | 01-H9, N4, N5, 00-H10 | Medium | S |
