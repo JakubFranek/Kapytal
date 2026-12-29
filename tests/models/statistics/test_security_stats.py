@@ -304,7 +304,7 @@ def test_calculate_irr_positive_same_date() -> None:
 
     irr = calculate_irr(security, [account])
     assert not irr.is_nan()
-    assert irr > 0
+    assert math.isclose(irr, 0.2)  # -1 a year ago, 2 * 1.1 - 1 today
 
 
 def test_calculate_total_irr_positive() -> None:
@@ -367,7 +367,7 @@ def test_calculate_total_irr_positive_same_date() -> None:
 
     irr = calculate_total_irr([account], currency)
     assert not irr.is_nan()
-    assert irr > 0
+    assert math.isclose(irr, 0.2)  # -1 a year ago, 2 * 1.1 - 1 today
 
 
 def test_calculate_total_irr_no_shares() -> None:

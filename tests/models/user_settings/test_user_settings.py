@@ -7,6 +7,7 @@ import pytest
 from hypothesis import given
 from src.models.json.custom_json_decoder import CustomJSONDecoder
 from src.models.json.custom_json_encoder import CustomJSONEncoder
+from src.models.user_settings.user_settings_class import UserSettings
 from tests.models.test_assets.composites import everything_except
 
 
@@ -62,9 +63,21 @@ def test_user_settings_set_path_save_load() -> None:
 
     user_settings.set_json_encoder(CustomJSONEncoder)
     user_settings.set_json_decoder(CustomJSONDecoder)
-    user_settings.save()
-    user_settings.load()
+    previous = user_settings.settings
+    saved = UserSettings()
+    saved.backups_max_size_bytes = 123_456
+    saved.exchange_rate_decimals = 7
+    user_settings.settings = saved
+    try:
+        user_settings.save()
+        user_settings.settings = UserSettings()
+        user_settings.load()
+        loaded = user_settings.settings
+    finally:
+        user_settings.settings = previous
 
     assert settings_path.exists()
+    assert loaded is not saved
+    assert loaded.serialize() == saved.serialize()
 
     shutil.rmtree(test_dir)

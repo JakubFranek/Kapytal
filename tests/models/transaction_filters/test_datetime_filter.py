@@ -28,8 +28,8 @@ def check_transaction(filter_: DatetimeFilter, transaction: Transaction) -> bool
 
 @given(start=st.datetimes(), end=st.datetimes(), mode=st.sampled_from(FilterMode))
 def test_creation(start: datetime, end: datetime, mode: FilterMode) -> None:
-    start.replace(tzinfo=user_settings.settings.time_zone)
-    end.replace(tzinfo=user_settings.settings.time_zone)
+    start = start.replace(tzinfo=user_settings.settings.time_zone)
+    end = end.replace(tzinfo=user_settings.settings.time_zone)
     assume(end > start)
     filter_ = DatetimeFilter(start, end, mode)
 
