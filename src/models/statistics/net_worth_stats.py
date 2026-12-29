@@ -7,7 +7,7 @@ lazy from collections.abc import Collection
 from src.models.model_objects.cash_objects import CashAccount
 lazy from src.models.base_classes.account import Account
 lazy from src.models.model_objects.currency_objects import CashAmount, Currency
-lazy from src.models.model_objects.security_objects import SecurityAccount
+lazy from src.models.model_objects.security_objects import Security, SecurityAccount
 
 
 class AssetType(Enum):
@@ -49,8 +49,7 @@ def calculate_asset_stats(
 ) -> tuple[AssetStats, ...]:
     """Returns root AssetStats only."""
 
-    stats: dict[str, AssetStats] = {}
-    stats["Currencies"] = AssetStats(
+    currencies = AssetStats(
         name="Currencies",
         amount_base=base_currency.zero_amount,
         amount_native=None,
@@ -58,7 +57,7 @@ def calculate_asset_stats(
         children=[],
         parent=None,
     )
-    stats["Securities"] = AssetStats(
+    securities = AssetStats(
         name="Securities",
         amount_base=base_currency.zero_amount,
         amount_native=None,
@@ -66,6 +65,10 @@ def calculate_asset_stats(
         children=[],
         parent=None,
     )
+    # separate dictionaries, because a type and a security can have the same name
+    stats_by_currency: dict[Currency, AssetStats] = {}
+    stats_by_type: dict[str, AssetStats] = {}
+    stats_by_security: dict[Security, AssetStats] = {}
 
     cash_accounts = [
         account for account in accounts if isinstance(account, CashAccount)
@@ -94,8 +97,8 @@ def calculate_asset_stats(
             parent=None,
         )
 
-        if currency.code not in stats:
-            stats[currency.code] = AssetStats(
+        if currency not in stats_by_currency:
+            stats_by_currency[currency] = AssetStats(
                 name=currency.code,
                 amount_base=base_currency.zero_amount,
                 amount_native=currency.zero_amount
@@ -103,25 +106,24 @@ def calculate_asset_stats(
                 else None,
                 asset_type=AssetType.CURRENCY,
                 children=[],
-                parent=stats["Currencies"],
+                parent=currencies,
             )
+            currencies.children.append(stats_by_currency[currency])
 
-        stats[currency.code].amount_base += amount_base
+        stats_by_currency[currency].amount_base += amount_base
         if amount_native.currency != base_currency:
-            stats[currency.code].amount_native += amount_native
-        stats[currency.code].children.append(account_stats)
-        account_stats.parent = stats[currency.code]
+            stats_by_currency[currency].amount_native += amount_native
+        stats_by_currency[currency].children.append(account_stats)
+        account_stats.parent = stats_by_currency[currency]
 
-        if stats[currency.code] not in stats["Currencies"].children:
-            stats["Currencies"].children.append(stats[currency.code])
-        stats["Currencies"].amount_base += amount_base
+        currencies.amount_base += amount_base
 
     for account in security_accounts:
-        for security in account.securities:
-            amount_native = account.securities[security] * security.price
-            amount_base = account.securities[security] * security.price.convert(
-                base_currency
-            )
+        for security, shares in account.securities.items():
+            if shares == 0:
+                continue
+            amount_native = shares * security.price
+            amount_base = shares * security.price.convert(base_currency)
             amount_native_account = (
                 amount_native if amount_native.currency != base_currency else None
             )
@@ -135,20 +137,20 @@ def calculate_asset_stats(
                 parent=None,
             )
 
-            if security.type_ not in stats:
-                stats[security.type_] = AssetStats(
+            if security.type_ not in stats_by_type:
+                stats_by_type[security.type_] = AssetStats(
                     name=security.type_,
                     amount_base=base_currency.zero_amount,
                     amount_native=None,
                     asset_type=AssetType.SECURITY,
                     children=[],
-                    parent=stats["Securities"],
+                    parent=securities,
                 )
-                stats["Securities"].children.append(stats[security.type_])
-            stats[security.type_].amount_base += amount_base
+                securities.children.append(stats_by_type[security.type_])
+            stats_by_type[security.type_].amount_base += amount_base
 
-            if security.name not in stats:
-                stats[security.name] = AssetStats(
+            if security not in stats_by_security:
+                stats_by_security[security] = AssetStats(
                     name=security.name,
                     amount_base=base_currency.zero_amount,
                     amount_native=security.currency.zero_amount
@@ -156,19 +158,21 @@ def calculate_asset_stats(
                     else None,
                     asset_type=AssetType.SECURITY,
                     children=[],
-                    parent=stats[security.type_],
+                    parent=stats_by_type[security.type_],
                 )
                 if security.symbol:
-                    stats[security.name].set_short_name(security.symbol)
-                stats[security.type_].children.append(stats[security.name])
-            stats[security.name].children.append(account_stats)
-            account_stats.parent = stats[security.name]
-            stats[security.name].amount_base += amount_base
+                    stats_by_security[security].set_short_name(security.symbol)
+                stats_by_type[security.type_].children.append(
+                    stats_by_security[security]
+                )
+            stats_by_security[security].children.append(account_stats)
+            account_stats.parent = stats_by_security[security]
+            stats_by_security[security].amount_base += amount_base
             if security.currency != base_currency:
-                stats[security.name].amount_native += amount_native
-            stats["Securities"].amount_base += amount_base
+                stats_by_security[security].amount_native += amount_native
+            securities.amount_base += amount_base
 
-    return tuple(item for item in stats.values() if item.parent is None)
+    return (currencies, securities)
 
 
 def calculate_net_worth_over_time(

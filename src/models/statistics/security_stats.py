@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 from datetime import date, datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 lazy from collections.abc import Collection
 
 from pyxirr import InvalidPaymentsError, xirr
@@ -685,10 +685,10 @@ def calculate_total_irr(
     # add last fictitious outflow as if all investment was liquidated
     sell_all_amount = currency.zero_amount
     for account in accounts:
-        for security in account.securities:
-            sell_all_amount += account.securities[security] * _safe_convert(
-                security.price, currency
-            )
+        for security, shares in account.securities.items():
+            if shares == 0:
+                continue  # the price can be unknown (NaN)
+            sell_all_amount += shares * _safe_convert(security.price, currency)
     sell_all_amount = sell_all_amount.value_normalized
     return _calculate_irr(dates, cashflows, sell_all_amount)
 
@@ -706,7 +706,7 @@ def _calculate_irr(
     elif today == dates[-1]:
         cashflows[-1] += sell_all_amount
     else:
-        raise ValueError("Unable to calculate IRR based on future prices.")
+        return Decimal("NaN")  # future prices are unknown
 
     try:
         irr = xirr(dates, cashflows)
@@ -793,10 +793,7 @@ def _safe_convert(
         return CashAmount("NaN", currency)
 
 
-def _safe_division(
-    nominator: CashAmount | Decimal, denominator: CashAmount | Decimal
-) -> CashAmount | Decimal:
-    try:
-        return nominator / denominator
-    except InvalidOperation:
-        return nominator
+def _safe_division(nominator: CashAmount, denominator: Decimal) -> CashAmount:
+    if denominator == 0:
+        return nominator.currency.zero_amount
+    return nominator / denominator

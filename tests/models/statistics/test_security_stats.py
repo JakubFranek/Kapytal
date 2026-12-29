@@ -2,7 +2,6 @@ import math
 from datetime import datetime, timedelta
 from decimal import Decimal
 
-import pytest
 from src.models.model_objects.cash_objects import CashAccount
 from src.models.model_objects.currency_objects import CashAmount, Currency, ExchangeRate
 from src.models.model_objects.security_objects import (
@@ -188,6 +187,8 @@ def test_calculate_irr_with_partial_sell() -> None:
 
 
 def test_calculate_irr_future_dates() -> None:
+    """IRR is unknown if there are future transactions."""
+
     account = SecurityAccount("Test 1")
     usd = Currency("USD", 2)
     cash_account = CashAccount("Test Cash", usd, CashAmount(0, usd))
@@ -207,10 +208,66 @@ def test_calculate_irr_future_dates() -> None:
         cash_account,
     )
 
-    with pytest.raises(
-        ValueError, match=r"Unable to calculate IRR based on future prices."
+    assert calculate_irr(security, [account]).is_nan()
+    assert calculate_total_irr([account], usd).is_nan()
+    SecurityStatsData([security], [account], usd)
+
+
+def test_calculate_total_irr_sold_security_without_price() -> None:
+    """A security that was sold does not need a price."""
+
+    usd = Currency("USD", 2)
+    account = SecurityAccount("Test 1")
+    cash_account = CashAccount("Test Cash", usd, CashAmount(0, usd))
+    security = Security("Alphabet", "ABC", "Stock", usd, 1)
+    now = datetime.now(user_settings.settings.time_zone)
+    for days, type_, price in (
+        (730, SecurityTransactionType.BUY, 1),
+        (365, SecurityTransactionType.SELL, 2),
     ):
-        calculate_irr(security, [account])
+        SecurityTransaction(
+            "",
+            now - timedelta(days=days),
+            type_,
+            security,
+            1,
+            CashAmount(price, usd),
+            account,
+            cash_account,
+        )
+
+    irr = calculate_total_irr([account], usd)
+    assert math.isclose(irr, 1)
+
+
+def test_security_stats_data_shares_only_transferred() -> None:
+    """Gain per share is zero in an account that has not bought any shares."""
+
+    usd = Currency("USD", 2)
+    sender = SecurityAccount("Sender")
+    recipient = SecurityAccount("Recipient")
+    cash_account = CashAccount("Test Cash", usd, CashAmount(0, usd))
+    security = Security("Alphabet", "ABC", "Stock", usd, 1)
+    now = datetime.now(user_settings.settings.time_zone)
+    security.set_price(now.date(), CashAmount(3, usd))
+    SecurityTransaction(
+        "",
+        now - timedelta(days=2),
+        SecurityTransactionType.BUY,
+        security,
+        10,
+        CashAmount(1, usd),
+        sender,
+        cash_account,
+    )
+    SecurityTransfer("", now - timedelta(days=1), security, 4, sender, recipient)
+
+    account_stats = SecurityStats(security, [sender, recipient], usd).account_stats
+
+    stats = {item.name: item for item in account_stats}["Recipient"]
+    assert stats.gain_total_native == CashAmount(8, usd)
+    assert stats.gain_per_share_total_native == usd.zero_amount
+    assert stats.gain_per_share_total_base == usd.zero_amount
 
 
 def test_calculate_irr_positive_same_date() -> None:
