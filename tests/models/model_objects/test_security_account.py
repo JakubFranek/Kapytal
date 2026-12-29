@@ -556,3 +556,36 @@ def test_get_shares_for_datetime() -> None:
 
     with pytest.raises(ValueError, match=r"Datetime not found"):
         account.get_shares_for_datetime(security, today - timedelta(days=10))
+
+
+@pytest.mark.parametrize("type_", ["sold", "dividend"])
+def test_get_balance_no_shares_and_no_price(type_: str) -> None:
+    """A security without a price does not matter if the account has no shares."""
+
+    now = datetime.now(user_settings.settings.time_zone)
+    currency = Currency("CZK", 2)
+    parent = AccountGroup("Group")
+    account = SecurityAccount("Broker", parent)
+    cash_account = CashAccount("Bank", currency, currency.zero_amount)
+    security = Security("Unpriced", "", "Stock", currency, 0)
+    types = (
+        (SecurityTransactionType.BUY, SecurityTransactionType.SELL)
+        if type_ == "sold"
+        else (SecurityTransactionType.DIVIDEND,)
+    )
+    for transaction_type in types:
+        SecurityTransaction(
+            "",
+            now,
+            transaction_type,
+            security,
+            1,
+            CashAmount(1, currency),
+            account,
+            cash_account,
+        )
+
+    assert account.securities == {security: 0}
+    assert account.get_balance(currency) == currency.zero_amount
+    assert account.get_balance(currency, now.date()) == currency.zero_amount
+    assert parent.get_balance(currency) == currency.zero_amount

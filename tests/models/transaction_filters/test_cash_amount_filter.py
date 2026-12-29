@@ -1,9 +1,11 @@
+from datetime import datetime
 from typing import Any
 
 import pytest
 from hypothesis import assume, given
 from hypothesis import strategies as st
 from src.models.model_objects.cash_objects import (
+    CashAccount,
     CashRelatedTransaction,
     CashTransfer,
     CategorizedCashTransaction,
@@ -12,10 +14,12 @@ from src.models.model_objects.currency_objects import (
     CashAmount,
     Currency,
     CurrencyError,
+    ExchangeRate,
 )
 from src.models.model_objects.security_objects import SecurityTransaction
 from src.models.transaction_filters.base_transaction_filter import FilterMode
 from src.models.transaction_filters.cash_amount_filter import CashAmountFilter
+from src.models.user_settings import user_settings
 from tests.models.test_assets.composites import (
     cash_amount_filters,
     cash_amounts,
@@ -254,3 +258,28 @@ def test_filter_discard_premade_transactions_conversion_factor_not_found(
     filter_ = CashAmountFilter(minimum, maximum, mode)
     filtered = filter_.filter_transactions(transaction_list)
     assert filtered == tuple(transaction_list)
+
+
+@pytest.mark.parametrize("mode", [FilterMode.KEEP, FilterMode.DISCARD])
+def test_filter_exchange_rate_without_data(mode: FilterMode) -> None:
+    """An exchange rate without data is treated like a missing exchange rate."""
+
+    czk = Currency("CZK", 2)
+    eur = Currency("EUR", 2)
+    ExchangeRate(eur, czk)
+    account_eur = CashAccount("EUR", eur, eur.zero_amount)
+    account_czk = CashAccount("CZK", czk, czk.zero_amount)
+    transfer = CashTransfer(
+        "",
+        datetime.now(user_settings.settings.time_zone),
+        account_eur,
+        account_czk,
+        CashAmount(1, eur),
+        CashAmount(25, czk),
+    )
+    # the known amount is outside of the first range and inside of the second one
+    for minimum, maximum in ((100, 200), (0, 200)):
+        filter_ = CashAmountFilter(
+            CashAmount(minimum, czk), CashAmount(maximum, czk), mode
+        )
+        assert filter_.filter_transactions([transfer]) == (transfer,)
