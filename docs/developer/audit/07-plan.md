@@ -59,7 +59,7 @@ Line numbers in the audits drift. In `record_keeper.py` they are already off by 
 
 | Done | Step | Covers | Where | Risk | Effort |
 |---|---|---|---|---|---|
-| [x] | **0.1** Restore handling of a missing base currency. According to audit 2, this makes two failing tests pass. A good first branch: small, and the tests already exist. | 02-B12 | [attribute_stats.py:213](../../../src/models/statistics/attribute_stats.py#L213), [category_stats.py:157](../../../src/models/statistics/category_stats.py#L157) | Medium | S |
+| [x] | **0.1** Restore handling of a missing base currency. According to audit 2, this makes two failing tests pass. A good first branch: small, and the tests already exist. | 02-B12 | [attribute_stats.py:225](../../../src/models/statistics/attribute_stats.py#L225), [category_stats.py:166](../../../src/models/statistics/category_stats.py#L166) | Medium | S |
 | [x] | **0.2** Point settings, backups and logs to a temporary folder in all tests. Presenter tests could otherwise overwrite your real settings, so this must come before 1.4. | 06-B9 | [conftest.py](../../../tests/conftest.py), [constants.py:167](../../../src/utilities/constants.py#L167) | Medium | S-M |
 | [x] | **0.3** Turn on branch coverage and turn off one false ty error (section 8). Run the full suite and write the coverage per folder into this file. | 06-L2 | [pyproject.toml:19](../../../pyproject.toml#L19) | Low | S |
 
@@ -81,13 +81,13 @@ Run it with `QT_QPA_PLATFORM=offscreen .venv/bin/pytest --cov`. `main.py` is not
 | Done | Step | Covers | Where | Risk | Effort |
 |---|---|---|---|---|---|
 | [ ] | **1.1** Real save/load round-trip tests (tests only). They protect every later change to the file format. | 06-B3 | [test_json_serdes.py:362](../../../tests/models/json/test_json_serdes.py#L362) | High | S-M |
-| [ ] | **1.2** Refuse the name "Total" when renaming; load refunds after other transactions | 02-B3, 02-B5 (part 1) | [name_mixin.py:38](../../../src/models/mixins/name_mixin.py#L38), [record_keeper.py:1848](../../../src/models/record_keeper.py#L1848) | Critical | S |
+| [ ] | **1.2** Refuse the name "Total" when renaming; load refunds after other transactions | 02-B3, 02-B5 (part 1) | [name_mixin.py:40](../../../src/models/mixins/name_mixin.py#L40), [record_keeper.py:1850](../../../src/models/record_keeper.py#L1850) | Critical | S |
 | [ ] | **1.3** Tag identity; merging tags used in refunds | 02-B2, 02-B6 | [attributes.py:50](../../../src/models/model_objects/attributes.py#L50), [record_keeper.py:990](../../../src/models/record_keeper.py#L990) | Critical | M |
-| [ ] | **1.4** Change the path and password only after success; respect Cancel; clean up after failures. Includes the **first presenter tests**. | 01-H1, H3, H4 | [file_presenter.py:246](../../../src/presenters/file_presenter.py#L246), [L371](../../../src/presenters/file_presenter.py#L371), [L504](../../../src/presenters/file_presenter.py#L504) | Critical | M |
-| [ ] | **1.5** Atomic writes for data, settings and recent files | 01-H2 | [file_presenter.py:158](../../../src/presenters/file_presenter.py#L158), [user_settings.py:40](../../../src/models/user_settings/user_settings.py#L40) | High | S |
-| [ ] | **1.6** Block Escape and overlapping file operations; check which thread the callbacks use | 01-N1, 01-H8 | [busy_dialog.py:8](../../../src/views/dialogs/busy_dialog.py#L8), [file_presenter.py:318](../../../src/presenters/file_presenter.py#L318) | High | S |
-| [ ] | **1.7** Backup errors are not fatal; Save As asks before overwriting | 01-N2, 01-N3 | [general.py:32](../../../src/utilities/general.py#L32), [main_view.py:77](../../../src/views/main_view.py#L77) | High | S |
-| [ ] | **1.8** Demos and templates open without a save path; Save As updates Recent Files | 04-B4, 04-B12 | [main_presenter.py:59](../../../src/presenters/main_presenter.py#L59), [file_presenter.py:354](../../../src/presenters/file_presenter.py#L354) | High | S |
+| [ ] | **1.4** Change the path and password only after success; respect Cancel; clean up after failures. Includes the **first presenter tests**. | 01-H1, H3, H4 | [file_presenter.py:246](../../../src/presenters/file_presenter.py#L246), [L416](../../../src/presenters/file_presenter.py#L416), [L504](../../../src/presenters/file_presenter.py#L504) | Critical | M |
+| [ ] | **1.5** Atomic writes for data, settings and recent files | 01-H2 | [file_presenter.py:164](../../../src/presenters/file_presenter.py#L164), [user_settings.py:41](../../../src/models/user_settings/user_settings.py#L41) | High | S |
+| [ ] | **1.6** Block Escape and overlapping file operations; check which thread the callbacks use | 01-N1, 01-H8 | [busy_dialog.py:8](../../../src/views/dialogs/busy_dialog.py#L8), [file_presenter.py:349](../../../src/presenters/file_presenter.py#L349) | High | S |
+| [ ] | **1.7** Backup errors are not fatal; Save As asks before overwriting | 01-N2, 01-N3 | [general.py:37](../../../src/utilities/general.py#L37), [main_view.py:78](../../../src/views/main_view.py#L78) | High | S |
+| [ ] | **1.8** Demos and templates open without a save path; Save As updates Recent Files | 04-B4, 04-B12 | [main_presenter.py:57](../../../src/presenters/main_presenter.py#L57), [file_presenter.py:354](../../../src/presenters/file_presenter.py#L354) | High | S |
 | [ ] | **1.9** Reliable fatal exit; the startup update check cannot raise | 04-B5, 04-B13, 00-H6, 00-H10 (part 1), 05-L8 | [handle_exception.py:31](../../../src/views/utilities/handle_exception.py#L31), [update_presenter.py:63](../../../src/presenters/update_presenter.py#L63) | High | S |
 
 - 1.4 is the hardest review in the plan, so give it a fresh day. Do not split H1 from H4: audit 1 explains why half a fix is dangerous.
@@ -107,7 +107,7 @@ The order may change. If you use a feature every week, move its row up.
 | [ ] | **2.6** Securities form, asset report and amount filter; includes the first net worth tests | 02-B7, B14, B15, B18, 06-B5 | [security_stats.py:404](../../../src/models/statistics/security_stats.py#L404), [net_worth_stats.py:52](../../../src/models/statistics/net_worth_stats.py#L52) | High | M |
 | [ ] | **2.7** Cash flow report, with its first tests | 02-B8, 06-B5 | [cashflow_stats.py:134](../../../src/models/statistics/cashflow_stats.py#L134), [L183](../../../src/models/statistics/cashflow_stats.py#L183) | High | M |
 | [ ] | **2.8** Average price, IRR and opposite transfers | 02-B9, B11, B5 (part 2), P1 | [security_objects.py:546](../../../src/models/model_objects/security_objects.py#L546), [security_stats.py:561](../../../src/models/statistics/security_stats.py#L561) | High | M |
-| [ ] | **2.9** Edits either succeed completely or change nothing | 02-B10, B13, L3 | [record_keeper.py:1033](../../../src/models/record_keeper.py#L1033), [L1062](../../../src/models/record_keeper.py#L1062) | High | M |
+| [ ] | **2.9** Edits either succeed completely or change nothing | 02-B10, B13, L3 | [record_keeper.py:1035](../../../src/models/record_keeper.py#L1035), [L1064](../../../src/models/record_keeper.py#L1064) | High | M |
 | [ ] | **2.10** Exchange rate quotes keep their precision. Audit this area first; it is still open in the map. | 00-H5, 02-L17, 06-B5 | [functions.py:27](../../../src/models/online_quotes/functions.py#L27) | High | S-M |
 | [ ] | **2.11** No UI events while the account tree is half updated. Try to reproduce it first. | 03-B4, L10 | [account_tree_presenter.py:151](../../../src/presenters/widget/account_tree_presenter.py#L151) | High | S-M |
 

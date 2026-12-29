@@ -44,12 +44,12 @@ Section 3 lists smaller bugs, section 4 performance and section 5 elegance.
 
 **Confirmed. Risk:** Critical. **Effort:** S-M.
 
-`Attribute.__hash__` uses the name ([attributes.py:50-56](../../../src/models/model_objects/attributes.py#L50-L56)), and the name can change ([record_keeper.py:1014-1016](../../../src/models/record_keeper.py#L1014-L1016)). Transactions keep tags in a `frozenset`, which remembers the old hash. After a rename, `tag in transaction.tags` is `False` for every transaction that uses the tag, until the file is reloaded.
+`Attribute.__hash__` uses the name ([attributes.py:50-56](../../../src/models/model_objects/attributes.py#L50-L56)), and the name can change ([record_keeper.py:1017-1019](../../../src/models/record_keeper.py#L1017-L1019)). Transactions keep tags in a `frozenset`, which remembers the old hash. After a rename, `tag in transaction.tags` is `False` for every transaction that uses the tag, until the file is reloaded.
 
 | Action after a rename | Result |
 |---|---|
-| Delete the tag | The "still in use" check ([L1304](../../../src/models/record_keeper.py#L1304)) passes. The transactions still save its name, but the tag list does not contain it. **The next load fails with `KeyError`.** |
-| Merge the tag into another | Transactions are skipped ([L1026](../../../src/models/record_keeper.py#L1026)), but the tag is removed. **Same result.** |
+| Delete the tag | The "still in use" check ([L1310](../../../src/models/record_keeper.py#L1310)) passes. The transactions still save its name, but the tag list does not contain it. **The next load fails with `KeyError`.** |
+| Merge the tag into another | Transactions are skipped ([L1031](../../../src/models/record_keeper.py#L1031)), but the tag is removed. **Same result.** |
 | Remove the tag from transactions | Nothing happens. |
 | Add the tag again | Raises a misleading "must be unique" error. |
 
@@ -63,7 +63,7 @@ Payees are mostly unaffected because they are compared with `==`, but an active 
 
 The reserved-name check exists only in the constructors ([attributes.py:39](../../../src/models/model_objects/attributes.py#L39), [L81](../../../src/models/model_objects/attributes.py#L81)). Renaming uses the `NameMixin` setter, which does not check it, and neither do the presenters. The file saves normally, but loading calls the constructor, which raises `ValueError`.
 
-**Fix:** override the `name` setter in both classes, or add a `RESERVED_NAMES` class variable checked in [name_mixin.py:38-61](../../../src/models/mixins/name_mixin.py#L38-L61). It is also worth letting the loader accept such names, so that affected files can be opened and repaired.
+**Fix:** override the `name` setter in both classes, or add a `RESERVED_NAMES` class variable checked in [name_mixin.py:40-66](../../../src/models/mixins/name_mixin.py#L40-L66). It is also worth letting the loader accept such names, so that affected files can be opened and repaired.
 
 ### B5. Transactions with the same time
 
@@ -71,7 +71,7 @@ The reserved-name check exists only in the constructors ([attributes.py:39](../.
 
 Transactions with the same time are ordered by `chronological_key`, which is the time followed by the random UUID. Such ties are common, because the dialogs default to midnight, and cause two problems:
 
-1. **The file can become unloadable.** A refund may have the same time as its purchase ([cash_objects.py:1487](../../../src/models/model_objects/cash_objects.py#L1487)). Saving sorts by `chronological_key` ([record_keeper.py:1554-1556](../../../src/models/record_keeper.py#L1554-L1556)), so in about half of such cases the refund is saved first. Loading then fails with `KeyError` ([cash_objects.py:1369](../../../src/models/model_objects/cash_objects.py#L1369)).
+1. **The file can become unloadable.** A refund may have the same time as its purchase ([cash_objects.py:1513](../../../src/models/model_objects/cash_objects.py#L1513)). Saving sorts by `chronological_key` ([record_keeper.py:1560-1562](../../../src/models/record_keeper.py#L1560-L1562)), so in about half of such cases the refund is saved first. Loading then fails with `KeyError` ([cash_objects.py:1371](../../../src/models/model_objects/cash_objects.py#L1371)).
 2. **Opposite security transfers recurse forever.** `get_average_amount_per_share` calls itself on the sender of each incoming transfer, up to and including the transfer's time ([security_objects.py:551-565](../../../src/models/model_objects/security_objects.py#L551-L565)). Transfers A to B and B to A with the same time call each other until `RecursionError`.
 
 **Fix:** load refunds after all other transactions. This also opens files that are already affected. For the recursion, fix P1.
@@ -80,7 +80,7 @@ Transactions with the same time are ordered by `chronological_key`, which is the
 
 **Confirmed. Risk:** High. **Effort:** S-M.
 
-`edit_attribute` replaces the tag one transaction at a time ([record_keeper.py:1025-1028](../../../src/models/record_keeper.py#L1025-L1028)). `replace_tag` on a refund checks each step against the refunded transaction ([cash_objects.py:1550-1555](../../../src/models/model_objects/cash_objects.py#L1550-L1555)), but the two are temporarily out of step:
+`edit_attribute` replaces the tag one transaction at a time ([record_keeper.py:1028-1033](../../../src/models/record_keeper.py#L1028-L1033)). `replace_tag` on a refund checks each step against the refunded transaction ([cash_objects.py:1550-1555](../../../src/models/model_objects/cash_objects.py#L1550-L1555)), but the two are temporarily out of step:
 
 - After a load, transactions are ordered newest first. The refund comes first and its new tag does not match yet: "Delivered tags do not match expected tags."
 - With two or more refunds, the limit check can fail in any order, because the other refunds still have the old tag.
@@ -129,13 +129,13 @@ The edit methods for cash transactions, transfers and security transactions vali
 
 | Operation | Partial result | Reachable from UI |
 |---|---|---|
-| Edit a cash account with an invalid IBAN ([record_keeper.py:1072-1076](../../../src/models/record_keeper.py#L1072-L1076)) | Renamed despite the error | Yes |
-| Edit a security with a duplicate symbol ([L1038-L1055](../../../src/models/record_keeper.py#L1038-L1055)) | Renamed despite the error | Yes |
-| Remove tags from a selection that includes a refunded transaction ([L1151-L1153](../../../src/models/record_keeper.py#L1151-L1153)) | Only some transactions changed | Yes |
-| Move a category under another type ([L982-L985](../../../src/models/record_keeper.py#L982-L985)) | Renamed, not moved | Only if the dialog allows the path |
-| A failed add or edit of a cash transaction or refund that names a new payee, tag or category ([L357-L380](../../../src/models/record_keeper.py#L357-L380), [L570-L639](../../../src/models/record_keeper.py#L570-L639)) | The new item stays | Yes |
-| Edit several refunds of the same transaction ([L786-L796](../../../src/models/record_keeper.py#L786-L796)) | Refunds limit each other, so a later one can fail after earlier ones were changed | No, the dialog edits one refund at a time |
-| Remove several transactions, one of them refunded ([L1194-L1197](../../../src/models/record_keeper.py#L1194-L1197)) | Removed items stay in the main list | No, the presenter removes one at a time |
+| Edit a cash account with an invalid IBAN ([record_keeper.py:1077-1081](../../../src/models/record_keeper.py#L1077-L1081)) | Renamed despite the error | Yes |
+| Edit a security with a duplicate symbol ([L1043-L1060](../../../src/models/record_keeper.py#L1043-L1060)) | Renamed despite the error | Yes |
+| Remove tags from a selection that includes a refunded transaction ([L1157-L1159](../../../src/models/record_keeper.py#L1157-L1159)) | Only some transactions changed | Yes |
+| Move a category under another type ([L985-L988](../../../src/models/record_keeper.py#L985-L988)) | Renamed, not moved | Only if the dialog allows the path |
+| A failed add or edit of a cash transaction or refund that names a new payee, tag or category ([L357-L380](../../../src/models/record_keeper.py#L357-L380), [L573-L642](../../../src/models/record_keeper.py#L573-L642)) | The new item stays | Yes |
+| Edit several refunds of the same transaction ([L789-L799](../../../src/models/record_keeper.py#L789-L799)) | Refunds limit each other, so a later one can fail after earlier ones were changed | No, the dialog edits one refund at a time |
+| Remove several transactions, one of them refunded ([L1200-L1203](../../../src/models/record_keeper.py#L1200-L1203)) | Removed items stay in the main list | No, the presenter removes one at a time |
 
 When the presenter reports an error it does not mark the file as changed, so the user may not know that anything happened.
 
@@ -162,7 +162,7 @@ Related: IRR values an outgoing transfer at the *recipient's* average ([L618-L62
 
 **Confirmed. Risk:** Medium. **Effort:** S.
 
-Adding allows several empty symbols, but editing does not ([record_keeper.py:1047-1055](../../../src/models/record_keeper.py#L1047-L1055)), and the dialog always sends the symbol. With two symbol-less securities, every edit of either fails, although the new name is kept (B10). The check also compares before converting to upper case, so `abc` is accepted when `ABC` exists.
+Adding allows several empty symbols, but editing does not ([record_keeper.py:1052-1060](../../../src/models/record_keeper.py#L1052-L1060)), and the dialog always sends the symbol. With two symbol-less securities, every edit of either fails, although the new name is kept (B10). The check also compares before converting to upper case, so `abc` is accepted when `ABC` exists.
 
 **Fix:** share one uniqueness check between `add_security` and `edit_security`.
 
@@ -222,19 +222,19 @@ All are Low risk and S effort unless noted.
 
 | # | Where | Issue |
 |---|---|---|
-| L3 | [cash_objects.py:1680](../../../src/models/model_objects/cash_objects.py#L1680) | An unknown IBAN country raises `KeyError` instead of "must be a valid IBAN". Use `.get()`. |
-| L4 | [cash_objects.py:986-994](../../../src/models/model_objects/cash_objects.py#L986-L994) | If a tag amount is `None`, the *old* total is used and not checked against the new one. Raising the amount in a bulk edit while leaving tags blank also turns full tags into split tags. |
+| L3 | [cash_objects.py:1699](../../../src/models/model_objects/cash_objects.py#L1699) | An unknown IBAN country raises `KeyError` instead of "must be a valid IBAN". Use `.get()`. |
+| L4 | [cash_objects.py:988-996](../../../src/models/model_objects/cash_objects.py#L988-L996) | If a tag amount is `None`, the *old* total is used and not checked against the new one. Raising the amount in a bulk edit while leaving tags blank also turns full tags into split tags. |
 | L5 | [type_filter.py:102-103](../../../src/models/transaction_filters/type_filter.py#L102-L103) | `DISCARD` with all types counts as "let everything through". The UI uses only `KEEP`. |
 | L6 | [currency_objects.py:512-521](../../../src/models/model_objects/currency_objects.py#L512-L521) | Zero amounts in different currencies are equal but have different hashes. Filters that are `OFF` have the same flaw ([base_transaction_filter.py:45-56](../../../src/models/transaction_filters/base_transaction_filter.py#L45-L56)). |
 | L8 | [security_objects.py:312-323](../../../src/models/model_objects/security_objects.py#L312-L323), [currency_objects.py:429-430](../../../src/models/model_objects/currency_objects.py#L429-L430) | The event fires before the history is marked as outdated. Harmless with the current listeners; swap the order. |
 | L9 | [security_objects.py:207-212](../../../src/models/model_objects/security_objects.py#L207-L212) | Before the first price, a security returns NaN, while an exchange rate returns its earliest value. NaN then makes the whole net worth NaN for those days. |
 | L10 | [security_objects.py:329-333](../../../src/models/model_objects/security_objects.py#L329-L333), [L1007](../../../src/models/model_objects/security_objects.py#L1007) | NaN and infinite prices and amounts are accepted. A zero start price makes `calculate_return` fail ([L253](../../../src/models/model_objects/security_objects.py#L253)). |
-| L11 | [record_keeper.py:1096-1120](../../../src/models/record_keeper.py#L1096-L1120), [L1621](../../../src/models/record_keeper.py#L1621) | `_cash_accounts` and `_security_accounts` are not re-sorted after a group rename. After loading, the order is case-sensitive. |
+| L11 | [record_keeper.py:1101-1125](../../../src/models/record_keeper.py#L1101-L1125), [L1627](../../../src/models/record_keeper.py#L1627) | `_cash_accounts` and `_security_accounts` are not re-sorted after a group rename. After loading, the order is case-sensitive. |
 | L12 | [cash_objects.py:223](../../../src/models/model_objects/cash_objects.py#L223) | The initial balance is saved rounded; every other amount is saved exactly. |
-| L13 | [cash_objects.py:598-599](../../../src/models/model_objects/cash_objects.py#L598-L599) and 4 copies | Old times without a zone are read in the *system* zone, not the zone in Settings. Use `.replace(tzinfo=...)` if the latter was intended. |
+| L13 | [cash_objects.py:589-590](../../../src/models/model_objects/cash_objects.py#L589-L590) and 4 copies | Old times without a zone are read in the *system* zone, not the zone in Settings. Use `.replace(tzinfo=...)` if the latter was intended. |
 | L14 | [user_settings_class.py:188-191](../../../src/models/user_settings/user_settings_class.py#L188-L191) | The log message names the wrong setting. |
 | L15 | [user_settings_class.py:351-361](../../../src/models/user_settings/user_settings_class.py#L351-L361) | Fallback decimals are 9, the defaults are 4. A removed or renamed table column makes the settings fail to load. |
-| L16 | [user_settings.py:16](../../../src/models/user_settings/user_settings.py#L16), [L25](../../../src/models/user_settings/user_settings.py#L25) | The encoder and decoder checks accept any class. Use `issubclass`. |
+| L16 | [user_settings.py:17](../../../src/models/user_settings/user_settings.py#L17), [L26](../../../src/models/user_settings/user_settings.py#L26) | The encoder and decoder checks accept any class. Use `issubclass`. |
 | L17 | [functions.py:27](../../../src/models/online_quotes/functions.py#L27) | Besides the rounding in H5, a `null` closing price raises an unclear `TypeError`. Left for backlog item 2. |
 
 ## 4. Performance
@@ -259,25 +259,25 @@ Worth doing:
 
 | Change | Effort | Effect |
 |---|---|---|
-| Move `serialize`, `deserialize` and their helpers ([L1486-L1900](../../../src/models/record_keeper.py#L1486-L1900)) to a separate module. This is also the natural home for a schema version and migrations (A4 in the map). | M | -415 lines |
+| Move `serialize`, `deserialize` and their helpers ([L1492-L1911](../../../src/models/record_keeper.py#L1492-L1911)) to a separate module. This is also the natural home for a schema version and migrations (A4 in the map). | M | -415 lines |
 | Add one progress helper. The same counting code appears six times. For example: `for x in _with_progress(items, start=0, span=33, report=progress_callable)`. | S | -50 lines |
 | Add `_register(transaction, type_list)` for the four lines repeated in five `add_*` methods. | S | -15 lines |
 | Add `_get_tags(names)` for the lookup repeated seven times, and a method to replace a transaction's tags, for the block repeated three times. | S | -25 lines |
 | Use `x = self.get_...(name) if name is not None else None` in the `edit_*` methods. | S | -40 lines |
-| Build the five type-specific lists in `remove_transactions` with a loop over `(type, list)` ([L1205-L1234](../../../src/models/record_keeper.py#L1205-L1234)). | S | -20 lines |
-| Simplify `_make_category_leaf` ([L1426-L1462](../../../src/models/record_keeper.py#L1426-L1462)): walk the path from the root and create what is missing. The current `while ... else` is hard to follow. | S | -20 lines |
+| Build the five type-specific lists in `remove_transactions` with a loop over `(type, list)` ([L1211-L1240](../../../src/models/record_keeper.py#L1211-L1240)). | S | -20 lines |
+| Simplify `_make_category_leaf` ([L1432-L1468](../../../src/models/record_keeper.py#L1432-L1468)): walk the path from the root and create what is missing. The current `while ... else` is hard to follow. | S | -20 lines |
 
 This would leave about 1,550 lines of simple code, which is fine for a facade.
 
 Two smaller smells:
 
-- `_perform_tag_operation` takes a method *name* and uses `getattr` ([L1140-L1153](../../../src/models/record_keeper.py#L1140-L1153)). Two short loops are clearer and can be type-checked.
+- `_perform_tag_operation` takes a method *name* and uses `getattr` ([L1145-L1159](../../../src/models/record_keeper.py#L1145-L1159)). Two short loops are clearer and can be type-checked.
 
 ### 5.3 Statistics
 
 - **`SecurityStats` and `SecurityAccountStats`** repeat about 100 lines of the same formulas, each written twice for native and base currency ([security_stats.py:160-253](../../../src/models/statistics/security_stats.py#L160-L253), [L329-L420](../../../src/models/statistics/security_stats.py#L329-L420)). A small frozen `PerformanceFigures` dataclass, computed from shares, prices and dividends, could be created once per currency. The view model reads the flat names, so keep those as properties or update it too. Do this with B11. Effort: M.
 - **Attributes addressed by string** in `_sum_attribute` and `_average_of_sum_of_attribute_products` cannot be type-checked. `PerformanceFigures` could support addition instead. Effort: S, after the above.
-- **`calculate_periodic_totals_and_averages`** returns tuples of 5 and 7 similar dictionaries, which are easy to mix up. Return a `NamedTuple` or dataclass, as your TODO at [category_stats.py:34](../../../src/models/statistics/category_stats.py#L34) already suggests. Effort: S.
+- **`calculate_periodic_totals_and_averages`** returns tuples of 5 and 7 similar dictionaries, which are easy to mix up. Return a `NamedTuple` or dataclass, as your TODO at [category_stats.py:43](../../../src/models/statistics/category_stats.py#L43) already suggests. Effort: S.
 - **`CashFlowStats`** average and total are two hand-written lists of 13 fields ([cashflow_stats.py:278-340](../../../src/models/statistics/cashflow_stats.py#L278-L340)). Compute the total first, then divide it. Effort: S.
 - **`get_periods`** builds the first period separately and repeats the code for months and years ([L343-L393](../../../src/models/statistics/cashflow_stats.py#L343-L393)). One loop with an `_end_of_period(date, type)` helper covers all four cases. Effort: S.
 - **`Period`** defines `__eq__` and `__hash__` by hand. `@dataclass(frozen=True)` provides both. Effort: S.
@@ -291,7 +291,7 @@ All S effort and Low risk.
 - `clear_tags` on a `CashTransaction` would clear `_tags` but keep the tag amounts. It is not called that way today, but it should be overridden or raise an error.
 - `CashAmount` repeats `object.__new__` with two assignments in eight places. A private `_make(value, currency)` class method is clearer. It adds one call per operation, so check the timing first.
 - `Event` belongs in a neutral module, such as `src/utilities/` (A1 in the map).
-- `RecordKeeper.deserialize` sorts the transactions a second time, because account updates used to change their times ([record_keeper.py:1707-1711](../../../src/models/record_keeper.py#L1707-L1711)). They no longer do, so this sort and its comment can go.
+- `RecordKeeper.deserialize` sorts the transactions a second time, because account updates used to change their times ([record_keeper.py:1713-1717](../../../src/models/record_keeper.py#L1713-L1717)). They no longer do, so this sort and its comment can go.
 
 ## 6. Suggested order
 

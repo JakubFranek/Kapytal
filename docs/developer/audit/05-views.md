@@ -21,7 +21,7 @@ Presenters and models were read where needed to confirm a finding. From `ui_file
 
 Effort: S = under half a day, M = 1-2 days, L = longer.
 
-"Quits the app" means that an exception reaches `handle_uncaught_exception` ([handle_exception.py:10](../../../src/views/utilities/handle_exception.py#L10)), which closes the app **without saving**.
+"Quits the app" means that an exception reaches `handle_uncaught_exception` ([handle_exception.py:11](../../../src/views/utilities/handle_exception.py#L11)), which closes the app **without saving**.
 
 ## 1. Summary
 
@@ -107,7 +107,7 @@ If the selected transactions have different accounts, the presenters set the acc
 | Security transfer | [security_transfer_dialog.py:103-107](../../../src/views/dialogs/security_transfer_dialog.py#L103-L107), [L114-L118](../../../src/views/dialogs/security_transfer_dialog.py#L114-L118) |
 | Security transaction | [security_transaction_dialog.py:152-156](../../../src/views/dialogs/security_transaction_dialog.py#L152-L156), [L163-L167](../../../src/views/dialogs/security_transaction_dialog.py#L163-L167) |
 
-`RecordKeeper` then looks up an account with an empty path ([record_keeper.py:662-668](../../../src/models/record_keeper.py#L662-L668)) and the user sees "An Account with path='' does not exist". Even a change of description or tags cannot be saved. For transfers this dates from `182556b`, which replaced the "Keep current values" list entry with a placeholder.
+`RecordKeeper` then looks up an account with an empty path ([record_keeper.py:665-671](../../../src/models/record_keeper.py#L665-L671)) and the user sees "An Account with path='' does not exist". Even a change of description or tags cannot be saved. For transfers this dates from `182556b`, which replaced the "Keep current values" list entry with a placeholder.
 
 **Fix:** as in `CashTransactionDialog.account_path` ([cash_transaction_dialog.py:147-151](../../../src/views/dialogs/cash_transaction_dialog.py#L147-L151)), return `None` for empty text in the bulk edit modes.
 
@@ -195,7 +195,7 @@ The dialogs show a security as `Name [SYMBOL]` and recover the name by cutting t
 
 **Confirmed. Risk:** Medium (wrong numbers in a report). **Effort:** S.
 
-Both problems are in `_convert_category_stats_to_bar_data` ([category_report.py:259-318](../../../src/views/reports/category_report.py#L259-L318)):
+Both problems are in `_convert_category_stats_to_bar_data` ([category_report.py:259-320](../../../src/views/reports/category_report.py#L259-L320)):
 
 - **Wrong category:** the chart shows top-level categories, but L308-L312 searches *all* statistics by `category.name`, which is only the last part of the path. With both "Insurance" and "Car/Insurance", the bar takes whichever comes first. If "Insurance" has no transactions in a period, it always shows the amount of "Car/Insurance".
 - **Empty chart:** the currency is read from the first period (L265-L268). If that period has no income (or expenses), the function returns nothing and the whole chart is blank. This is likely when the first month is incomplete.
@@ -241,7 +241,7 @@ For a single point, the axis range is ±10%, rounded to **whole numbers** ([date
 | L5 | [security_transaction_dialog.py:416-427](../../../src/views/dialogs/security_transaction_dialog.py#L416-L427) | When focus leaves a box, the price is recalculated from the rounded total. Entering 3 shares at 1.2345 turns the price into 1.2333. If the total rounds to 0, the price becomes 0. **Please check the intent.** If the paid total is the reference, a short comment would help; if not, skip this when the user typed the price. | Medium | S |
 | L6 | [attribute_report.py:165](../../../src/views/reports/attribute_report.py#L165), [category_report.py:172](../../../src/views/reports/category_report.py#L172), [cashflow_periodic_report.py:118](../../../src/views/reports/cashflow_periodic_report.py#L118) | `setIcon(Qt.ToolButtonStyle...)` should be `setToolButtonStyle(...)` on the button. It would raise `TypeError`, but today nobody calls it with `enabled=False`. | Low | S |
 | L7 | [import_transactions_dialog.py:74-76](../../../src/views/dialogs/import_transactions_dialog.py#L74-L76), [load_data_dialog.py:31-33](../../../src/views/dialogs/load_data_dialog.py#L31-L33) | Cancelling the file picker clears the path chosen earlier. | Low | S |
-| L8 | [handle_exception.py:24-28](../../../src/views/utilities/handle_exception.py#L24-L28) | The exception text is put into HTML without escaping. Anything like `<class 'str'>` disappears from the message. Use `html.escape`. | Low | S |
+| L8 | [handle_exception.py:25-29](../../../src/views/utilities/handle_exception.py#L25-L29) | The exception text is put into HTML without escaping. Anything like `<class 'str'>` disappears from the message. Use `html.escape`. | Low | S |
 | L9 | [transaction_table_widget.py:426-432](../../../src/views/widgets/transaction_table_widget.py#L426-L432) | Loading the saved column order also moves sections, so "Save Column Order" is enabled although nothing changed. Disable it at the end of `load_column_order`. | Low | S |
 | L10 | [pie_chart_view.py:57](../../../src/views/widgets/charts/pie_chart_view.py#L57), [L118-L121](../../../src/views/widgets/charts/pie_chart_view.py#L118-L121) | A click on "(others)" opens an empty transaction table, because L9 in [audit 4](04-presenters.md) does not stop it. Ignore that slice here, and add it only if it is not zero. | Low | S |
 | L11 | [pie_chart_view.py:68](../../../src/views/widgets/charts/pie_chart_view.py#L68) | `data_.index(...)` gives two equal entries the same colour and searches the list for every slice. Use `zip(data_, colors_)`. | Low | S |
@@ -295,7 +295,7 @@ The periodic chart also adds a new hidden callout to the same chart on every rel
 
 ### P3. Bar chart data is built with nested searches
 
-**Confirmed.** For every name and every period, both conversion functions search the period's list from the start ([attribute_report.py:286-300](../../../src/views/reports/attribute_report.py#L286-L300), [category_report.py:302-316](../../../src/views/reports/category_report.py#L302-L316)). The ranking before it also uses `list.index` for each pair. With 500 payees and 60 months this can mean millions of comparisons on the UI thread, each time the type is switched.
+**Confirmed.** For every name and every period, both conversion functions search the period's list from the start ([attribute_report.py:288-302](../../../src/views/reports/attribute_report.py#L288-L302), [category_report.py:304-318](../../../src/views/reports/category_report.py#L304-L318)). The ranking before it also uses `list.index` for each pair. With 500 payees and 60 months this can mean millions of comparisons on the UI thread, each time the type is switched.
 
 **Fix:** one shared function that builds a dictionary per period. It also fixes B10:
 
@@ -437,11 +437,11 @@ All are low risk and effort S.
 |---|---|
 | [transaction_table_widget.py:402](../../../src/views/widgets/transaction_table_widget.py#L402), [attribute_report.py:229](../../../src/views/reports/attribute_report.py#L229), [category_report.py:222](../../../src/views/reports/category_report.py#L222) | `except: raise` before `finally` does nothing; remove it |
 | [transaction_table_widget.py:128](../../../src/views/widgets/transaction_table_widget.py#L128) | `active_filters` is a collection of strings, not `str` |
-| [main_view.py:180](../../../src/views/main_view.py#L180) | `reversed()` needs a `Sequence`, not a `Collection`; the same applies to the `pairs` setters in the cash dialog, which use indexes |
-| [main_view.py:146-147](../../../src/views/main_view.py#L146-L147) | `confirm_close` returns `bool`, never `None` |
-| [main_view.py:118-161](../../../src/views/main_view.py#L118-L161) | Both message boxes can use `ask_yes_no_question` and `ask_yes_no_cancel_question` |
+| [main_view.py:209](../../../src/views/main_view.py#L209) | `reversed()` needs a `Sequence`, not a `Collection`; the same applies to the `pairs` setters in the cash dialog, which use indexes |
+| [main_view.py:158-159](../../../src/views/main_view.py#L158-L159) | `confirm_close` returns `bool`, never `None` |
+| [main_view.py:130-173](../../../src/views/main_view.py#L130-L173) | Both message boxes can use `ask_yes_no_question` and `ask_yes_no_cancel_question` |
 | [message_box_functions.py](../../../src/views/utilities/message_box_functions.py) | Choose `QMessageBox.warning` or `.question` once; the rest of both branches is identical |
-| [main_view.py:226](../../../src/views/main_view.py#L226) | `actionFilterTransactions` is never used |
+| [main_view.py:261](../../../src/views/main_view.py#L261) | `actionFilterTransactions` is never used |
 | [main_view.py:35](../../../src/views/main_view.py#L35) | Typo: `signal_cash_flow_montly_report` |
 | [multiple_tags_selector_widget.py:12](../../../src/views/widgets/multiple_tags_selector_widget.py#L12) | `signal_split_tags` is never emitted |
 | [single_tag_row_widget.py:45](../../../src/views/widgets/single_tag_row_widget.py#L45), [single_category_row_widget.py:47](../../../src/views/widgets/single_category_row_widget.py#L47) | `_split_enabled` is never read |

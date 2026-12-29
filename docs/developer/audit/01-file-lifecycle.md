@@ -33,7 +33,7 @@ Effort: S = under half a day, M = 1-2 days, L = longer.
 
 **Risk:** Critical. **Effort:** S-M.
 
-[file_presenter.py:246](../../../src/presenters/file_presenter.py#L246) sets `_current_file_path` before the file is opened. Neither the missing-file branch ([L313-L315](../../../src/presenters/file_presenter.py#L313-L315)) nor `_worker_operation_failed` ([L371-L383](../../../src/presenters/file_presenter.py#L371-L383)) restores it. The old `RecordKeeper` stays active.
+[file_presenter.py:246](../../../src/presenters/file_presenter.py#L246) sets `_current_file_path` before the file is opened. Neither the missing-file branch ([L313-L315](../../../src/presenters/file_presenter.py#L313-L315)) nor `_worker_operation_failed` ([L416-L433](../../../src/presenters/file_presenter.py#L416-L433)) restores it. The old `RecordKeeper` stays active.
 
 **Scenario A: wrong password.** File A is open with unsaved changes.
 
@@ -107,7 +107,7 @@ Each pass through the loop also creates another backup (L317), which can push ou
 
 The code was read, but the evidence points both ways:
 
-- **For:** `FilePresenter` is not a `QObject`, and its callbacks are connected after the worker has moved to its thread ([file_presenter.py:320-326](../../../src/presenters/file_presenter.py#L320-L326), [L397-L406](../../../src/presenters/file_presenter.py#L397-L406)). As far as I know, PyQt runs such callbacks in the sender's thread, here the worker. I could not check this against the PyQt source because the download was blocked.
+- **For:** `FilePresenter` is not a `QObject`, and its callbacks are connected after the worker has moved to its thread ([file_presenter.py:351-358](../../../src/presenters/file_presenter.py#L351-L358), [L451-L460](../../../src/presenters/file_presenter.py#L451-L460)). As far as I know, PyQt runs such callbacks in the sender's thread, here the worker. I could not check this against the PyQt source because the download was blocked.
 - **Against:** `_file_load_completed` schedules deletion of the thread (L348) before its long UI update (L350). If it ran in the worker, the UI thread could delete a `QThread` that is still running, which Qt treats as a fatal error. Ordinary loads would then be expected to crash.
 
 **Check (needs approval to run):** temporarily log whether `QThread.currentThread()` equals `QApplication.instance().thread()` in these four places, then load and save once:
@@ -140,9 +140,9 @@ The pruning loop ([general.py:50-79](../../../src/utilities/general.py#L50-L79))
 
 **Risk:** High. **Effort:** S.
 
-`BusyDialog` is a plain `QDialog` and does not override `reject()` or handle Escape ([busy_dialog.py:8-34](../../../src/views/dialogs/busy_dialog.py#L8-L34)). By default, Qt closes a dialog on Escape. The worker keeps running, but the main window is usable again:
+`BusyDialog` is a plain `QDialog` and does not override `reject()` or handle Escape ([busy_dialog.py:8-49](../../../src/views/dialogs/busy_dialog.py#L8-L49)). By default, Qt closes a dialog on Escape. The worker keeps running, but the main window is usable again:
 
-- **Lost edits:** an edit made while saving may not be in the saved file, yet completion clears the unsaved flag ([file_presenter.py:431](../../../src/presenters/file_presenter.py#L431)). The app then allows quitting without a warning.
+- **Lost edits:** an edit made while saving may not be in the saved file, yet completion clears the unsaved flag ([file_presenter.py:486](../../../src/presenters/file_presenter.py#L486)). The app then allows quitting without a warning.
 - **Inconsistent save:** the worker may read the `RecordKeeper` while the user changes it.
 - **Possible crash:** a second load or save replaces `_thread` and `_worker` while the first is running.
 

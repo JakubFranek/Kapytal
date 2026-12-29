@@ -13,7 +13,7 @@
 
 Effort: S = under half a day, M = 1-2 days, L = longer.
 
-"Quits the app" means that an exception reaches `handle_uncaught_exception` ([handle_exception.py:10](../../../src/views/utilities/handle_exception.py#L10)), which closes the app **without saving**.
+"Quits the app" means that an exception reaches `handle_uncaught_exception` ([handle_exception.py:11](../../../src/views/utilities/handle_exception.py#L11)), which closes the app **without saving**.
 
 ## 1. Summary
 

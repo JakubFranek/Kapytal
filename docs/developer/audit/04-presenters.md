@@ -19,7 +19,7 @@
 
 Effort: S = under half a day, M = 1-2 days, L = longer.
 
-"Quits the app" means that an exception reaches `handle_uncaught_exception` ([handle_exception.py:10](../../../src/views/utilities/handle_exception.py#L10)), which closes the app **without saving**.
+"Quits the app" means that an exception reaches `handle_uncaught_exception` ([handle_exception.py:11](../../../src/views/utilities/handle_exception.py#L11)), which closes the app **without saving**.
 
 ## 1. Summary
 
@@ -66,8 +66,8 @@ Section 3 lists smaller bugs, section 4 performance and section 5 elegance.
 |---|---|---|
 | Net worth reports: accounts, asset types, over time | `get_balance` ([net_worth_report_presenter.py:412](../../../src/presenters/reports/net_worth_report_presenter.py#L412)) and [net_worth_stats.py](../../../src/models/statistics/net_worth_stats.py#L186) | [L74, L87, L100](../../../src/presenters/reports/net_worth_report_presenter.py#L74) |
 | Tag and payee reports | [attribute_stats.py:274](../../../src/models/statistics/attribute_stats.py#L274) | [attribute_report_presenter.py:88](../../../src/presenters/reports/attribute_report_presenter.py#L88) |
-| Category report | [category_stats.py:175](../../../src/models/statistics/category_stats.py#L175) | [category_report_presenter.py:72](../../../src/presenters/reports/category_report_presenter.py#L72) |
-| Payee, tag and category **forms** | [attribute_stats.py:94-98](../../../src/models/statistics/attribute_stats.py#L94-L98), [category_stats.py:79](../../../src/models/statistics/category_stats.py#L79) | [payee_form_presenter.py:98](../../../src/presenters/form/payee_form_presenter.py#L98), [category_form_presenter.py:75](../../../src/presenters/form/category_form_presenter.py#L75) |
+| Category report | [category_stats.py:186](../../../src/models/statistics/category_stats.py#L186) | [category_report_presenter.py:72](../../../src/presenters/reports/category_report_presenter.py#L72) |
+| Payee, tag and category **forms** | [attribute_stats.py:103-107](../../../src/models/statistics/attribute_stats.py#L103-L107), [category_stats.py:88](../../../src/models/statistics/category_stats.py#L88) | [payee_form_presenter.py:98](../../../src/presenters/form/payee_form_presenter.py#L98), [category_form_presenter.py:75](../../../src/presenters/form/category_form_presenter.py#L75) |
 
 **To reach it:** add a second currency and an account with a balance in it, but no exchange rate. Then open Net Worth. For the forms, one expense in that currency is enough.
 
@@ -104,12 +104,12 @@ The log entry hides the problem, as it prints the importing account's currency f
 
 **Confirmed. Risk:** High. **Effort:** S.
 
-Demos and templates are loaded like any other file ([main_presenter.py:59-70](../../../src/presenters/main_presenter.py#L59-L70), [L253-L264](../../../src/presenters/main_presenter.py#L253-L264)). `_current_file_path` then points to the template, and Ctrl+S writes to it.
+Demos and templates are loaded like any other file ([main_presenter.py:57-68](../../../src/presenters/main_presenter.py#L57-L68), [L253-L264](../../../src/presenters/main_presenter.py#L253-L264)). `_current_file_path` then points to the template, and Ctrl+S writes to it.
 
 Templates are meant as a starting point, so this is easy to do:
 
 - The user's real data ends up in `template_category_en.json` in the app's data folder, unencrypted.
-- The template is changed for good. On Linux it is recreated only if it is missing ([file_presenter.py:551-552](../../../src/presenters/file_presenter.py#L551-L552)).
+- The template is changed for good. On Linux it is recreated only if it is missing ([file_presenter.py:634-635](../../../src/presenters/file_presenter.py#L634-L635)).
 - On Windows the file is inside the app folder ([constants.py:154-165](../../../src/utilities/constants.py#L154-L165)), so reinstalling or deleting the app may remove it. I did not check the installer.
 
 **Fix:** after loading one of these four files, set `_current_file_path` to `None` and do not add it to Recent Files. Save is then disabled and Save As asks for a location. Pass this to `load_from_file` as an explicit `as_template=True`, rather than comparing paths.
@@ -188,7 +188,7 @@ The import stops at the first error but keeps the rows added so far ([import_tra
 Harmless rows also trigger it:
 
 - **A blank line**, even at the end of the file. `csv.reader` returns an empty list, and `_parse_field` raises "Index out of range" if a needed column uses a single `index`.
-- **A zero amount**, such as an information-only row in a bank statement. The model accepts only positive amounts ([cash_objects.py:918-922](../../../src/models/model_objects/cash_objects.py#L918-L922)).
+- **A zero amount**, such as an information-only row in a bank statement. The model accepts only positive amounts ([cash_objects.py:925-929](../../../src/models/model_objects/cash_objects.py#L925-L929)).
 
 **Fix**
 
@@ -227,7 +227,7 @@ After saving, the callback calls `_quit()` with its default `ask_confirmation=Tr
 
 **Confirmed. Risk:** Low. **Effort:** S.
 
-Transactions are deleted one by one in selection order ([transactions_presenter.py:443-455](../../../src/presenters/widget/transactions_presenter.py#L443-L455)). If the expense comes first, it is rejected because it is still refunded ([cash_objects.py:718-721](../../../src/models/model_objects/cash_objects.py#L718-L721)). The refund is then deleted and the expense stays. With many refunded expenses selected, each one opens its own error dialog.
+Transactions are deleted one by one in selection order ([transactions_presenter.py:443-455](../../../src/presenters/widget/transactions_presenter.py#L443-L455)). If the expense comes first, it is rejected because it is still refunded ([cash_objects.py:709-712](../../../src/models/model_objects/cash_objects.py#L709-L712)). The refund is then deleted and the expense stays. With many refunded expenses selected, each one opens its own error dialog.
 
 **Fix:** delete refunds first, then collect the failures and show them in one message:
 
@@ -245,7 +245,7 @@ transactions = sorted(
 | L2 | [transactions_presenter.py:674-676](../../../src/presenters/widget/transactions_presenter.py#L674-L676) | Reset Columns updates the columns *before* it turns automatic mode on. If automatic mode was off, the update returns early and unneeded columns stay visible. Swap the lines. | Low | S |
 | L3 | [transactions_presenter.py:626-634](../../../src/presenters/widget/transactions_presenter.py#L626-L634) | "Selected Total" is not refreshed after an edit, because the selection itself did not change. | Low-Medium | S |
 | L4 | [import_transactions_presenter.py:12](../../../src/presenters/dialog/import_transactions_presenter.py#L12) | Imports the `settings` object directly, before `load()` replaces it, so the import always uses default settings. All other files import the module. Also, `astimezone` (L86) reads the date in the *system* zone and can shift it by a day. Change both together: module import and `.replace(tzinfo=...)`. | Low-Medium | S |
-| L5 | [file_presenter.py:367](../../../src/presenters/file_presenter.py#L367) | The log prints the number of tags as "Payees". | Low | S |
+| L5 | [file_presenter.py:412](../../../src/presenters/file_presenter.py#L412) | The log prints the number of tags as "Payees". | Low | S |
 | L6 | [quotes_update_form_presenter.py:129-131](../../../src/presenters/form/quotes_update_form_presenter.py#L129-L131), [L163-L165](../../../src/presenters/form/quotes_update_form_presenter.py#L163-L165) | After an unexpected error the row stays at "Fetching...". Handle it like `QuoteUpdateError`. | Low | S |
 | L7 | [quotes_update_form_presenter.py:189-218](../../../src/presenters/form/quotes_update_form_presenter.py#L189-L218) | Save stores only checked rows, then closes the form. Quotes that were downloaded and unchecked are dropped without the usual question. | Low | S |
 | L8 | [currency_form_presenter.py:323-325](../../../src/presenters/form/currency_form_presenter.py#L323-L325) | Moving a data point to a date that already has one overwrites that value without asking. | Low | S |
@@ -299,7 +299,7 @@ Event handlers pile up in the same way:
 
 ### P3. Loading a file can filter twice
 
-`_load_record_keeper` loads the transactions first and the account tree second ([main_presenter.py:122-126](../../../src/presenters/main_presenter.py#L122-L126)). If some accounts were unchecked before, the new transactions are first filtered by the *old* accounts. The tree then checks everything, which filters, updates the columns and resizes the table again. Resetting the filter before the transactions are loaded (B9) removes the first pass.
+`_load_record_keeper` loads the transactions first and the account tree second ([main_presenter.py:119-123](../../../src/presenters/main_presenter.py#L119-L123)). If some accounts were unchecked before, the new transactions are first filtered by the *old* accounts. The tree then checks everything, which filters, updates the columns and resizes the table again. Resetting the filter before the transactions are loaded (B9) removes the first pass.
 
 ### P4. Double refresh
 
@@ -309,7 +309,7 @@ Event handlers pile up in the same way:
 
 ### P5. Key cache
 
-`_derive_key` caches keys by salt and password ([file_presenter.py:58-66](../../../src/presenters/file_presenter.py#L58-L66)). Every save creates a new salt, so a save never finds its key in the cache and always adds an entry. Loads ask for the password again, so a hit is possible only when the same file is reopened. The dictionary also holds extra copies of the password.
+`_derive_key` caches keys by salt and password ([file_presenter.py:61-69](../../../src/presenters/file_presenter.py#L61-L69)). Every save creates a new salt, so a save never finds its key in the cache and always adds an entry. Loads ask for the password again, so a hit is possible only when the same file is reopened. The dictionary also holds extra copies of the password.
 
 **Fix:** remove the cache and derive the key directly.
 
