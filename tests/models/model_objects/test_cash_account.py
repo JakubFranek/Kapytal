@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
 lazy from decimal import Decimal
 
@@ -7,9 +7,14 @@ from hypothesis import assume, given
 from hypothesis import strategies as st
 from src.models.custom_exceptions import AlreadyExistsError
 from src.models.model_objects.account_group import AccountGroup
+from src.models.model_objects.attributes import (
+    Attribute,
+    AttributeType,
+    Category,
+    CategoryType,
+)
 from src.models.model_objects.cash_objects import (
     CashAccount,
-    CashRelatedTransaction,
     CashTransaction,
     CashTransactionType,
     CashTransfer,
@@ -166,19 +171,50 @@ def test_get_balance(currency: Currency, data: st.DataObject) -> None:
             max_size=5,
         )
     )
-    oldest_datetime = min(transaction.datetime_ for transaction in transactions)
-    datetime_balance_list: list[
-        tuple[datetime, CashAmount, CashRelatedTransaction | None]
-    ] = [(oldest_datetime - timedelta(days=1), account.initial_balance, None)]
-    transactions.sort(key=lambda transaction: transaction.chronological_key)
-    for transaction in transactions:
+    expected = account.initial_balance
+    for transaction in sorted(transactions, key=lambda t: t.chronological_key):
         if transaction.type_ == CashTransactionType.INCOME:
-            next_balance = datetime_balance_list[-1][1] + transaction.amount
+            expected += transaction.amount
         else:
-            next_balance = datetime_balance_list[-1][1] - transaction.amount
-        datetime_balance_list.append((transaction.datetime_, next_balance, transaction))
+            expected -= transaction.amount
+        assert account.get_balance_after_transaction(currency, transaction) == expected
+    assert account.get_balance(currency) == expected
 
-    assert datetime_balance_list[-1][1] == account.get_balance(currency)
+
+def test_get_balance_several_transactions_on_one_day() -> None:
+    """The balance of a day is the balance after its last transaction, regardless of
+    the order in which the transactions were added."""
+
+    currency = Currency("CZK", 2)
+    account = CashAccount("Account", currency, CashAmount(1000, currency))
+    payee = Attribute("Payee", AttributeType.PAYEE)
+    category = Category("Category", CategoryType.DUAL_PURPOSE)
+    balances_after: dict[CashTransaction, int] = {}
+    for day, hour, type_, amount, balance in (
+        (11, 8, CashTransactionType.EXPENSE, 50, 1250),
+        (10, 18, CashTransactionType.INCOME, 500, 1300),
+        (10, 9, CashTransactionType.EXPENSE, 100, 900),
+        (10, 12, CashTransactionType.EXPENSE, 100, 800),
+    ):
+        transaction = CashTransaction(
+            "",
+            datetime(2024, 5, day, hour, tzinfo=user_settings.settings.time_zone),
+            type_,
+            account,
+            payee,
+            [(category, CashAmount(amount, currency))],
+            [],
+        )
+        balances_after[transaction] = balance
+
+    for transaction, balance in balances_after.items():
+        assert account.get_balance_after_transaction(
+            currency, transaction
+        ) == CashAmount(balance, currency)
+    for day, balance in ((8, 0), (9, 1000), (10, 1300), (11, 1250), (12, 1250)):
+        assert account.get_balance(currency, date(2024, 5, day)) == CashAmount(
+            balance, currency
+        )
 
 
 @given(currency=currencies(), data=st.data())
