@@ -2,8 +2,10 @@ import math
 from collections import defaultdict
 from datetime import datetime, timedelta
 from decimal import Decimal
+from itertools import permutations
 from types import NoneType
 from typing import Any
+from uuid import UUID
 
 import pytest
 from hypothesis import assume, given
@@ -589,3 +591,106 @@ def test_get_balance_no_shares_and_no_price(type_: str) -> None:
     assert account.get_balance(currency) == currency.zero_amount
     assert account.get_balance(currency, now.date()) == currency.zero_amount
     assert parent.get_balance(currency) == currency.zero_amount
+
+
+def _create_accounts_with_shares() -> tuple[
+    Security, SecurityAccount, SecurityAccount, SecurityAccount
+]:
+    """The first account buys 10 shares for 5 USD, the second one 10 for 10 USD."""
+
+    usd = Currency("USD", 2)
+    cash_account = CashAccount("Bank", usd, usd.zero_amount)
+    security = Security("Alphabet", "ABC", "Stock", usd, 1)
+    account_1, account_2, account_3 = (SecurityAccount(name) for name in "123")
+    for account, price in ((account_1, 5), (account_2, 10)):
+        SecurityTransaction(
+            "",
+            datetime(2024, 1, 1, tzinfo=user_settings.settings.time_zone),
+            SecurityTransactionType.BUY,
+            security,
+            10,
+            CashAmount(price, usd),
+            account,
+            cash_account,
+        )
+    return security, account_1, account_2, account_3
+
+
+# the order of transactions with the same time depends on their random UUIDs
+@pytest.mark.parametrize("uuids", permutations((UUID(int=1), UUID(int=2))))
+@pytest.mark.parametrize("day", [1, 2])
+def test_get_average_price_opposite_transfers(
+    uuids: tuple[UUID, UUID], day: int
+) -> None:
+    """Transfers in both directions can have the same time."""
+
+    security, account_1, account_2, _ = _create_accounts_with_shares()
+    time = datetime(2024, 1, day, tzinfo=user_settings.settings.time_zone)
+    SecurityTransfer("", time, security, 10, account_1, account_2, uuids[0])
+    SecurityTransfer("", time, security, 10, account_2, account_1, uuids[1])
+
+    averages = [
+        account.get_average_amount_per_share(security).value_normalized
+        for account in (account_1, account_2)
+    ]
+
+    # the result depends on which of the transfers is taken as the first one
+    assert averages in ([Decimal("6.25"), Decimal("7.5")], [Decimal("7.5"), 8.75])
+
+
+@pytest.mark.parametrize("uuids", permutations((UUID(int=1), UUID(int=2))))
+def test_get_average_price_there_and_back(uuids: tuple[UUID, UUID]) -> None:
+    """The shares must be received first if they are returned at the same time."""
+
+    security, account_1, _, account_3 = _create_accounts_with_shares()
+    time = datetime(2024, 1, 2, tzinfo=user_settings.settings.time_zone)
+    SecurityTransfer("", time, security, 10, account_1, account_3, uuids[0])
+    SecurityTransfer("", time, security, 10, account_3, account_1, uuids[1])
+
+    for account in (account_1, account_3):
+        assert account.get_average_amount_per_share(security).value_normalized == 5
+
+
+@pytest.mark.parametrize("uuids", permutations(UUID(int=i) for i in range(1, 4)))
+def test_get_average_price_chained_transfers(uuids: tuple[UUID, ...]) -> None:
+    """Shares can be passed on by several transfers with the same time."""
+
+    security, account_1, _, account_3 = _create_accounts_with_shares()
+    account_4, account_5 = SecurityAccount("4"), SecurityAccount("5")
+    time = datetime(2024, 1, 1, tzinfo=user_settings.settings.time_zone)
+    SecurityTransfer("", time, security, 10, account_1, account_3, uuids[0])
+    SecurityTransfer("", time, security, 10, account_3, account_4, uuids[1])
+    SecurityTransfer("", time, security, 10, account_4, account_5, uuids[2])
+
+    assert account_5.get_average_amount_per_share(security).value_normalized == 5
+
+
+def test_get_average_price_many_transfers(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The number of steps does not grow exponentially with the transfers."""
+
+    security, account_1, _, account_3 = _create_accounts_with_shares()
+    n_transfers = 24
+    accounts = (account_1, account_3)
+    for i in range(n_transfers):
+        SecurityTransfer(
+            "",
+            datetime(2024, 1, 2 + i, tzinfo=user_settings.settings.time_zone),
+            security,
+            10,
+            accounts[i % 2],
+            accounts[(i + 1) % 2],
+        )
+    n_multiplications = 0
+    original = CashAmount.__mul__
+
+    def multiply(self: CashAmount, other: object) -> CashAmount:
+        nonlocal n_multiplications
+        n_multiplications += 1
+        return original(self, other)
+
+    monkeypatch.setattr(CashAmount, "__mul__", multiply)
+
+    average = account_1.get_average_amount_per_share(security)
+
+    assert average.value_normalized == 5
+    assert n_multiplications <= n_transfers + 1

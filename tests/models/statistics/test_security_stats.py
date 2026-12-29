@@ -1154,3 +1154,117 @@ def test_security_account_stats_simple_dividend_twice_and_sold() -> None:
     assert stats.return_pct_total_native == Decimal(170)
 
     assert math.isclose(stats.irr_pct_total_native, 170)
+
+
+def _buy(
+    security: Security,
+    shares: int,
+    price: int,
+    account: SecurityAccount,
+    days_ago: int = 365,
+    type_: SecurityTransactionType = SecurityTransactionType.BUY,
+) -> None:
+    currency = security.currency
+    SecurityTransaction(
+        "",
+        datetime.now(user_settings.settings.time_zone) - timedelta(days=days_ago),
+        type_,
+        security,
+        shares,
+        CashAmount(price, currency),
+        account,
+        CashAccount("Bank", currency, currency.zero_amount),
+    )
+
+
+def _transfer(
+    security: Security,
+    shares: int,
+    sender: SecurityAccount,
+    recipient: SecurityAccount,
+    days_ago: int,
+) -> None:
+    now = datetime.now(user_settings.settings.time_zone)
+    time = now - timedelta(days=days_ago)
+    SecurityTransfer("", time, security, shares, sender, recipient)
+
+
+def test_total_irr_of_one_type() -> None:
+    """IRR of a type does not include other securities of the same account."""
+
+    usd = Currency("USD", 2)
+    account = SecurityAccount("Broker")
+    today = datetime.now(user_settings.settings.time_zone).date()
+    etf = Security("World", "", "ETF", usd, 0)
+    bond = Security("Government", "", "Bond", usd, 0)
+    for security, price in ((etf, 200), (bond, 105)):
+        _buy(security, 1, 100, account)
+        security.set_price(today, CashAmount(price, usd))
+
+    data = SecurityStatsData([etf, bond], [account], usd)
+
+    irr = {stats.name: stats.irr_pct_total_base for stats in data.stats}
+    assert irr.keys() == {"ETF", "Bond", "Total"}
+    assert math.isclose(irr["ETF"], 100)
+    assert math.isclose(irr["Bond"], 5)
+    assert math.isclose(irr["Total"], 52.5)
+
+
+def test_security_stats_average_price_after_transfer() -> None:
+    """Transferred shares are not counted twice in the average price."""
+
+    usd = Currency("USD", 2)
+    eur = Currency("EUR", 2)
+    today = datetime.now(user_settings.settings.time_zone).date()
+    rate = ExchangeRate(usd, eur)
+    rate.set_rate(today - timedelta(days=365), Decimal(1))
+    rate.set_rate(today - timedelta(days=100), Decimal(2))
+    account_1, account_2 = SecurityAccount("1"), SecurityAccount("2")
+    security = Security("World", "", "ETF", usd, 0)
+    security.set_price(today, CashAmount(80, usd))
+    _buy(security, 10, 50, account_1, days_ago=365)
+    _transfer(security, 10, account_1, account_2, days_ago=200)
+    _buy(security, 10, 100, account_2, days_ago=100)
+
+    stats = SecurityStats(security, [account_1, account_2], eur)
+
+    assert stats.price_avg_buy_native == CashAmount(75, usd)
+    assert stats.price_avg_buy_base == CashAmount((50 + 2 * 100) / Decimal(2), eur)
+    assert stats.value_bought_native == CashAmount(1500, usd)
+    assert stats.cost_basis_unrealized_native == CashAmount(1500, usd)
+    assert stats.gain_total_native == CashAmount(100, usd)
+    assert math.isclose(stats.return_pct_total_native, 100 * 100 / 1500)
+
+
+def test_security_stats_account_with_dividends_only() -> None:
+    """An account without shares does not hide the gain of the other accounts."""
+
+    usd = Currency("USD", 2)
+    today = datetime.now(user_settings.settings.time_zone).date()
+    account_1, account_2 = SecurityAccount("1"), SecurityAccount("2")
+    security = Security("World", "", "ETF", usd, 0)
+    security.set_price(today, CashAmount(80, usd))
+    _buy(security, 10, 50, account_1)
+    _buy(security, 10, 1, account_2, type_=SecurityTransactionType.DIVIDEND)
+
+    stats = SecurityStats(security, [account_1, account_2], usd)
+
+    assert stats.price_avg_buy_native == CashAmount(50, usd)
+    assert stats.gain_unrealized_native == CashAmount(300, usd)
+    assert stats.gain_total_native == CashAmount(310, usd)
+
+
+def test_calculate_irr_of_sender() -> None:
+    """Shares leave the account at their own average price, so there is no gain."""
+
+    usd = Currency("USD", 2)
+    today = datetime.now(user_settings.settings.time_zone).date()
+    account_1, account_2 = SecurityAccount("1"), SecurityAccount("2")
+    security = Security("World", "", "ETF", usd, 0)
+    security.set_price(today, CashAmount(100, usd))
+    _buy(security, 10, 100, account_1, days_ago=365)
+    _buy(security, 10, 200, account_2, days_ago=365)
+    _transfer(security, 5, account_1, account_2, days_ago=100)
+
+    irr = calculate_irr(security, [account_1])
+    assert abs(irr) < Decimal("1e-9")
