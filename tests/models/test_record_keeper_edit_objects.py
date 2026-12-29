@@ -105,6 +105,21 @@ def test_edit_category_its_own_parent() -> None:
         record_keeper.edit_category("TEST", "TEST/TEST")
 
 
+@pytest.mark.parametrize("path", ["Total", "TOTAL", "PARENT/total"])
+def test_edit_category_reserved_name(path: str) -> None:
+    """A category cannot be renamed to a name that cannot be loaded."""
+
+    record_keeper = RecordKeeper()
+    record_keeper.add_category("PARENT", CategoryType.EXPENSE)
+    record_keeper.add_category("TEST", CategoryType.EXPENSE)
+    with pytest.raises(ValueError, match=r"The word 'Total' is reserved for Reports."):
+        record_keeper.edit_category("TEST", path)
+    assert [category.path for category in record_keeper.categories] == [
+        "PARENT",
+        "TEST",
+    ]
+
+
 def test_edit_category_does_not_exist() -> None:
     record_keeper = RecordKeeper()
     with pytest.raises(NotFoundError):
@@ -139,6 +154,20 @@ def test_edit_attribute_already_exists() -> None:
     record_keeper.add_tag("DEF")
     with pytest.raises(AlreadyExistsError):
         record_keeper.edit_attribute("ABC", "DEF", AttributeType.TAG)
+
+
+@pytest.mark.parametrize("name", ["Total", "total", "TOTAL"])
+@pytest.mark.parametrize("type_", AttributeType)
+def test_edit_attribute_reserved_name(name: str, type_: AttributeType) -> None:
+    """A tag or payee cannot be renamed to a name that cannot be loaded."""
+
+    record_keeper = RecordKeeper()
+    record_keeper.add_payee("ABC")
+    record_keeper.add_tag("ABC")
+    with pytest.raises(ValueError, match=r"The word 'Total' is reserved for Reports."):
+        record_keeper.edit_attribute("ABC", name, type_)
+    assert record_keeper.payees[0].name == "ABC"
+    assert record_keeper.tags[0].name == "ABC"
 
 
 def test_edit_attribute_merge_tags() -> None:
