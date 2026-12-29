@@ -1,7 +1,10 @@
 import math
+import sys
 from datetime import datetime, timedelta
 from decimal import Decimal
+from unittest.mock import Mock
 
+import pytest
 from src.models.model_objects.cash_objects import CashAccount
 from src.models.model_objects.currency_objects import CashAmount, Currency, ExchangeRate
 from src.models.model_objects.security_objects import (
@@ -11,6 +14,7 @@ from src.models.model_objects.security_objects import (
     SecurityTransactionType,
     SecurityTransfer,
 )
+from src.models.statistics import security_stats
 from src.models.statistics.security_stats import (
     SecurityAccountStats,
     SecurityStats,
@@ -21,6 +25,17 @@ from src.models.statistics.security_stats import (
     calculate_total_irr,
 )
 from src.models.user_settings import user_settings
+
+
+@pytest.fixture(autouse=True)
+def _fixed_today(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The tests and the tested code both read the current date, so a run across
+    midnight would fail. Returns per year also depend on leap years."""
+
+    now = datetime(2025, 6, 15, 12, tzinfo=user_settings.settings.time_zone)
+    fixed_datetime = Mock(wraps=datetime, now=Mock(return_value=now))
+    for module in (sys.modules[__name__], security_stats):
+        monkeypatch.setattr(module, "datetime", fixed_datetime)
 
 
 def test_calculate_irr_empty() -> None:

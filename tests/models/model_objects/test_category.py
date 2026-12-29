@@ -6,10 +6,15 @@ from hypothesis import strategies as st
 from src.models.custom_exceptions import NotFoundError
 from src.models.mixins.name_mixin import NameLengthError
 from src.models.model_objects.attributes import Category, CategoryType
-from tests.models.test_assets.composites import categories, everything_except, names
+from tests.models.test_assets.composites import (
+    attribute_names,
+    categories,
+    everything_except,
+    names,
+)
 
 
-@given(name=names(), category_type=st.sampled_from(CategoryType))
+@given(name=attribute_names(), category_type=st.sampled_from(CategoryType))
 def test_creation(name: str, category_type: CategoryType) -> None:
     category = Category(name, category_type)
 
@@ -19,11 +24,9 @@ def test_creation(name: str, category_type: CategoryType) -> None:
     assert category.children == ()
 
 
-@given(
-    type_=st.sampled_from(CategoryType),
-)
-def test_name_invalid_value(type_: CategoryType) -> None:
-    name = "Total"
+@pytest.mark.parametrize("name", ["Total", "total", "TOTAL"])
+@pytest.mark.parametrize("type_", CategoryType)
+def test_name_invalid_value(name: str, type_: CategoryType) -> None:
     with pytest.raises(ValueError, match=r"The word 'Total' is reserved for Reports."):
         Category(name, type_)
 
@@ -74,7 +77,7 @@ def test_parent_invalid_type(category: Category, parent: Any) -> None:
 
 
 @given(
-    name=names(),
+    name=attribute_names(),
     category_type=everything_except(CategoryType),
 )
 def test_type_invalid_type(name: str, category_type: Any) -> None:
@@ -97,7 +100,7 @@ def test_path(first_category: Category, length: int, data: st.DataObject) -> Non
     type_ = first_category.type_
     categories = [first_category]
     for i in range(length):
-        category = Category(data.draw(names()), type_)
+        category = Category(data.draw(attribute_names()), type_)
         category.parent = categories[i]
         categories.append(category)
 

@@ -23,18 +23,16 @@ from tests.models.test_assets.composites import (
     cash_amounts,
     cash_transfers,
     currencies,
+    datetimes,
     everything_except,
 )
-from tests.models.test_assets.constants import MIN_DATETIME
 
 
 @given(
     description=st.text(min_size=0, max_size=256),
     account_sender=cash_accounts(),
     account_recipient=cash_accounts(),
-    datetime_=st.datetimes(
-        min_value=MIN_DATETIME, timezones=st.just(user_settings.settings.time_zone)
-    ),
+    datetime_=datetimes(),
     data=st.data(),
 )
 def test_creation(
@@ -60,8 +58,7 @@ def test_creation(
         amount_sent,
         amount_received,
     )
-
-    dt_created_diff = transfer.datetime_created - dt_start
+    dt_end = datetime.now(user_settings.settings.time_zone)
 
     assert transfer.description == description.strip()
     assert transfer.datetime_ == datetime_
@@ -77,7 +74,7 @@ def test_creation(
         f"recipient='{transfer.recipient.name}', "
         f"{transfer.datetime_.strftime('%Y-%m-%d')})"
     )
-    assert dt_created_diff.seconds < 1
+    assert dt_start <= transfer.datetime_created <= dt_end
 
 
 @given(transfer=cash_transfers(), new_amount=everything_except((CashAmount, NoneType)))

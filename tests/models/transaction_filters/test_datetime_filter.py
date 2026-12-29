@@ -6,9 +6,9 @@ from hypothesis import assume, given
 from hypothesis import strategies as st
 from src.models.transaction_filters.base_transaction_filter import FilterMode
 from src.models.transaction_filters.datetime_filter import DatetimeFilter
-from src.models.user_settings import user_settings
 from tests.models.test_assets.composites import (
     datetime_filters,
+    datetimes,
     everything_except,
     transactions,
 )
@@ -26,10 +26,8 @@ def check_transaction(filter_: DatetimeFilter, transaction: Transaction) -> bool
     return filter_._start <= transaction.datetime_ <= filter_._end
 
 
-@given(start=st.datetimes(), end=st.datetimes(), mode=st.sampled_from(FilterMode))
+@given(start=datetimes(), end=datetimes(), mode=st.sampled_from(FilterMode))
 def test_creation(start: datetime, end: datetime, mode: FilterMode) -> None:
-    start = start.replace(tzinfo=user_settings.settings.time_zone)
-    end = end.replace(tzinfo=user_settings.settings.time_zone)
     assume(end > start)
     filter_ = DatetimeFilter(start, end, mode)
 
@@ -44,7 +42,7 @@ def test_creation(start: datetime, end: datetime, mode: FilterMode) -> None:
 
 @given(
     start=everything_except(datetime),
-    end=st.datetimes(),
+    end=datetimes(),
     mode=st.sampled_from(FilterMode),
 )
 def test_creation_invalid_start_type(
@@ -55,7 +53,7 @@ def test_creation_invalid_start_type(
 
 
 @given(
-    start=st.datetimes(),
+    start=datetimes(),
     end=everything_except(datetime),
     mode=st.sampled_from(FilterMode),
 )
@@ -65,8 +63,8 @@ def test_creation_invalid_end_type(start: datetime, end: Any, mode: FilterMode) 
 
 
 @given(
-    start=st.datetimes(),
-    end=st.datetimes(),
+    start=datetimes(),
+    end=datetimes(),
     mode=st.sampled_from(FilterMode),
 )
 def test_creation_end_precedes_start(

@@ -1,5 +1,4 @@
 import re
-from datetime import timedelta
 from typing import Any
 lazy from uuid import UUID
 
@@ -19,13 +18,13 @@ from src.models.model_objects.security_objects import (
 )
 from src.models.transaction_filters.base_transaction_filter import FilterMode
 from src.models.transaction_filters.transaction_filter import TransactionFilter
-from src.models.user_settings import user_settings
 from tests.models.test_assets.composites import (
     attributes,
     cash_accounts,
     cash_amounts,
     categories,
     currencies,
+    datetimes,
     everything_except,
     securities,
     security_accounts,
@@ -113,13 +112,8 @@ def test_set_datetime_filter(
     data: st.DataObject,
     mode: FilterMode,
 ) -> None:
-    start = data.draw(st.datetimes(timezones=st.just(user_settings.settings.time_zone)))
-    end = data.draw(
-        st.datetimes(
-            min_value=start.replace(tzinfo=None) + timedelta(days=1),
-            timezones=st.just(user_settings.settings.time_zone),
-        )
-    )
+    start = data.draw(datetimes())
+    end = data.draw(datetimes(min_value=start))
 
     filter_ = TransactionFilter()
     filter_.set_datetime_filter(start, end, mode)

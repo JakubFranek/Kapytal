@@ -23,7 +23,9 @@ from src.models.model_objects.security_objects import (
 from src.models.record_keeper import AlreadyExistsError, NotFoundError, RecordKeeper
 from src.models.user_settings import user_settings
 from tests.models.test_assets.composites import (
+    attribute_names,
     currencies,
+    datetimes,
     everything_except,
     names,
     valid_decimals,
@@ -283,12 +285,9 @@ def test_add_security_account(
 
 @given(
     description=st.text(min_size=0, max_size=256),
-    datetime_=st.datetimes(
-        min_value=datetime.now() + timedelta(days=1),
-        timezones=st.just(user_settings.settings.time_zone),
-    ),
+    datetime_=datetimes(),
     transaction_type=st.sampled_from(CashTransactionType),
-    payee_name=names(),
+    payee_name=attribute_names(),
     data=st.data(),
 )
 def test_add_cash_transaction(
@@ -333,7 +332,7 @@ def test_add_cash_transaction(
     tag_name_amount_pairs: list[tuple[str, Decimal]] = data.draw(
         st.lists(
             st.tuples(
-                names(),
+                attribute_names(),
                 valid_decimals(min_value=Decimal("0.01"), max_value=max_tag_amount),
             ),
             min_size=0,
@@ -358,10 +357,7 @@ def test_add_cash_transaction(
 
 @given(
     description=st.text(min_size=0, max_size=256),
-    datetime_=st.datetimes(
-        min_value=datetime.now() + timedelta(days=1),
-        timezones=st.just(user_settings.settings.time_zone),
-    ),
+    datetime_=datetimes(),
     amount_sent=valid_decimals(min_value=Decimal("0.01")),
     amount_received=valid_decimals(min_value=Decimal("0.01")),
     data=st.data(),
@@ -419,16 +415,14 @@ def test_add_currency_already_exists(code: str, decimals: int) -> None:
 
 
 @given(
-    name_1=names(),
-    name_2=names(),
+    name_1=attribute_names(),
+    name_2=attribute_names(),
     type_=st.sampled_from(CategoryType),
 )
 def test_add_category_to_root_with_index(
     name_1: str, name_2: str, type_: CategoryType
 ) -> None:
     assume(name_1 != name_2)
-    assume(name_1 != "Total")
-    assume(name_2 != "Total")
     record_keeper = RecordKeeper()
     record_keeper.add_category(name_1, type_)
     record_keeper.add_category(name_2, type_, 0)
@@ -446,7 +440,7 @@ def test_add_category_to_parent_with_index() -> None:
 
 
 @given(
-    name=names(),
+    name=attribute_names(),
     parent=st.text(min_size=1, max_size=32),
     type_=st.sampled_from(CategoryType),
 )
@@ -460,7 +454,7 @@ def test_add_category_parent_does_not_exist(
 
 
 @given(
-    name=names(),
+    name=attribute_names(),
 )
 def test_add_category_invalid_type(name: str) -> None:
     record_keeper = RecordKeeper()
@@ -468,7 +462,7 @@ def test_add_category_invalid_type(name: str) -> None:
         record_keeper.add_category(name, None, None)
 
 
-@given(name=names(), type_=st.sampled_from(CategoryType))
+@given(name=attribute_names(), type_=st.sampled_from(CategoryType))
 def test_add_category_already_exists(name: str, type_: CategoryType) -> None:
     record_keeper = RecordKeeper()
     record_keeper.add_category(name, type_)
@@ -741,7 +735,7 @@ def test_get_security_by_uuid_does_not_exist() -> None:
     description=st.text(min_size=1, max_size=256),
     type_=st.sampled_from(SecurityTransactionType),
     amount_per_share=valid_decimals(min_value=0),
-    datetime_=st.datetimes(timezones=st.just(user_settings.settings.time_zone)),
+    datetime_=datetimes(),
     data=st.data(),
 )
 def test_add_security_transaction(
@@ -790,7 +784,7 @@ def test_add_security_transaction(
 
 @given(
     description=st.text(min_size=1, max_size=256),
-    datetime_=st.datetimes(timezones=st.just(user_settings.settings.time_zone)),
+    datetime_=datetimes(),
     data=st.data(),
 )
 def test_add_security_transfer(
@@ -839,9 +833,8 @@ def test_add_security_account_already_exists() -> None:
         record_keeper.add_security_account("Test path")
 
 
-@given(name=names())
+@given(name=attribute_names())
 def test_add_payee(name: str) -> None:
-    assume(name.lower() != "total")
     record_keeper = RecordKeeper()
     record_keeper.add_payee(name)
     payee = record_keeper.get_or_make_attribute(name, AttributeType.PAYEE)
@@ -849,7 +842,7 @@ def test_add_payee(name: str) -> None:
     assert payee.name == name
 
 
-@given(name=names())
+@given(name=attribute_names())
 def test_add_payee_already_exists(name: str) -> None:
     record_keeper = RecordKeeper()
     record_keeper.add_payee(name)
@@ -857,19 +850,17 @@ def test_add_payee_already_exists(name: str) -> None:
         record_keeper.add_payee(name)
 
 
-@given(name=names())
+@given(name=attribute_names())
 def test_add_tag(name: str) -> None:
     record_keeper = RecordKeeper()
     record_keeper.add_tag(name)
-    assume(name.lower() != "total")
     tag = record_keeper.get_or_make_attribute(name, AttributeType.TAG)
     assert len(record_keeper.tags) == 1
     assert tag.name == name
 
 
-@given(name=names())
+@given(name=attribute_names())
 def test_add_tag_already_exists(name: str) -> None:
-    assume(name.lower() != "total")
     record_keeper = RecordKeeper()
     record_keeper.add_tag(name)
     with pytest.raises(AlreadyExistsError):

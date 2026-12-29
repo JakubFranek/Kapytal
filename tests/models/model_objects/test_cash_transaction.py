@@ -35,18 +35,16 @@ from tests.models.test_assets.composites import (
     categories,
     category_amount_pairs,
     currencies,
+    datetimes,
     everything_except,
     refunds,
     tag_amount_pairs,
 )
-from tests.models.test_assets.constants import MIN_DATETIME
 
 
 @given(
     description=st.text(min_size=0, max_size=256),
-    datetime_=st.datetimes(
-        min_value=MIN_DATETIME, timezones=st.just(user_settings.settings.time_zone)
-    ),
+    datetime_=datetimes(),
     type_=st.sampled_from(CashTransactionType),
     account=cash_accounts(),
     payee=attributes(AttributeType.PAYEE),
@@ -91,10 +89,9 @@ def test_creation(
         category_amount_collection,
         tag_amount_collection,
     )
+    dt_end = datetime.now(user_settings.settings.time_zone)
 
     categories = frozenset(category for category, _ in category_amount_collection)
-
-    dt_created_diff = cash_transaction.datetime_created - dt_start
 
     assert cash_transaction.description == description.strip()
     assert cash_transaction.datetime_ == datetime_
@@ -121,7 +118,7 @@ def test_creation(
         amount != cash_transaction.amount for _, amount in tag_amount_collection
     )
     assert cash_transaction.refunded_ratio == Decimal(0)
-    assert dt_created_diff.seconds < 1
+    assert dt_start <= cash_transaction.datetime_created <= dt_end
 
 
 @given(
