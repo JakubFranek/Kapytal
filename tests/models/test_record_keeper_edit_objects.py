@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 from uuid import uuid4
 lazy from collections.abc import Callable
@@ -32,11 +32,15 @@ from src.models.model_objects.security_objects import (
     SecurityTransfer,
 )
 from src.models.record_keeper import RecordKeeper
+from src.models.transaction_filters.base_transaction_filter import FilterMode
+from src.models.transaction_filters.payee_filter import PayeeFilter
+from src.models.transaction_filters.specific_tags_filter import SpecificTagsFilter
 from src.models.user_settings import user_settings
 from tests.models.test_assets.composites import attributes
 from tests.models.test_record_keeper import (
     get_preloaded_record_keeper_with_cash_transactions,
     get_preloaded_record_keeper_with_cash_transfers,
+    get_preloaded_record_keeper_with_expense,
     get_preloaded_record_keeper_with_refunds,
     get_preloaded_record_keeper_with_security_transactions,
     get_preloaded_record_keeper_with_various_transactions,
@@ -176,6 +180,192 @@ def test_edit_attribute_merge_tags() -> None:
     tag_2 = record_keeper.tags[1]
     record_keeper.edit_attribute(tag_1.name, tag_2.name, AttributeType.TAG, merge=True)
     assert tag_1 not in record_keeper.tags
+
+
+def _get_record_keeper_with_renamed_tag() -> RecordKeeper:
+    """Cash transfers and security transactions have only the tag "NEW"."""
+    record_keeper = get_preloaded_record_keeper_with_various_transactions()
+    record_keeper.add_tag("OLD")
+    for transaction in record_keeper.transactions:
+        transaction.clear_tags()
+    uuids = [
+        transaction.uuid
+        for transaction in record_keeper.transactions
+        if isinstance(transaction, (CashTransfer, SecurityTransaction))
+    ]
+    record_keeper.add_tags_to_transactions(uuids, ["OLD"])
+    record_keeper.edit_attribute("OLD", "NEW", AttributeType.TAG)
+    return record_keeper
+
+
+def test_remove_renamed_tag_in_use() -> None:
+    """A renamed tag is still recognized as used by transactions."""
+
+    record_keeper = _get_record_keeper_with_renamed_tag()
+    with pytest.raises(InvalidOperationError, match="Cannot delete a tag"):
+        record_keeper.remove_tag("NEW")
+
+
+def test_remove_renamed_tag_from_transactions() -> None:
+    """A renamed tag can be removed from its transactions."""
+
+    record_keeper = _get_record_keeper_with_renamed_tag()
+    uuids = [transfer.uuid for transfer in record_keeper.cash_transfers]
+    assert len(uuids) > 0
+    record_keeper.remove_tags_from_transactions(uuids, ["NEW"])
+    assert all(len(transfer.tags) == 0 for transfer in record_keeper.cash_transfers)
+
+
+def test_merge_renamed_tag() -> None:
+    """Merging a renamed tag replaces it in its transactions."""
+
+    record_keeper = _get_record_keeper_with_renamed_tag()
+    record_keeper.add_tag("TARGET")
+    record_keeper.edit_attribute("NEW", "TARGET", AttributeType.TAG, merge=True)
+    assert all(
+        [tag.name for tag in transaction.tags] == ["TARGET"]
+        for transaction in record_keeper.cash_transfers
+        + record_keeper.security_transactions
+    )
+
+
+@pytest.mark.parametrize("type_", AttributeType)
+def test_filter_matches_renamed_attribute(type_: AttributeType) -> None:
+    """A filter still matches a tag or payee after a rename."""
+
+    record_keeper = get_preloaded_record_keeper_with_expense()
+    (transaction,) = record_keeper.transactions
+    assert isinstance(transaction, CashTransaction)
+    filter_: PayeeFilter | SpecificTagsFilter
+    if type_ == AttributeType.PAYEE:
+        attribute = transaction.payee
+        filter_ = PayeeFilter((attribute,), FilterMode.KEEP)
+    else:
+        (attribute,) = transaction.tags
+        filter_ = SpecificTagsFilter((attribute,), FilterMode.KEEP)
+
+    record_keeper.edit_attribute(attribute.name, "NEW", type_)
+
+    assert filter_.validate_transaction(transaction)
+
+
+def _get_record_keeper_with_split_tags(
+    expense_tags: dict[str, int], *refunds: tuple[int, dict[str, int]]
+) -> RecordKeeper:
+    """Contains an expense of 100 and its refunds, given as amounts and tags."""
+    record_keeper = RecordKeeper()
+    record_keeper.add_currency("CZK", 2)
+    record_keeper.add_cash_account("Cash", "CZK", 0, "")
+    for name in ("A", "B", "C"):
+        record_keeper.add_tag(name)
+    start = datetime(2024, 1, 1, tzinfo=user_settings.settings.time_zone)
+
+    def get_pairs(pairs: dict[str, int]) -> list[tuple[str, Decimal]]:
+        return [(name, Decimal(amount)) for name, amount in pairs.items()]
+
+    record_keeper.add_cash_transaction(
+        "",
+        start,
+        CashTransactionType.EXPENSE,
+        "Cash",
+        "Payee",
+        [("Category", Decimal(100))],
+        get_pairs(expense_tags),
+    )
+    expense = record_keeper.transactions[0]
+    for days, (amount, tags) in enumerate(refunds, start=1):
+        record_keeper.add_refund(
+            "",
+            start + timedelta(days=days),
+            expense.uuid,
+            "Cash",
+            "Payee",
+            [("Category", Decimal(amount))],
+            get_pairs(tags),
+        )
+    return record_keeper
+
+
+def _save_and_load(record_keeper: RecordKeeper) -> RecordKeeper:
+    data = record_keeper.serialize(lambda _: None)
+    data["currencies"] = list(record_keeper.currencies)
+    for currency in record_keeper.currencies:
+        assert len(currency.exchange_rates) == 0  # would be shared
+    return RecordKeeper.deserialize(data, lambda _: None)
+
+
+@pytest.mark.parametrize("load", [False, True])
+@pytest.mark.parametrize(
+    ("expense_tags", "refunds", "merged_expense_tags", "merged_refund_tags"),
+    [
+        # only the replaced tag is used
+        ({"A": 100}, [(30, {"A": 30})], {"B": 100}, [{"B": 30}]),
+        (
+            {"A": 60, "C": 50},
+            [(50, {"A": 30, "C": 20}), (50, {"A": 30, "C": 30})],
+            {"B": 60, "C": 50},
+            [{"B": 30, "C": 20}, {"B": 30, "C": 30}],
+        ),
+        # both tags are used and cover the full amount
+        (
+            {"A": 100, "B": 100},
+            [(30, {"A": 30, "B": 30}), (70, {"A": 70, "B": 70})],
+            {"B": 100},
+            [{"B": 30}, {"B": 70}],
+        ),
+        # both tags are used and split the amount
+        (
+            {"A": 40, "B": 60},
+            [(50, {"A": 20, "B": 30}), (50, {"A": 20, "B": 30})],
+            {"B": 100},
+            [{"B": 50}, {"B": 50}],
+        ),
+        # half of the expense is refunded without a tag, which is impossible after
+        # the merge, because the remaining 50 cannot have a tag with 100
+        (
+            {"A": 50, "B": 50},
+            [(20, {"A": 0, "B": 0}), (30, {"A": 0, "B": 0})],
+            {"B": 100},
+            [{"B": 20}, {"B": 30}],
+        ),
+        (
+            {"A": 30, "B": 50},
+            [(20, {"A": 0, "B": 10}), (30, {"A": 0, "B": 0})],
+            {"B": 80},
+            [{"B": 20}, {"B": 10}],
+        ),
+    ],
+)
+def test_merge_tags_of_refunded_transaction(
+    expense_tags: dict[str, int],
+    refunds: list[tuple[int, dict[str, int]]],
+    merged_expense_tags: dict[str, int],
+    merged_refund_tags: list[dict[str, int]],
+    *,
+    load: bool,
+) -> None:
+    """Merging tags of a refunded expense keeps its refunds valid."""
+
+    record_keeper = _get_record_keeper_with_split_tags(expense_tags, *refunds)
+    if load:  # reverses the order of transactions
+        record_keeper = _save_and_load(record_keeper)
+
+    record_keeper.edit_attribute("A", "B", AttributeType.TAG, merge=True)
+
+    def get_tags(
+        transaction: CashTransaction | RefundTransaction,
+    ) -> dict[str, Decimal]:
+        return {
+            tag.name: amount.value_rounded
+            for tag, amount in transaction.tag_amount_pairs
+        }
+
+    assert [tag.name for tag in record_keeper.tags] == ["B", "C"]
+    (expense,) = record_keeper.cash_transactions
+    assert get_tags(expense) == merged_expense_tags
+    assert {tag.name for tag in expense.tags} == set(merged_expense_tags)
+    assert [get_tags(refund) for refund in expense.refunds] == merged_refund_tags
+    _save_and_load(record_keeper)  # must not raise
 
 
 def test_edit_attribute_merge_payees() -> None:

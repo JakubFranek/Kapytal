@@ -3,7 +3,7 @@ from typing import Any
 
 from PyQt6.QtCore import QSortFilterProxyModel, Qt
 from PyQt6.QtWidgets import QApplication
-from src.models.custom_exceptions import AlreadyExistsError, InvalidOperationError
+from src.models.custom_exceptions import InvalidOperationError
 from src.models.model_objects.attributes import AttributeType
 from src.models.statistics.attribute_stats import calculate_attribute_stats
 from src.presenters.utilities.event import Event
@@ -142,31 +142,33 @@ class TagFormPresenter:
         current_name = tag.name
         new_name = self._dialog.name
 
-        logging.info(f"Renaming Tag '{current_name}' to '{new_name}'")
+        merge = new_name != current_name and any(
+            tag_.name == new_name for tag_ in self._record_keeper.tags
+        )
+        if merge and not ask_yes_no_question(
+            self._dialog,
+            f"<html>Tag <b><i>{new_name}</i></b> already exists.<br/>"
+            f"Do you want to merge <b><i>{current_name}</i></b> into "
+            f"<b><i>{new_name}</i></b>?</html>",
+            "Merge Tags?",
+        ):
+            logging.debug(
+                f"User cancelled Tag merge ('{current_name}' into '{new_name}')"
+            )
+            return
+
+        logging.info(f"Renaming Tag '{current_name}' to '{new_name}' ({merge=})")
         try:
             self._record_keeper.edit_attribute(
-                current_name, new_name, AttributeType.TAG
+                current_name, new_name, AttributeType.TAG, merge=merge
             )
-            self._update_model_data_with_busy_dialog()
-            self._model.item_changed(tag)
-        except AlreadyExistsError:
-            if not ask_yes_no_question(
-                self._dialog,
-                f"<html>Tag <b><i>{new_name}</i></b> already exists.<br/>"
-                f"Do you want to merge <b><i>{current_name}</i></b> into "
-                f"<b><i>{new_name}</i></b>?</html>",
-                "Merge Tags?",
-            ):
-                logging.debug(
-                    f"User cancelled Tag merge ('{current_name}' into '{new_name}')"
-                )
-                return
-            self._model.pre_remove_item(tag)
-            self._record_keeper.edit_attribute(
-                current_name, new_name, AttributeType.TAG, merge=True
-            )
-            self._update_model_data_with_busy_dialog()
-            self._model.post_remove_item()
+            if merge:
+                self._model.pre_remove_item(tag)
+                self._update_model_data_with_busy_dialog()
+                self._model.post_remove_item()
+            else:
+                self._update_model_data_with_busy_dialog()
+                self._model.item_changed(tag)
         except Exception as exception:
             handle_exception(exception)
             return

@@ -12,12 +12,20 @@ from tests.models.test_assets.composites import attributes, everything_except, n
 def test_creation(name: str, type_: AttributeType) -> None:
     assume(name.lower() != "total")
     attribute = Attribute(name, type_)
-    attribute_duplicate = Attribute(name, type_)
 
     assert attribute.name == name
     assert attribute.__str__() == name
     assert attribute.__repr__() == f"Attribute('{name}', {type_.name})"
-    assert attribute == attribute_duplicate
+
+
+def test_rename_keeps_identity() -> None:
+    """Sets still find a renamed attribute; same names are not equality."""
+
+    attribute = Attribute("Old", AttributeType.TAG)
+    attributes_ = frozenset((attribute,))
+    attribute.name = "New"
+    assert attribute in attributes_
+    assert attribute != Attribute("New", AttributeType.TAG)
 
 
 @given(

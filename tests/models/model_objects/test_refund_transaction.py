@@ -6,7 +6,7 @@ from typing import Any
 import pytest
 from hypothesis import assume, given
 from hypothesis import strategies as st
-from src.models.custom_exceptions import InvalidOperationError, NotFoundError
+from src.models.custom_exceptions import InvalidOperationError
 from src.models.model_objects.attributes import (
     Attribute,
     AttributeType,
@@ -703,65 +703,26 @@ def test_replace_payee(payee: Attribute) -> None:
     assert refund.payee == payee
 
 
-def test_replace_tag_with_new_one() -> None:
-    tag_1 = Attribute("TAG1", AttributeType.TAG)
-    tag_2 = Attribute("TAG2", AttributeType.TAG)
+def test_replace_tag_is_forbidden() -> None:
+    """Tags of a refund can be replaced only through the refunded expense."""
 
     refund = get_preloaded_refund()
-    refunded_transaction = refund.refunded_transaction
-    refunded_transaction._tag_amount_pairs = [
-        (tag_1, refunded_transaction.amount),
-    ]
-    refunded_transaction._update_cached_data(refunded_transaction.currency)
-
-    amount = refund.amount
-    refund._tag_amount_pairs = [
-        (tag_1, amount),
-    ]
-    refund._update_cached_data(amount.currency)
-
-    refunded_transaction.replace_tag(tag_1, tag_2)
-
-    assert tag_1 in refund.tags
-    refund.replace_tag(tag_1, tag_2)
-    assert tag_2 in refund.tags
-    assert tag_1 not in refund.tags
+    replaced_tag = next(iter(refund.tags))
+    new_tag = Attribute("NEW TAG", AttributeType.TAG)
+    with pytest.raises(InvalidOperationError, match="Replacing tags"):
+        refund.replace_tag(replaced_tag, new_tag)
 
 
-def test_replace_tag_with_old_one() -> None:
-    tag_1 = Attribute("TAG1", AttributeType.TAG)
-    tag_2 = Attribute("TAG2", AttributeType.TAG)
+def test_replace_tag_of_refunded_transaction() -> None:
+    """Replacing a tag of an expense replaces it in its refunds."""
 
     refund = get_preloaded_refund()
-    refunded_transaction = refund.refunded_transaction
-    refunded_transaction._tag_amount_pairs = [
-        (tag_1, Decimal("0.25") * refunded_transaction.amount),
-        (tag_2, Decimal("0.5") * refunded_transaction.amount),
-    ]
-    refunded_transaction._update_cached_data(refunded_transaction.currency)
-
-    amount = refund.amount
-    refund._tag_amount_pairs = [
-        (tag_1, Decimal("0.25") * amount),
-        (tag_2, Decimal("0.5") * amount),
-    ]
-    refund._update_cached_data(amount.currency)
-
-    refunded_transaction.replace_tag(tag_1, tag_2)
-
-    assert abs(refund.get_amount_for_tag(tag_1)) == Decimal("0.25") * amount
-    assert abs(refund.get_amount_for_tag(tag_2)) == Decimal("0.5") * amount
-    refund.replace_tag(tag_1, tag_2)
-    assert abs(refund.get_amount_for_tag(tag_2)) == Decimal("0.75") * amount
-    assert tag_1 not in refund.tags
-
-
-def test_replace_tag_not_found() -> None:
-    refund = get_preloaded_refund()
-    tag_1 = Attribute("TAG1", AttributeType.TAG)
-    tag_2 = Attribute("TAG2", AttributeType.TAG)
-    with pytest.raises(NotFoundError, match=r"Tag 'TAG1' not found"):
-        refund.replace_tag(tag_1, tag_2)
+    replaced_tag, amount = refund.tag_amount_pairs[0]
+    new_tag = Attribute("NEW TAG", AttributeType.TAG)
+    refund.refunded_transaction.replace_tag(replaced_tag, new_tag)
+    assert replaced_tag not in refund.tags
+    assert refund.tags == refund.refunded_transaction.tags
+    assert refund.get_amount_for_tag(new_tag) == amount
 
 
 def get_preloaded_refund() -> RefundTransaction:
