@@ -1,0 +1,373 @@
+from typing import Any
+lazy from collections.abc import Callable
+
+import pytest
+from PyQt6.QtWidgets import QApplication, QMessageBox, QWidget
+from src.models.model_objects.attributes import CategoryType
+from src.models.record_keeper import RecordKeeper
+from src.presenters.main_presenter import MainPresenter
+from src.views.forms.category_form import CategoryForm
+from src.views.forms.currency_form import CurrencyForm
+from src.views.forms.payee_form import PayeeForm
+from src.views.forms.quotes_update_form import QuotesUpdateForm
+from src.views.forms.security_form import SecurityForm
+from src.views.forms.settings_form import SettingsForm
+from src.views.forms.tag_form import TagForm
+from src.views.main_view import MainView
+from src.views.reports.attribute_report import AttributeReport
+from src.views.reports.cashflow_periodic_report import CashFlowPeriodicReport
+from src.views.reports.cashflow_total_report import CashFlowTotalReport
+from src.views.reports.category_report import CategoryReport
+from src.views.reports.table_and_line_chart_report import TableAndLineChartReport
+from src.views.reports.tree_and_sunburst_report import TreeAndSunburstReport
+from tests.models.test_assets.example_record_keeper import create_example_record_keeper
+from tests.view_models.get_rows import get_headers, get_rows
+lazy from pytestqt.qtbot import QtBot
+
+FORMS = {
+    "signal_open_currency_form": CurrencyForm,
+    "signal_open_security_form": SecurityForm,
+    "signal_open_payee_form": PayeeForm,
+    "signal_open_tag_form": TagForm,
+    "signal_open_category_form": CategoryForm,
+    "signal_open_settings_form": SettingsForm,
+    "signal_update_quotes": QuotesUpdateForm,
+}
+REPORTS = {
+    "signal_net_worth_accounts_report": TreeAndSunburstReport,
+    "signal_net_worth_asset_type_report": TreeAndSunburstReport,
+    "signal_net_worth_time_report": TableAndLineChartReport,
+    "signal_tag_monthly_report": AttributeReport,
+    "signal_tag_annual_report": AttributeReport,
+    "signal_payee_monthly_report": AttributeReport,
+    "signal_payee_annual_report": AttributeReport,
+    "signal_category_monthly_report": CategoryReport,
+    "signal_category_annual_report": CategoryReport,
+    "signal_cash_flow_montly_report": CashFlowPeriodicReport,
+    "signal_cash_flow_annual_report": CashFlowPeriodicReport,
+    "signal_cash_flow_total_report": CashFlowTotalReport,
+}
+NET_WORTH_NOW = (
+    "signal_net_worth_accounts_report",
+    "signal_net_worth_asset_type_report",
+)
+
+NO_CURRENCY = "Set a base Currency before running this report."
+NO_ACCOUNT = "Select at least one Account before running this report."
+NO_TRANSACTIONS = (
+    "This report cannot be run because there are no Transactions passing "
+    "Transaction filter."
+)
+NO_EXCHANGE_RATE = "ConversionFactorNotFoundError"
+
+
+def _only_currency() -> RecordKeeper:
+    record_keeper = RecordKeeper()
+    record_keeper.add_currency("CZK", 2)
+    return record_keeper
+
+
+def _no_transactions() -> RecordKeeper:
+    """Everything in this file is new and unused. The security has no price and the
+    exchange rate has no data."""
+
+    record_keeper = _only_currency()
+    record_keeper.add_currency("EUR", 2)
+    record_keeper.add_exchange_rate("EUR", "CZK")
+    record_keeper.add_account_group("Empty")
+    record_keeper.add_cash_account("Euros", "EUR", 0, "")
+    record_keeper.add_security_account("Broker")
+    record_keeper.add_security("World", "WRLD", "ETF", "EUR", 0)
+    record_keeper.add_category("Food", CategoryType.EXPENSE)
+    record_keeper.add_payee("Shop")
+    record_keeper.add_tag("Trip")
+    return record_keeper
+
+
+def _missing_exchange_rate() -> RecordKeeper:
+    record_keeper = create_example_record_keeper()
+    record_keeper.remove_exchange_rate("EUR/CZK")
+    return record_keeper
+
+
+def _exchange_rate_without_data() -> RecordKeeper:
+    record_keeper = create_example_record_keeper()
+    exchange_rate = record_keeper.get_exchange_rate("EUR/CZK")
+    for date in tuple(exchange_rate.rate_history):
+        exchange_rate.delete_rate(date)
+    return record_keeper
+
+
+def _security_without_price() -> RecordKeeper:
+    record_keeper = create_example_record_keeper()
+    security = record_keeper.get_security_by_name("World")
+    for date in tuple(security.price_history):
+        security.delete_price(date)
+    return record_keeper
+
+
+FILES = {
+    "empty": RecordKeeper,
+    "only currency": _only_currency,
+    "no transactions": _no_transactions,
+    "normal": create_example_record_keeper,
+    "missing exchange rate": _missing_exchange_rate,
+    "exchange rate without data": _exchange_rate_without_data,
+    "security without price": _security_without_price,
+}
+# The other forms and reports open
+EXPECTED_MESSAGES = {
+    "empty": dict.fromkeys(REPORTS, NO_TRANSACTIONS)
+    | dict.fromkeys(
+        (
+            *NET_WORTH_NOW,
+            "signal_tag_monthly_report",
+            "signal_tag_annual_report",
+            "signal_payee_monthly_report",
+            "signal_payee_annual_report",
+        ),
+        NO_CURRENCY,
+    ),
+    "only currency": dict.fromkeys(REPORTS, NO_TRANSACTIONS)
+    | dict.fromkeys(NET_WORTH_NOW, NO_ACCOUNT),
+    "no transactions": {
+        report: NO_TRANSACTIONS for report in REPORTS if report not in NET_WORTH_NOW
+    },
+    "missing exchange rate": {
+        signal: NO_EXCHANGE_RATE
+        for signal in (
+            "signal_open_payee_form",
+            "signal_open_category_form",
+            *REPORTS,
+        )
+        if "tag" not in signal  # tag amounts keep the currency of their transaction
+    },
+}
+# Amounts are unknown (NaN) in these files, and comparing NaN raises an exception
+UNKNOWN_AMOUNT_BUGS = [
+    ("exchange rate without data", "signal_net_worth_asset_type_report"),
+    ("exchange rate without data", "signal_payee_monthly_report"),
+    ("exchange rate without data", "signal_payee_annual_report"),
+    ("exchange rate without data", "signal_category_monthly_report"),
+    ("exchange rate without data", "signal_category_annual_report"),
+    ("security without price", "signal_net_worth_asset_type_report"),
+]
+
+
+@pytest.fixture
+def messages(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """Collects the texts of message boxes, which would block the test."""
+
+    texts: list[str] = []
+    monkeypatch.setattr(QMessageBox, "exec", lambda box: texts.append(box.text()))
+    return texts
+
+
+@pytest.fixture
+def load_file(
+    qtbot: QtBot, monkeypatch: pytest.MonkeyPatch, messages: list[str]
+) -> Callable[[str], MainPresenter]:
+    def load(file: str) -> MainPresenter:
+        view = MainView()
+        qtbot.add_widget(view)
+        monkeypatch.setattr(
+            view, "confirm_close", lambda: True
+        )  # closed after the test
+        presenter = MainPresenter(view, QApplication.instance())
+        view.show()
+        presenter.show_welcome_dialog()  # closed by loading the data
+        presenter._load_record_keeper(FILES[file]())
+        assert messages == []
+        return presenter
+
+    return load
+
+
+def _open(qtbot: QtBot, view: MainView, signal: str) -> list[type]:
+    """Returns the types of the opened windows, and closes them."""
+
+    with qtbot.capture_exceptions() as exceptions:
+        getattr(view, signal).emit()
+        QApplication.processEvents()  # paints the window, which reads all model roles
+        windows = [
+            widget
+            for widget in view.findChildren(QWidget)
+            if widget.isWindow() and widget.isVisible()
+        ]
+        for window in windows:
+            window.close()
+    assert exceptions == [], signal
+    return [type(window) for window in windows]
+
+
+@pytest.mark.parametrize("file", FILES)
+def test_open_forms_and_reports(
+    qtbot: QtBot,
+    load_file: Callable[[str], MainPresenter],
+    messages: list[str],
+    file: str,
+) -> None:
+    """Every form and report opens, or explains why it cannot. Nothing else, such as
+    the busy dialog, stays open."""
+
+    view = load_file(file)._view
+    windows = FORMS | REPORTS
+
+    for signal, window in windows.items():
+        if (file, signal) in UNKNOWN_AMOUNT_BUGS:
+            continue
+        messages.clear()
+
+        opened = _open(qtbot, view, signal)
+
+        message = EXPECTED_MESSAGES.get(file, {}).get(signal)
+        assert (signal, opened) == (signal, [window] if message is None else [])
+        assert (signal, len(messages)) == (signal, 0 if message is None else 1)
+        if message is not None:
+            assert message in messages[0], signal
+
+
+@pytest.mark.xfail(strict=True, reason="04-B16")
+@pytest.mark.parametrize(("file", "signal"), UNKNOWN_AMOUNT_BUGS)
+def test_open_report_with_unknown_amounts(
+    qtbot: QtBot,
+    load_file: Callable[[str], MainPresenter],
+    messages: list[str],
+    file: str,
+    signal: str,
+) -> None:
+    """An amount without a known exchange rate or price must not stop the report. When
+    fixed, remove this test and the list, as test_open_forms_and_reports covers it."""
+
+    view = load_file(file)._view
+
+    opened = _open(qtbot, view, signal)
+
+    assert messages == []
+    assert opened == [REPORTS[signal]]
+
+
+@pytest.mark.parametrize("file", FILES)
+def test_open_security_account_and_filter_form(
+    qtbot: QtBot,
+    load_file: Callable[[str], MainPresenter],
+    messages: list[str],
+    file: str,
+) -> None:
+    """Two forms have no signal in the main window. They must open with any data."""
+
+    presenter = load_file(file)
+    security_account_form = (
+        presenter._account_tree_presenter._security_account_form_presenter
+    )
+    filter_form = presenter._transactions_presenter.transaction_filter_form_presenter
+
+    with qtbot.capture_exceptions() as exceptions:
+        for account in presenter._record_keeper.security_accounts:
+            security_account_form.show(account)
+        filter_form.show_form()
+        QApplication.processEvents()
+
+    assert exceptions == []
+    assert messages == []
+    has_security_accounts = bool(presenter._record_keeper.security_accounts)
+    assert filter_form._form.isVisible()
+    assert security_account_form._view.isVisible() == has_security_accounts
+
+
+# Title, first headers, and the same columns of one row
+REPORT_CONTENTS = {
+    "signal_net_worth_accounts_report": (
+        "Net Worth Report - Accounts",
+        ["Name", "Native Balance", "Base Balance"],
+        ["Bank", None, "11,116.00 CZK"],
+    ),
+    "signal_net_worth_asset_type_report": (
+        "Net Worth Report - Asset Types",
+        ["Name", "Native Balance", "Base Balance"],
+        ["World", "96.00 EUR", "2,496.00 CZK"],
+    ),
+    "signal_net_worth_time_report": (
+        "Net Worth Report - Time",
+        ["Date", "Net Worth (CZK)"],
+        ["05.03.2024", "13,612.00"],
+    ),
+    "signal_tag_monthly_report": (
+        "Tag Report - Monthly",
+        ["Jan 2024", "Feb 2024", "Mar 2024", "Average", "Σ Total"],
+        ["-200.00", "0", "0", "-66.67", "Σ -200.00"],
+    ),
+    "signal_tag_annual_report": (
+        "Tag Report - Annual",
+        ["2024", "Average", "Σ Total"],
+        ["-200.00", "-200.00", "Σ -200.00"],
+    ),
+    "signal_payee_monthly_report": (
+        "Payee Report - Monthly",
+        ["Jan 2024", "Feb 2024", "Mar 2024", "Average", "Σ Total"],
+        ["Σ 9,600.00", "Σ 0.00", "Σ -260.00", "Σ 3,113.33", "Σ 9,340.00"],
+    ),
+    "signal_payee_annual_report": (
+        "Payee Report - Annual",
+        ["2024", "Average", "Σ Total"],
+        ["-400.00", "-400.00", "Σ -400.00"],
+    ),
+    "signal_category_monthly_report": (
+        "Category Report - Monthly",
+        ["Category", "Jan 2024", "Feb 2024", "Mar 2024", "Average", "Σ Total"],
+        ["Food", "-400.00", "0.00", "-260.00", "-220.00", "Σ -660.00"],
+    ),
+    "signal_category_annual_report": (
+        "Category Report - Annual",
+        ["Category", "2024", "Average", "Σ Total"],
+        ["Salary", "10,000.00", "10,000.00", "Σ 10,000.00"],
+    ),
+    "signal_cash_flow_montly_report": (
+        "Cash Flow Report - Monthly",
+        ["Income", "Inward Transfers", "Refunds", "Initial Balances", "Total Inflow"],
+        ["10,000.00", "0.00", "100.00", "2,500.00", "12,600.00"],
+    ),
+    "signal_cash_flow_annual_report": (
+        "Cash Flow Report - Annual",
+        ["Income", "Inward Transfers", "Refunds", "Initial Balances", "Total Inflow"],
+        ["10,000.00", "0.00", "100.00", "2,500.00", "12,600.00"],
+    ),
+}
+
+
+@pytest.mark.parametrize("signal", REPORT_CONTENTS)
+def test_report_contents(
+    load_file: Callable[[str], MainPresenter], signal: str
+) -> None:
+    """Each menu item opens its own report, with the right periods and amounts."""
+
+    title, headers, row = REPORT_CONTENTS[signal]
+    view = load_file("normal")._view
+
+    getattr(view, signal).emit()
+
+    report: Any = view.findChild(REPORTS[signal])
+    is_tree = isinstance(report, (TreeAndSunburstReport, CategoryReport))
+    model = (report.treeView if is_tree else report.tableView).model()
+    assert report.windowTitle() == title
+    assert get_headers(model)[: len(headers)] == headers
+    assert row in [cells[: len(row)] for cells in get_rows(model)]
+
+
+def test_total_cash_flow_report_contents(
+    load_file: Callable[[str], MainPresenter],
+) -> None:
+    """The amounts add up from the transactions of the example data. The money sent to
+    the other account and the shares are not a part of the cash flow."""
+
+    view = load_file("normal")._view
+
+    view.signal_cash_flow_total_report.emit()
+
+    report: Any = view.findChild(CashFlowTotalReport)
+    assert report.incomeAmountLabel.text() == "10,000.00 CZK"
+    assert report.refundsAmountLabel.text() == "100.00 CZK"
+    assert report.initialBalancesAmountLabel.text() == "2,500.00 CZK"
+    assert report.inflowAmountLabel.text() == "12,600.00 CZK"
+    assert report.outflowAmountLabel.text() == "-760.00 CZK"
+    assert report.cashFlowAmountLabel.text() == "11,840.00 CZK"
