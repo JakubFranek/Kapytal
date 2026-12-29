@@ -67,6 +67,7 @@ class MainView(QMainWindow, Ui_MainWindow):
 
     def __init__(self) -> None:
         super().__init__()
+        self._close_allowed = False
         self._initial_setup()
 
     def set_item_view_update_state(self, *, enabled: bool) -> None:
@@ -229,8 +230,14 @@ class MainView(QMainWindow, Ui_MainWindow):
             self.menuRecent_Files.insertAction(before_action, action)
 
     def closeEvent(self, event: QCloseEvent) -> None:
-        self.signal_exit.emit()
-        event.ignore()
+        if self._close_allowed:
+            event.accept()
+        else:
+            self.signal_exit.emit()
+            event.ignore()
+
+    def set_close_allowed(self, *, allowed: bool) -> None:
+        self._close_allowed = allowed
 
     def show_about(self) -> None:
         logging.debug("Showing About dialog")

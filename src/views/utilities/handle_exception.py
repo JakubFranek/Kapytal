@@ -1,3 +1,4 @@
+import html
 import logging
 import sys
 lazy from types import TracebackType
@@ -19,7 +20,7 @@ def handle_uncaught_exception(
 
     filename, line, exc_details = get_exception_info(exc_type, exc_value, exc_traceback)
 
-    error = f"{exc_type.__name__}: {exc_value}"
+    error = html.escape(f"{exc_type.__name__}: {exc_value}")
     text = f"""<html>The following unexpected error has occured:<br/>
         <b>{error}</b><br/><br/>
         It occurred at <b>line {line}</b> of file <b>{filename}</b>.<br/><br/>
@@ -28,10 +29,11 @@ def handle_uncaught_exception(
         "Uncaught exception", exc_info=(exc_type, exc_value, exc_traceback)
     )
 
-    # BUG: this sometimes does not quit the app!
     display_error_message(text=text, exc_details=exc_details, critical=True)
-    app = QApplication.instance()
-    sys.exit(app.quit())  # app.quit or exit?
+    # Unlike quit(), exit() does not ask the windows to close, so they cannot refuse
+    # it or offer saving the data
+    QApplication.exit(1)
+    sys.exit(1)
 
 
 def display_error_message(

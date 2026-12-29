@@ -92,3 +92,61 @@ def test_most_recent_file_is_missing(presenter: MainPresenter, tmp_path: Path) -
 
     assert presenter._welcome_dialog.isVisible()
     assert button.toolTip() == str(tmp_path / "a.json")
+
+
+def test_save_and_quit_asks_only_once(
+    presenter: MainPresenter,
+    qtbot: QtBot,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """A user who chose to save before quitting has already confirmed quitting."""
+
+    view = presenter._view
+    presenter._file_presenter._current_file_path = tmp_path / "file.json"
+    presenter._data_changed()
+    confirm_close = Mock(return_value=True)
+    monkeypatch.setattr(view, "confirm_close", confirm_close)
+    monkeypatch.setattr(view, "ask_save_before_close", lambda: True)
+    quit_ = Mock()
+    monkeypatch.setattr(presenter._app, "quit", quit_)
+
+    view.close()
+    qtbot.waitUntil(lambda: quit_.called)
+
+    assert (tmp_path / "file.json").exists()
+    confirm_close.assert_not_called()
+
+
+@pytest.mark.parametrize("confirmed", [True, False])
+def test_main_window_closes_only_when_confirmed(
+    presenter: MainPresenter, monkeypatch: pytest.MonkeyPatch, *, confirmed: bool
+) -> None:
+    """The user is asked once, then the window must not refuse to close."""
+
+    view = presenter._view
+    confirm_close = Mock(return_value=confirmed)
+    monkeypatch.setattr(view, "confirm_close", confirm_close)
+    closed: list[bool] = []  # quit() asks all windows to close
+    monkeypatch.setattr(presenter._app, "quit", lambda: closed.append(view.close()))
+
+    view.signal_exit.emit()
+
+    assert closed == ([True] if confirmed else [])
+    confirm_close.assert_called_once()
+    confirm_close.return_value = True  # closed after the test
+
+
+def test_quit_refused_by_another_window(
+    presenter: MainPresenter, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The next attempt to quit asks again, as there may be new unsaved changes."""
+
+    confirm_close = Mock(return_value=True)
+    monkeypatch.setattr(presenter._view, "confirm_close", confirm_close)
+    monkeypatch.setattr(presenter._app, "quit", Mock())  # does nothing if refused
+
+    presenter._view.close()
+    presenter._view.close()
+
+    assert confirm_close.call_count == 2

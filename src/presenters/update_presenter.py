@@ -48,8 +48,10 @@ class UpdatePresenter:
                     title="No response from GitHub",
                 )
             return
-        except requests.exceptions.ConnectionError:
-            logging.warning("Connection error while checking for updates")
+        except requests.exceptions.RequestException:
+            logging.warning(
+                "Connection error while checking for updates", exc_info=True
+            )
             if not silent:
                 display_error_message(
                     text=(
@@ -60,29 +62,26 @@ class UpdatePresenter:
                 )
             return
 
-        response_json = response.json()
         if response.status_code != API_STATUS_SUCCESS:
-            logging.warning(f"Unexpected response from GitHub: {response.status_code}")
-            if not silent:
-                display_error_message(
-                    text=(
-                        "Unexpected response from GitHub. Please make sure you have an "
-                        "internet connection and try again."
-                    ),
-                    exc_details=response.text,
-                    title="No response from GitHub",
-                )
+            self._handle_unexpected_response(response, silent=silent)
             return
 
-        latest_release_name = response_json[0]["name"]
-        latest_version = packaging.version.parse(
-            latest_release_name[1:]  # ignore first letter 'v'
-        )
+        try:
+            latest_release = response.json()[0]
+            latest_release_name = latest_release["name"]
+            latest_version = packaging.version.parse(
+                latest_release_name[1:]  # ignore first letter 'v'
+            )
+            is_prerelease = latest_release["prerelease"]
+            url = latest_release["html_url"]
+        except LookupError, TypeError, ValueError:
+            # not JSON (e.g. a login page of a public Wi-Fi), or no valid release
+            self._handle_unexpected_response(response, silent=silent)
+            return
+
         current_version = packaging.version.parse(constants.VERSION)
         if latest_version > current_version:
-            prerelease_string = (
-                " (pre-release)" if response_json[0]["prerelease"] else ""
-            )
+            prerelease_string = " (pre-release)" if is_prerelease else ""
             logging.info(
                 f"New version available: {latest_release_name}{prerelease_string}"
             )
@@ -99,7 +98,7 @@ class UpdatePresenter:
                 return
 
             logging.info("User accepted opening latest release web page")
-            webbrowser.open(response_json[0]["html_url"])
+            webbrowser.open(url)
         elif not silent:
             show_info_box(
                 parent=self._view,
@@ -108,4 +107,19 @@ class UpdatePresenter:
                     "No updates available. "
                     f"Kapytal v{constants.VERSION} is the latest release."
                 ),
+            )
+
+    @staticmethod
+    def _handle_unexpected_response(
+        response: requests.Response, *, silent: bool
+    ) -> None:
+        logging.warning(f"Unexpected response from GitHub: {response.status_code}")
+        if not silent:
+            display_error_message(
+                text=(
+                    "Unexpected response from GitHub. Please make sure you have an "
+                    "internet connection and try again."
+                ),
+                exc_details=response.text,
+                title="No response from GitHub",
             )
