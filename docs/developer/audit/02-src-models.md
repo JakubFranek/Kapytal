@@ -25,7 +25,6 @@ The domain model is well structured and well validated. The serious problems are
 | B9 | IRR per security type includes other types | High | S |
 | B10 | Edits are not all-or-nothing | High | M |
 | B11 | Average buy price is wrong after a security transfer | Medium | M |
-| B12 | Tag, payee and category forms crash without a base currency (**recent regression**) | Medium | S |
 | B13 | Securities without a symbol cannot be edited | Medium | S |
 | B14 | The asset type report mixes up items with the same name | Medium | S |
 | B15 | An exchange rate without data crashes the amount filter | Medium | S |
@@ -159,16 +158,6 @@ Related: IRR values an outgoing transfer at the *recipient's* average ([L618-L62
 
 **Fix:** compute the combined averages directly from all buy transactions and ignore internal transfers. Use the sender's average for both directions.
 
-### B12. Forms crash without a base currency (regression)
-
-**Confirmed. Risk:** Medium. **Effort:** S.
-
-Commit `748e7ab` removed the handling of `base_currency=None`. `base_currency.zero_amount` now runs before the `None` check ([attribute_stats.py:213-219](../../../src/models/statistics/attribute_stats.py#L213-L219), [category_stats.py:157-162](../../../src/models/statistics/category_stats.py#L157-L162)). In a new file with a tag, payee or category but no currency, opening that form raises `AttributeError`.
-
-Two existing tests, `test_calculate_attribute_stats_no_base_currency` and `test_calculate_category_stats_no_base_currency`, fail because of this ([test_attribute_stats.py:294](../../../tests/models/statistics/test_attribute_stats.py#L294), [test_category_stats.py:307](../../../tests/models/statistics/test_category_stats.py#L307)).
-
-**Fix:** restore `Currency | None` and `balance: CashAmount | None`.
-
 ### B13. Securities without a symbol cannot be edited
 
 **Confirmed. Risk:** Medium. **Effort:** S.
@@ -222,6 +211,8 @@ Since commit `8c7afff`, `SecurityAccount.update` keeps securities with zero shar
 | `calculate_asset_stats` ([net_worth_stats.py:119-124](../../../src/models/statistics/net_worth_stats.py#L119-L124)) | Sold securities appear in the asset type report with a zero amount. If such a security has no exchange rate to the base currency, the report fails. |
 
 An account that only received dividends for a security is affected too, as dividends count as zero shares. The security account form also lists sold securities now ([security_account_table_model.py:59-62](../../../src/view_models/security_account_table_model.py#L59-L62)), which may be intended.
+
+[test_sell_change_security_account](../../../tests/models/model_objects/test_security_transaction.py) is marked as an expected failure because of this finding. It expects sold securities to leave the holdings, so change it if the fix keeps them.
 
 **Fix:** skip zero shares in the three places above. If nothing needs them in the holdings, removing them in `update` again is simpler: `related_securities` already contains every security that was ever used.
 
@@ -308,7 +299,7 @@ All S effort and Low risk.
 |---:|---|---|---|
 | 1 | Save and load fixes: reserved names, refund load order | B3, B5 | S |
 | 2 | Tag identity and merge with refunds | B2, B6 | M |
-| 3 | Restore handling of a missing base currency; stop report and form crashes; ignore sold securities | B7, B8, B12, B14, B15, B18 | M |
+| 3 | Stop report and form crashes; ignore sold securities | B7, B8, B14, B15, B18 | M |
 | 4 | Correct the statistics | B9, B11, P1 | M |
 | 5 | All-or-nothing edits; small `RecordKeeper` helpers | B10, B13, L3 | M |
 | 7 | Batch updates | P3 | M |
