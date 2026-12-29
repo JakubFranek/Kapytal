@@ -108,6 +108,7 @@ Presenter tests can use the fixtures in [tests/presenters/conftest.py](../../../
 | [ ] | **2.9** Edits either succeed completely or change nothing | 02-B10, B13, L3 | [record_keeper.py:1035](../../../src/models/record_keeper.py#L1035), [L1064](../../../src/models/record_keeper.py#L1064) | High | M |
 | [ ] | **2.10** Exchange rate quotes keep their precision. Audit this area first; it is still open in the map. | 00-H5, 02-L17, 06-B5 | [functions.py:27](../../../src/models/online_quotes/functions.py#L27) | High | S-M |
 | [ ] | **2.11** No UI events while the account tree is half updated. Try to reproduce it first. | 03-B4, L10 | [account_tree_presenter.py:151](../../../src/presenters/widget/account_tree_presenter.py#L151) | High | S-M |
+| [ ] | **2.12** Bulk editing keeps shared values as they are (found during 2.5) | 05-B14 | [security_transaction_dialog.py:511](../../../src/views/dialogs/security_transaction_dialog.py#L511) | High | S |
 
 ## 6. Phase 3: broad test coverage
 
