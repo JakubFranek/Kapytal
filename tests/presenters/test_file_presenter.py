@@ -9,6 +9,7 @@ lazy from pathlib import Path
 import pytest
 from src.models.json.custom_json_decoder import CustomJSONDecoder
 from src.models.record_keeper import RecordKeeper
+from src.models.user_settings import user_settings
 from src.presenters import file_presenter
 from src.presenters.file_presenter import (
     EncryptionSession,
@@ -71,7 +72,9 @@ class App:
         monkeypatch.setattr(PasswordDialog, "exec", self._get_password_stub())
         monkeypatch.setattr(self.view, "ask_save_before_close", self._answer_save)
         for name in ("display_error_message", "handle_exception"):
-            monkeypatch.setattr(file_presenter, name, self.errors.append)
+            monkeypatch.setattr(
+                file_presenter, name, lambda error, **_: self.errors.append(error)
+            )
 
     def _get_password_stub(self) -> Callable[[PasswordDialog], int]:
         """Enters the next password, or clicks Cancel if it is None."""
@@ -433,3 +436,59 @@ def test_damaged_recent_files_are_ignored(
     app = App(qtbot, monkeypatch)
 
     assert app.presenter.recent_file_paths == ()
+
+
+@pytest.fixture
+def backup_folders(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> list[Path]:
+    """The first and the last folder cannot be used."""
+
+    (tmp_path / "file").write_text("")
+    folders = [tmp_path / "file" / "1", tmp_path / "2", tmp_path / "file" / "3"]
+    monkeypatch.setattr(user_settings.settings, "_backup_paths", folders)
+    return folders
+
+
+def _assert_backed_up_with_warning(
+    app: App, path: Path, backup_folders: list[Path]
+) -> None:
+    (backup,) = backup_folders[1].glob(f"{path.stem}_*.json")
+    assert backup.read_bytes() == path.read_bytes()
+    (warning,) = app.errors
+    assert [str(folder) in str(warning) for folder in backup_folders] == [
+        True,
+        False,
+        True,
+    ]
+
+
+def test_load_with_failing_backup_folders(
+    app: App, tmp_path: Path, backup_folders: list[Path]
+) -> None:
+    """Unavailable backup folders do not prevent opening a file."""
+
+    _write_file(tmp_path / "a.json", "A")
+
+    assert app.load(tmp_path / "a.json")
+
+    assert app.payees == ["A"]
+    _assert_backed_up_with_warning(app, tmp_path / "a.json", backup_folders)
+
+
+def test_save_with_failing_backup_folders(
+    app: App, tmp_path: Path, backup_folders: list[Path]
+) -> None:
+    """The operation waiting for a save continues even if the backup fails."""
+
+    app.save_as(tmp_path / "a.json")
+    app.errors.clear()
+    for backup in backup_folders[1].glob("a_*.json"):
+        backup.unlink()
+    app.edit("A")
+    warnings_before_callback: list[int] = []
+
+    app.save(callback=lambda: warnings_before_callback.append(len(app.errors)))
+
+    assert warnings_before_callback == [1]
+    assert not app.presenter.unsaved_changes
+    assert _read_payees(tmp_path / "a.json") == ["A"]
+    _assert_backed_up_with_warning(app, tmp_path / "a.json", backup_folders)
