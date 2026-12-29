@@ -29,6 +29,8 @@ from src.views.dialogs.password_dialog import PasswordDialog
 from src.views.utilities.handle_exception import display_error_message
 lazy from src.views.main_view import MainView
 
+MAX_RECENT_FILES = 10
+
 
 class FileOperation(Enum):
     LOAD = auto()
@@ -94,6 +96,7 @@ class LoadFileWorker(QObject):
     def __init__(self, parent: QObject | None = None) -> None:
         super().__init__(parent)
         self.path: Path
+        self.as_template: bool
         self.encryption_session: EncryptionSession
 
     def run(self) -> None:
@@ -229,14 +232,20 @@ class FilePresenter:
         self._save_to_file(record_keeper, path, encryption_session, callback=callback)
         return True
 
-    def load_from_file(self, path: str | Path | None = None) -> bool:
+    def load_from_file(
+        self, path: str | Path | None = None, *, as_template: bool = False
+    ) -> bool:
+        """A file loaded as a template is never written to. The user must choose
+        where to save the data."""
+
         logging.debug("Load from file initiated")
         if self._is_operation_running:
             logging.warning("Load from file refused: another operation is running")
             return False
 
         if not self.check_for_unsaved_changes(
-            "Load File", callback=lambda: self.load_from_file(path)
+            "Load File",
+            callback=lambda: self.load_from_file(path, as_template=as_template),
         ):
             return False
         if path is None:
@@ -251,6 +260,7 @@ class FilePresenter:
         path = Path(path).absolute()
         logging.debug(f"File path: {path}")
         if not path.exists():
+            self._remove_recent_path(path)
             display_error_message(f"File does not exist: {path}")
             return False
 
@@ -259,7 +269,7 @@ class FilePresenter:
             return False  # Password required, but not provided
 
         self._back_up_file(path)
-        self._open_file(path, encryption_session)
+        self._open_file(path, encryption_session, as_template=as_template)
         return True
 
     def load_most_recent_file(self) -> bool:
@@ -326,7 +336,13 @@ class FilePresenter:
         logging.info(f"Operation '{operation}' cancelled")
         return False
 
-    def _open_file(self, path: Path, encryption_session: EncryptionSession) -> None:
+    def _open_file(
+        self,
+        path: Path,
+        encryption_session: EncryptionSession,
+        *,
+        as_template: bool,
+    ) -> None:
         self._busy_indicator = create_multi_step_busy_indicator(
             self._view, "Loading data, please wait...", 100, "Deserializing data..."
         )
@@ -334,6 +350,7 @@ class FilePresenter:
         self._worker = LoadFileWorker()
         self._worker.moveToThread(self._thread)
         self._worker.path = path
+        self._worker.as_template = as_template
         self._worker.encryption_session = encryption_session
         self._thread.started.connect(self._worker.run)
         self._worker.finished.connect(self._file_load_completed)
@@ -370,16 +387,19 @@ class FilePresenter:
         record_keeper = self._worker.record_keeper
         self._stop_worker_thread()
 
-        self._current_file_path = self._worker.path
+        path = self._worker.path
+        as_template = self._worker.as_template
+        self._current_file_path = None if as_template else path
         self._encryption_session = self._worker.encryption_session
         self.event_load_record_keeper(record_keeper)
 
         self.update_unsaved_changes(unsaved_changes=False)
 
-        self._add_recent_path(self._current_file_path)
+        if not as_template:
+            self._add_recent_path(path)
 
         logging.info(
-            f"File loaded: {self._current_file_path}, version={data['version']}, "
+            f"File loaded: {path}, {as_template=}, version={data['version']}, "
             f"datetime_saved={data['datetime_saved']}, "
             f"Currencies: {len(record_keeper.currencies)}, "
             f"Exchange Rates: {len(record_keeper.exchange_rates)}, "
@@ -395,17 +415,20 @@ class FilePresenter:
 
     def _worker_operation_failed(self) -> None:
         self._view.set_item_view_update_state(enabled=True)
-        exception = self._worker.exception
-        path = self._worker.path
+        worker = self._worker
+        exception = worker.exception
+        path = worker.path
         self._stop_worker_thread()
         self._busy_indicator.close()
-        if isinstance(exception, InvalidTag):
+        if isinstance(worker, LoadFileWorker) and isinstance(exception, InvalidTag):
             display_error_message(
                 "Decryption failed, please check password and try again."
             )
             encryption_session = self._get_encryption_session(path, FileOperation.LOAD)
             if encryption_session is not None:
-                self._open_file(path, encryption_session)
+                self._open_file(
+                    path, encryption_session, as_template=worker.as_template
+                )
         else:
             handle_exception(exception)
 
@@ -463,6 +486,7 @@ class FilePresenter:
         self.update_unsaved_changes(unsaved_changes=False)
 
         logging.info(f"File saved: {self._current_file_path}")
+        self._add_recent_path(self._current_file_path)
         self._back_up_file(self._current_file_path)
 
         if callback is not None:
@@ -509,8 +533,20 @@ class FilePresenter:
         if path in self._recent_paths:
             self._recent_paths.remove(path)
         self._recent_paths.insert(0, path)
+        del self._recent_paths[MAX_RECENT_FILES:]
+        self._recent_paths_changed()
 
-        self._save_recent_paths()
+    def _remove_recent_path(self, path: Path) -> None:
+        if path in self._recent_paths:
+            logging.debug(f"Removing a Recent File: {path}")
+            self._recent_paths.remove(path)
+            self._recent_paths_changed()
+
+    def _recent_paths_changed(self) -> None:
+        try:
+            self._save_recent_paths()
+        except OSError:  # not worth interrupting a load or save
+            logging.exception("Recent Files could not be saved")
         self._update_recent_paths_menu()
 
     def _update_recent_paths_menu(self) -> None:
