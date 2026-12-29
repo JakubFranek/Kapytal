@@ -1,15 +1,18 @@
 import csv
 import json
 import logging
+from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
+lazy from collections.abc import Collection
 
 from src.models.custom_exceptions import NotFoundError
 from src.models.model_objects.attributes import CategoryType
 from src.models.model_objects.cash_objects import CashAccount, CashTransactionType
-from src.models.user_settings.user_settings import settings
+from src.models.model_objects.currency_objects import CurrencyError
+from src.models.user_settings import user_settings
 from src.presenters.dialog.transaction_dialog_presenter import (
     TransactionDialogPresenter,
 )
@@ -17,6 +20,19 @@ from src.presenters.utilities.handle_exception import handle_exception
 from src.views.dialogs.import_transactions_dialog import ImportTransactionsDialog
 from src.views.utilities.handle_exception import display_error_message
 lazy from src.models.model_objects.currency_objects import Currency
+
+MAX_DISPLAYED_ERRORS = 10
+
+
+@dataclass(frozen=True)
+class _Row:
+    description: str
+    datetime_: datetime
+    amount: Decimal
+    payee: str
+    category: str
+    tag: str
+    iban_account_path: str  # empty if the IBAN does not belong to any Cash Account
 
 
 class ImportTransactionsDialogPresenter(TransactionDialogPresenter):
@@ -53,93 +69,134 @@ class ImportTransactionsDialogPresenter(TransactionDialogPresenter):
         path_import_profile = Path(self._dialog.path_import_profile)
         path_payee_map = Path(self._dialog.path_payee_mapping)
 
-        try:
-            profile_dict = _read_json(path_import_profile)
-            payee_map = _read_json(path_payee_map)
-            column_dict = profile_dict["columns"]
-        except Exception as exception:
-            handle_exception(exception)
-            return
-
-        transactions_added = 0
-
         if not path_transaction_data.exists():
             display_error_message(
                 f"Could not find transaction data at {path_transaction_data}.",
                 title="Error",
             )
             return
-        with path_transaction_data.open(
-            encoding=profile_dict["encoding"]
-        ) as transaction_data_file:
-            reader = csv.reader(
-                transaction_data_file,
-                delimiter=profile_dict["column_delimiter"],
-                quotechar=profile_dict["quote_char"],  # TODO: test this
+
+        try:
+            profile_dict = _read_json(path_import_profile)
+            payee_map = _read_json(path_payee_map)
+            column_dict = profile_dict["columns"]
+            csv_rows = _read_csv(path_transaction_data, profile_dict)
+        except Exception as exception:
+            handle_exception(exception)
+            return
+
+        rows: list[tuple[int, _Row]] = []
+        errors: list[str] = []
+        for line, csv_row in csv_rows:
+            try:
+                row = self._parse_row(csv_row, column_dict, payee_map, currency)
+            except Exception as exception:
+                errors.append(_describe_error(line, exception))
+                continue
+            if row.amount == 0:
+                logging.info(f"Skipping line {line}, its amount is zero")
+                continue
+            rows.append((line, row))
+
+        if errors:
+            _display_row_errors(errors)
+            return
+        if not rows:
+            display_error_message(
+                "There are no Transactions to import in the selected file.",
+                title="Warning",
             )
-            if profile_dict["has_header"]:
-                next(reader)
-            for row in reader:
-                try:
-                    date_str = _parse_field(row, column_dict["date"])
-                    datetime_ = _parse_date(date_str, column_dict["date"])
-                    datetime_ = datetime_.astimezone(settings.time_zone)
+            return
 
-                    description = _parse_field(row, column_dict["description"])
-                    amount = _parse_amount(
-                        _parse_field(row, column_dict["amount"]), column_dict["amount"]
-                    )
-                    iban = _parse_field(row, column_dict["iban"])
-                    payee = _parse_field(row, column_dict["payee"])
-                    payee = payee_map.get(
-                        payee, payee
-                    )  # Replace payee with mapped payee
-                    category = _parse_field(row, column_dict["category"])
-                    tag = _parse_field(row, column_dict["tag"])
+        if not self._add_rows(rows, currency, cash_account_path):
+            return
 
-                    iban_account_path = (
-                        self._get_account_path_from_iban(iban) if iban else ""
-                    )
-                    if iban_account_path:
-                        # IBAN account found, this is going to be a Cash Transfer
-                        self._add_cash_transfer(
-                            description=description,
-                            datetime_=datetime_,
-                            amount=amount,
-                            currency=currency,
-                            cash_account_path=cash_account_path,
-                            iban_account_path=iban_account_path,
-                            tag=tag,
-                        )
-                    else:
-                        # IBAN account not found, this is going to be a Cash Transaction
-                        self._add_cash_transaction(
-                            description=description,
-                            datetime_=datetime_,
-                            amount=amount,
-                            currency=currency,
-                            cash_account_path=cash_account_path,
-                            payee=payee,
-                            category=category,
-                            tag=tag,
-                        )
-
-                    transactions_added += 1
-                except Exception as exception:
-                    handle_exception(exception)
-                    break  # Stop adding transactions upon error
-
-        self.event_pre_add(transactions_added)
+        self.event_pre_add(len(rows))
         self.event_update_model()
         self.event_post_add()
         self._dialog.close()
         self.event_data_changed()
 
-    def _get_account_path_from_iban(self, iban: str) -> str:
+    def _parse_row(
+        self,
+        csv_row: list[str],
+        column_dict: dict[str, Any],
+        payee_map: dict[str, str],
+        currency: Currency,
+    ) -> _Row:
+        date_str = _parse_field(csv_row, column_dict["date"])
+        datetime_ = _parse_date(date_str, column_dict["date"])
+        amount = _parse_amount(
+            _parse_field(csv_row, column_dict["amount"]), column_dict["amount"]
+        )
+        payee = _parse_field(csv_row, column_dict["payee"])
+
+        iban = _parse_field(csv_row, column_dict["iban"])
+        iban_account = self._get_account_from_iban(iban) if iban else None
+        if iban_account is not None and iban_account.currency != currency:
+            raise CurrencyError(
+                f"This is a transfer between {currency.code} and "
+                f"'{iban_account.path}', which uses {iban_account.currency.code}. The "
+                "file contains only one of the two amounts, so please remove the line "
+                "and add the Cash Transfer manually."
+            )
+
+        return _Row(
+            description=_parse_field(csv_row, column_dict["description"]),
+            datetime_=datetime_.replace(tzinfo=user_settings.settings.time_zone),
+            amount=amount,
+            payee=payee_map.get(payee, payee),  # Replace payee with mapped payee
+            category=_parse_field(csv_row, column_dict["category"]),
+            tag=_parse_field(csv_row, column_dict["tag"]),
+            iban_account_path=iban_account.path if iban_account is not None else "",
+        )
+
+    def _add_rows(
+        self, rows: Collection[tuple[int, _Row]], currency: Currency, account_path: str
+    ) -> bool:
+        """Adds all rows, or none of them if any row is refused."""
+
+        n_before = len(self._record_keeper.transactions)
+        for line, row in rows:
+            try:
+                if row.iban_account_path:
+                    # IBAN account found, this is going to be a Cash Transfer
+                    self._add_cash_transfer(
+                        description=row.description,
+                        datetime_=row.datetime_,
+                        amount=row.amount,
+                        currency=currency,
+                        cash_account_path=account_path,
+                        iban_account_path=row.iban_account_path,
+                        tag=row.tag,
+                    )
+                else:
+                    # IBAN account not found, this is going to be a Cash Transaction
+                    self._add_cash_transaction(
+                        description=row.description,
+                        datetime_=row.datetime_,
+                        amount=row.amount,
+                        currency=currency,
+                        cash_account_path=account_path,
+                        payee=row.payee,
+                        category=row.category,
+                        tag=row.tag,
+                    )
+            except Exception as exception:
+                logging.exception(f"Adding line {line} failed, import is reverted")
+                added = self._record_keeper.transactions[n_before:]
+                self._record_keeper.remove_transactions([t.uuid for t in added])
+                # New Payees, Categories and Tags are not removed
+                self.event_data_changed()
+                _display_row_errors([_describe_error(line, exception)])
+                return False
+        return True
+
+    def _get_account_from_iban(self, iban: str) -> CashAccount | None:
         for account in self._record_keeper.cash_accounts:
             if account.iban == iban:
-                return account.path
-        return ""
+                return account
+        return None
 
     def _add_cash_transaction(
         self,
@@ -225,7 +282,36 @@ def _read_json(path: Path) -> dict[str, Any]:
         return json.load(import_profile_file)
 
 
-def _parse_field(csv_row: str, profile: dict[str, Any]) -> str:
+def _read_csv(path: Path, profile: dict[str, Any]) -> list[tuple[int, list[str]]]:
+    """Returns the rows which are not empty, with their line numbers."""
+
+    with path.open(encoding=profile["encoding"], newline="") as file:
+        reader = csv.reader(
+            file,
+            delimiter=profile["column_delimiter"],
+            quotechar=profile["quote_char"],  # TODO: test this
+        )
+        if profile["has_header"]:
+            next(reader, None)
+        return [
+            (reader.line_num, row)
+            for row in reader
+            if any(field.strip() for field in row)
+        ]
+
+
+def _describe_error(line: int, exception: Exception) -> str:
+    return f"Line {line}: {type(exception).__name__}: {exception}"
+
+
+def _display_row_errors(errors: list[str]) -> None:
+    text = "\n".join(errors[:MAX_DISPLAYED_ERRORS])
+    if len(errors) > MAX_DISPLAYED_ERRORS:
+        text += f"\n... and {len(errors) - MAX_DISPLAYED_ERRORS} more"
+    display_error_message(f"No Transactions were imported.\n\n{text}", title="Error")
+
+
+def _parse_field(csv_row: list[str], profile: dict[str, Any]) -> str:
     # Constant value
     if "constant" in profile:
         return profile["constant"]
