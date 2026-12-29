@@ -1,11 +1,12 @@
 import itertools
 import logging
 from collections import defaultdict
+from contextlib import contextmanager
 from decimal import Decimal
 from types import MappingProxyType
 from typing import Any, TypeVar, overload
 from uuid import UUID
-lazy from collections.abc import Callable, Collection
+lazy from collections.abc import Callable, Collection, Generator
 lazy from datetime import datetime
 
 from src.models.base_classes.account import Account
@@ -263,18 +264,9 @@ class RecordKeeper:
         currency_code: str,
         shares_decimals: int,
     ) -> None:
-        if any(security.name == name for security in self._securities):
-            raise AlreadyExistsError(f"A Security with name='{name}' already exists.")
-        symbol_upper = symbol.upper()
-        if len(symbol_upper) != 0 and any(
-            security.symbol == symbol_upper for security in self._securities
-        ):
-            raise AlreadyExistsError(
-                f"A Security with symbol='{symbol_upper}' already exists."
-            )
-
+        self._check_security_exists(name, symbol)
         currency = self.get_currency(currency_code)
-        security = Security(name, symbol_upper, type_, currency, shares_decimals)
+        security = Security(name, symbol, type_, currency, shares_decimals)
         self._securities.append(security)
 
     def add_category(
@@ -355,29 +347,30 @@ class RecordKeeper:
         tag_name_amount_pairs: Collection[tuple[str, Decimal]],
     ) -> None:
         account = self.get_account(account_path, CashAccount)
-        payee = self.get_or_make_attribute(payee_name, AttributeType.PAYEE)
+        with self._removing_new_items_on_error():
+            payee = self.get_or_make_attribute(payee_name, AttributeType.PAYEE)
 
-        tag_amount_pairs = self._create_tag_amount_pairs(
-            tag_name_amount_pairs, account.currency
-        )
-        category_type = (
-            CategoryType.INCOME
-            if transaction_type == CashTransactionType.INCOME
-            else CategoryType.EXPENSE
-        )
-        category_amount_pairs = self._create_category_amount_pairs(
-            category_path_amount_pairs, category_type, account.currency
-        )
+            tag_amount_pairs = self._create_tag_amount_pairs(
+                tag_name_amount_pairs, account.currency
+            )
+            category_type = (
+                CategoryType.INCOME
+                if transaction_type == CashTransactionType.INCOME
+                else CategoryType.EXPENSE
+            )
+            category_amount_pairs = self._create_category_amount_pairs(
+                category_path_amount_pairs, category_type, account.currency
+            )
 
-        transaction = CashTransaction(
-            description=description,
-            datetime_=datetime_,
-            type_=transaction_type,
-            account=account,
-            payee=payee,
-            category_amount_pairs=category_amount_pairs,
-            tag_amount_pairs=tag_amount_pairs,
-        )
+            transaction = CashTransaction(
+                description=description,
+                datetime_=datetime_,
+                type_=transaction_type,
+                account=account,
+                payee=payee,
+                category_amount_pairs=category_amount_pairs,
+                tag_amount_pairs=tag_amount_pairs,
+            )
         self._transactions.append(transaction)
         self._cash_transactions.append(transaction)
         self._transactions_uuid_dict[transaction.uuid] = transaction
@@ -439,25 +432,26 @@ class RecordKeeper:
         refunded_account = self.get_account(refunded_account_path, CashAccount)
 
         category_type = CategoryType.EXPENSE
-        category_amount_pairs = self._create_category_amount_pairs(
-            category_path_amount_pairs, category_type, refunded_account.currency
-        )
+        with self._removing_new_items_on_error():
+            category_amount_pairs = self._create_category_amount_pairs(
+                category_path_amount_pairs, category_type, refunded_account.currency
+            )
 
-        tag_amount_pairs = self._create_tag_amount_pairs(
-            tag_name_amount_pairs, refunded_account.currency
-        )
+            tag_amount_pairs = self._create_tag_amount_pairs(
+                tag_name_amount_pairs, refunded_account.currency
+            )
 
-        payee = self.get_or_make_attribute(payee_name, AttributeType.PAYEE)
+            payee = self.get_or_make_attribute(payee_name, AttributeType.PAYEE)
 
-        refund = RefundTransaction(
-            description=description,
-            datetime_=datetime_,
-            account=refunded_account,
-            refunded_transaction=refunded_transaction,
-            category_amount_pairs=category_amount_pairs,
-            tag_amount_pairs=tag_amount_pairs,
-            payee=payee,
-        )
+            refund = RefundTransaction(
+                description=description,
+                datetime_=datetime_,
+                account=refunded_account,
+                refunded_transaction=refunded_transaction,
+                category_amount_pairs=category_amount_pairs,
+                tag_amount_pairs=tag_amount_pairs,
+                payee=payee,
+            )
         self._transactions.append(refund)
         self._refund_transactions.append(refund)
         self._transactions_uuid_dict[refund.uuid] = refund
@@ -570,76 +564,79 @@ class RecordKeeper:
         else:
             account = None
 
-        if payee_name is not None:
-            payee = self.get_or_make_attribute(payee_name, AttributeType.PAYEE)
-        else:
-            payee = None
+        with self._removing_new_items_on_error():
+            if payee_name is not None:
+                payee = self.get_or_make_attribute(payee_name, AttributeType.PAYEE)
+            else:
+                payee = None
 
-        if not all(
-            transaction.currency == transactions[0].currency
-            for transaction in transactions
-        ):
-            currency = None
-            if category_path_amount_pairs is not None and not all(
-                amount is None for _, amount in category_path_amount_pairs
+            if not all(
+                transaction.currency == transactions[0].currency
+                for transaction in transactions
             ):
-                raise ValueError(
-                    "If CashTransaction of various Currencies are edited, "
-                    "all Category amounts must be None."
+                currency = None
+                if category_path_amount_pairs is not None and not all(
+                    amount is None for _, amount in category_path_amount_pairs
+                ):
+                    raise ValueError(
+                        "If CashTransaction of various Currencies are edited, "
+                        "all Category amounts must be None."
+                    )
+                if tag_name_amount_pairs is not None and not all(
+                    amount is None for _, amount in tag_name_amount_pairs
+                ):
+                    raise ValueError(
+                        "If CashTransaction of various Currencies are edited, "
+                        "all Tag amounts must be None."
+                    )
+                if account is not None:
+                    raise ValueError(
+                        "If CashTransaction of various Currencies are edited, "
+                        "'account_path' must be None."
+                    )
+            else:
+                currency = (
+                    account.currency
+                    if account is not None
+                    else transactions[0].currency
                 )
-            if tag_name_amount_pairs is not None and not all(
-                amount is None for _, amount in tag_name_amount_pairs
-            ):
-                raise ValueError(
-                    "If CashTransaction of various Currencies are edited, "
-                    "all Tag amounts must be None."
+
+            if category_path_amount_pairs is not None:
+                _transaction_type = (
+                    transaction_type
+                    if transaction_type is not None
+                    else transactions[0].type_
                 )
-            if account is not None:
-                raise ValueError(
-                    "If CashTransaction of various Currencies are edited, "
-                    "'account_path' must be None."
+                category_type = (
+                    CategoryType.INCOME
+                    if _transaction_type == CashTransactionType.INCOME
+                    else CategoryType.EXPENSE
                 )
-        else:
-            currency = (
-                account.currency if account is not None else transactions[0].currency
-            )
+                category_amount_pairs = self._create_category_amount_pairs(
+                    category_path_amount_pairs, category_type, currency
+                )
+            else:
+                category_amount_pairs = None
 
-        if category_path_amount_pairs is not None:
-            _transaction_type = (
-                transaction_type
-                if transaction_type is not None
-                else transactions[0].type_
-            )
-            category_type = (
-                CategoryType.INCOME
-                if _transaction_type == CashTransactionType.INCOME
-                else CategoryType.EXPENSE
-            )
-            category_amount_pairs = self._create_category_amount_pairs(
-                category_path_amount_pairs, category_type, currency
-            )
-        else:
-            category_amount_pairs = None
+            if tag_name_amount_pairs is not None:
+                tag_amount_pairs = self._create_tag_amount_pairs(
+                    tag_name_amount_pairs, currency
+                )
+            else:
+                tag_amount_pairs = None
 
-        if tag_name_amount_pairs is not None:
-            tag_amount_pairs = self._create_tag_amount_pairs(
-                tag_name_amount_pairs, currency
-            )
-        else:
-            tag_amount_pairs = None
-
-        states = [
-            transaction.validate_attributes(
-                description=description,
-                datetime_=datetime_,
-                type_=transaction_type,
-                account=account,
-                category_amount_pairs=category_amount_pairs,
-                tag_amount_pairs=tag_amount_pairs,
-                payee=payee,
-            )
-            for transaction in transactions
-        ]
+            states = [
+                transaction.validate_attributes(
+                    description=description,
+                    datetime_=datetime_,
+                    type_=transaction_type,
+                    account=account,
+                    category_amount_pairs=category_amount_pairs,
+                    tag_amount_pairs=tag_amount_pairs,
+                    payee=payee,
+                )
+                for transaction in transactions
+            ]
 
         for transaction, state in zip(transactions, states, strict=True):
             self._remove_description(transaction.description)
@@ -753,49 +750,48 @@ class RecordKeeper:
         else:
             account = None
 
-        if payee_name is not None:
-            payee = self.get_or_make_attribute(payee_name, AttributeType.PAYEE)
-        else:
-            payee = None
+        with self._removing_new_items_on_error():
+            if payee_name is not None:
+                payee = self.get_or_make_attribute(payee_name, AttributeType.PAYEE)
+            else:
+                payee = None
 
-        currency = account.currency if account is not None else refunds[0].currency
+            currency = account.currency if account is not None else refunds[0].currency
 
-        if category_path_amount_pairs is not None:
-            category_amount_pairs = self._create_category_amount_pairs(
-                category_path_amount_pairs, CategoryType.EXPENSE, currency
-            )
-        else:
-            category_amount_pairs = None
+            if category_path_amount_pairs is not None:
+                category_amount_pairs = self._create_category_amount_pairs(
+                    category_path_amount_pairs, CategoryType.EXPENSE, currency
+                )
+            else:
+                category_amount_pairs = None
 
-        if tag_name_amount_pairs is not None:
-            tag_amount_pairs = self._create_tag_amount_pairs(
-                tag_name_amount_pairs, currency
-            )
-        else:
-            tag_amount_pairs = None
+            if tag_name_amount_pairs is not None:
+                tag_amount_pairs = self._create_tag_amount_pairs(
+                    tag_name_amount_pairs, currency
+                )
+            else:
+                tag_amount_pairs = None
 
-        for refund in refunds:
-            refund.validate_attributes(
-                description=description,
-                datetime_=datetime_,
-                account=account,
-                category_amount_pairs=category_amount_pairs,
-                tag_amount_pairs=tag_amount_pairs,
-                payee=payee,
-            )
+            old_states = [refund.validate_attributes() for refund in refunds]
+            try:
+                # each refund is validated against the already edited ones, because
+                # refunds of one CashTransaction limit each other
+                for refund in refunds:
+                    refund.set_attributes(
+                        description=description,
+                        datetime_=datetime_,
+                        account=account,
+                        category_amount_pairs=category_amount_pairs,
+                        tag_amount_pairs=tag_amount_pairs,
+                        payee=payee,
+                    )
+            except Exception:
+                for refund, state in zip(refunds, old_states, strict=True):
+                    refund.apply_state(state)
+                raise
 
-        # Refunds of one CashTransaction limit each other, so set_attributes
-        # validates each refund again, against the already edited ones
-        for refund in refunds:
-            self._remove_description(refund.description)
-            refund.set_attributes(
-                description=description,
-                datetime_=datetime_,
-                account=account,
-                category_amount_pairs=category_amount_pairs,
-                tag_amount_pairs=tag_amount_pairs,
-                payee=payee,
-            )
+        for refund, state in zip(refunds, old_states, strict=True):
+            self._remove_description(state.description)
             self._add_description(refund.description)
 
     def edit_security_transactions(
@@ -982,6 +978,11 @@ class RecordKeeper:
                 )
             ancestor = ancestor.parent
 
+        if new_parent is not None and new_parent.type_ != edited_category.type_:
+            raise ValueError(
+                "A Category cannot be moved under a Category of a different type."
+            )
+
         edited_category.name = name
         self._edit_category_parent(
             category=edited_category, new_parent=new_parent, index=index
@@ -1040,26 +1041,25 @@ class RecordKeeper:
         type_: str | None = None,
     ) -> None:
         edited_security = self.get_security_by_uuid(uuid_)
-        if name is not None:
-            if any(
-                security.name == name and security.uuid != uuid_
-                for security in self._securities
-            ):
-                raise AlreadyExistsError(
-                    f"A Security with name='{name}' already exists."
-                )
-            edited_security.name = name
-        if symbol is not None:
-            if any(
-                security.symbol == symbol and security.uuid != uuid_
-                for security in self._securities
-            ):
-                raise AlreadyExistsError(
-                    f"A Security with symbol='{symbol}' already exists."
-                )
-            edited_security.symbol = symbol
-        if type_ is not None:
-            edited_security.type_ = type_
+        if name is None:
+            name = edited_security.name
+        if symbol is None:
+            symbol = edited_security.symbol
+        if type_ is None:
+            type_ = edited_security.type_
+
+        self._check_security_exists(name, symbol, ignored=edited_security)
+        # a temporary Security validates all values before any of them is set
+        Security(
+            name,
+            symbol,
+            type_,
+            edited_security.currency,
+            edited_security.shares_decimals,
+        )
+        edited_security.name = name
+        edited_security.symbol = symbol
+        edited_security.type_ = type_
 
     def edit_cash_account(
         self,
@@ -1074,11 +1074,13 @@ class RecordKeeper:
             self._check_account_exists(new_path)
         edited_account = self.get_account(current_path, CashAccount)
         new_parent = self.get_account_group_or_none(parent_path)
+        currency = edited_account.currency
+        new_initial_balance = CashAmount(initial_balance, currency)
+        # a temporary CashAccount validates all values before any of them is set
+        CashAccount(name, currency, new_initial_balance, iban)
         edited_account.name = name
         edited_account.iban = iban
-        edited_account.initial_balance = CashAmount(
-            initial_balance, edited_account.currency
-        )
+        edited_account.initial_balance = new_initial_balance
         self._edit_account_item_parent(
             item=edited_account, new_parent=new_parent, index=index
         )
@@ -1149,11 +1151,20 @@ class RecordKeeper:
         method_name: str,
     ) -> None:
         transactions = self._get_transactions(transaction_uuids, Transaction)
+        if any(
+            isinstance(transaction, RefundTransaction)
+            or (isinstance(transaction, CashTransaction) and transaction.is_refunded)
+            for transaction in transactions
+        ):
+            raise InvalidOperationError(
+                "Tags of refunds and of refunded CashTransactions cannot be changed."
+            )
 
-        tags = [
-            self.get_or_make_attribute(tag_name, AttributeType.TAG)
-            for tag_name in tag_names
-        ]
+        with self._removing_new_items_on_error():
+            tags = [
+                self.get_or_make_attribute(tag_name, AttributeType.TAG)
+                for tag_name in tag_names
+            ]
         for transaction in transactions:
             method = getattr(transaction, method_name)
             method(tags)
@@ -1197,7 +1208,19 @@ class RecordKeeper:
         to_remove = set(transactions)
         types_of_removed_transactions = {type(transaction) for transaction in to_remove}
 
-        for transaction in to_remove:
+        if any(
+            isinstance(transaction, CashTransaction)
+            and not to_remove.issuperset(transaction.refunds)
+            for transaction in to_remove
+        ):
+            raise InvalidOperationError(
+                "Refunded CashTransaction cannot be deleted. Delete the refunds first."
+            )
+
+        # refunds must be removed before the refunded transactions
+        for transaction in sorted(
+            to_remove, key=lambda t: not isinstance(t, RefundTransaction)
+        ):
             transaction.prepare_for_deletion()
             del self._transactions_uuid_dict[transaction.uuid]
             self._remove_description(transaction.description)
@@ -1913,6 +1936,50 @@ class RecordKeeper:
     def _check_account_exists(self, path: str) -> None:
         if any(account.path == path for account in self._accounts):
             raise AlreadyExistsError(f"An Account with path={path} already exists.")
+
+    def _check_security_exists(
+        self, name: str, symbol: str, *, ignored: Security | None = None
+    ) -> None:
+        """Raises an error if the name or the symbol is used by another Security. Any
+        number of Securities can be without a symbol."""
+
+        symbol_upper = symbol.upper()  # symbols are saved in upper case
+        for security in self._securities:
+            if security is ignored:
+                continue
+            if security.name == name:
+                raise AlreadyExistsError(
+                    f"A Security with name='{name}' already exists."
+                )
+            if symbol_upper and security.symbol == symbol_upper:
+                raise AlreadyExistsError(
+                    f"A Security with symbol='{symbol_upper}' already exists."
+                )
+
+    @contextmanager
+    def _removing_new_items_on_error(self) -> Generator[None]:
+        """If an error is raised within the context, removes Payees, Tags and
+        Categories which were created there. They must not be used by any
+        Transaction at that point."""
+
+        item_lists = (
+            self._payees,
+            self._tags,
+            self._categories,
+            self._root_income_categories,
+            self._root_expense_categories,
+            self._root_dual_purpose_categories,
+        )
+        lengths = [len(items) for items in item_lists]
+        n_categories = len(self._categories)
+        try:
+            yield
+        except Exception:
+            for category in reversed(self._categories[n_categories:]):
+                category.parent = None
+            for items, length in zip(item_lists, lengths, strict=True):
+                del items[length:]  # new items are always added to the end
+            raise
 
     @overload
     def _create_category_amount_pairs(
