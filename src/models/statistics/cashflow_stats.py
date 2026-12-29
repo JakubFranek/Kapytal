@@ -100,13 +100,15 @@ def calculate_cash_flow(
     start_date: date | None = None,
     end_date: date | None = None,
 ) -> CashFlowStats:
+    """Transactions after the end date are skipped."""
+
     stats = CashFlowStats(base_currency)
 
     transactions = sorted(transactions, key=lambda x: x.chronological_key)
-    if start_date is None:
-        start_date = transactions[0].date_
     if end_date is None:
         end_date = transactions[-1].date_
+    if start_date is None:
+        start_date = min(transactions[0].date_, end_date)
 
     start_balance = base_currency.zero_amount
     end_balance = base_currency.zero_amount
@@ -131,7 +133,9 @@ def calculate_cash_flow(
 
     for transaction in transactions:
         date_ = transaction.date_
-        if date_ < start_date or date_ > end_date:
+        if date_ > end_date:
+            break
+        if date_ < start_date:
             raise ValueError(f"Unexpected Transaction date: {date_}")
         if isinstance(transaction, CashTransaction):
             if transaction.type_ == CashTransactionType.INCOME:
@@ -161,48 +165,28 @@ def calculate_cash_flow(
                 )
                 stats.inward_transfers.transactions.add(transaction)
         elif isinstance(transaction, SecurityTransaction):
-            if (
-                transaction.cash_account in accounts
-                and transaction.security_account in accounts
-            ):
-                if transaction.type_ == SecurityTransactionType.BUY:
-                    delta_security -= transaction.amount.convert(base_currency, date_)
-                else:
-                    delta_security += transaction.amount.convert(base_currency, date_)
-            elif transaction.cash_account in accounts:
-                if transaction.type_ == SecurityTransactionType.BUY:
-                    stats.outward_transfers.balance += transaction.amount.convert(
-                        base_currency, date_
-                    )
-                    stats.outward_transfers.transactions.add(transaction)
-                else:
-                    stats.inward_transfers.balance += transaction.amount.convert(
-                        base_currency, date_
-                    )
-                    stats.inward_transfers.transactions.add(transaction)
-            elif transaction.type_ == SecurityTransactionType.BUY:
-                stats.inward_transfers.balance += transaction.amount.convert(
-                    base_currency, date_
-                )
-                stats.inward_transfers.transactions.add(transaction)
+            amount = transaction.amount.convert(base_currency, date_)
+            is_buy = transaction.type_ == SecurityTransactionType.BUY
+            if transaction.security_account in accounts:
+                delta_security += -amount if is_buy else amount
+                if transaction.cash_account in accounts:
+                    continue
+                flow = stats.inward_transfers if is_buy else stats.outward_transfers
             else:
-                stats.outward_transfers.balance += transaction.amount.convert(
-                    base_currency, date_
-                )
-                stats.outward_transfers.transactions.add(transaction)
+                flow = stats.outward_transfers if is_buy else stats.inward_transfers
+            flow.balance += amount
+            flow.transactions.add(transaction)
         elif isinstance(transaction, SecurityTransfer):
             if transaction.sender in accounts and transaction.recipient in accounts:
-                pass
-            elif transaction.sender in accounts:
-                shares = transaction.shares
-                security = transaction.security
-                amount = shares * security.get_price(date_)
+                continue
+            price = transaction.security.get_price(date_)
+            amount = (transaction.shares * price).convert(base_currency, date_)
+            if transaction.sender in accounts:
+                delta_security += amount
                 stats.outward_transfers.balance += amount
                 stats.outward_transfers.transactions.add(transaction)
             else:
-                shares = transaction.shares
-                security = transaction.security
-                amount = shares * security.get_price(date_)
+                delta_security -= amount
                 stats.inward_transfers.balance += amount
                 stats.inward_transfers.transactions.add(transaction)
 
@@ -240,8 +224,9 @@ def calculate_periodic_cash_flow(
     end_date: date | None,
 ) -> tuple[CashFlowStats, ...]:
     transactions = sorted(transactions, key=lambda x: x.chronological_key)
-    start_date = transactions[0].date_ if start_date is None else start_date
     end_date = transactions[-1].date_ if end_date is None else end_date
+    if start_date is None:
+        start_date = min(transactions[0].date_, end_date)
 
     periods = get_periods(start_date, end_date, period_type)
     period_format = "%Y" if period_type == PeriodType.YEAR else "%b %Y"
@@ -252,6 +237,8 @@ def calculate_periodic_cash_flow(
 
     # separate transactions into bins by period
     for transaction in transactions:
+        if transaction.date_ > end_date:
+            break
         key = transaction.datetime_.strftime(period_format)
         period = periods[key]
         transactions_by_period[period].append(transaction)
@@ -281,6 +268,9 @@ def calculate_average_cash_flow(
     average = CashFlowStats(base_currency)
     average.period = "Average"
     periods = len(stats_list)
+    savings_rates = [
+        stats.savings_rate for stats in stats_list if not stats.savings_rate.is_nan()
+    ]
     for stats in stats_list:
         average.incomes += stats.incomes
         average.inward_transfers += stats.inward_transfers
@@ -295,8 +285,6 @@ def calculate_average_cash_flow(
         average.delta_performance += stats.delta_performance
         average.delta_performance_securities += stats.delta_performance_securities
         average.delta_performance_currencies += stats.delta_performance_currencies
-        if not stats.savings_rate.is_nan():
-            average.savings_rate += stats.savings_rate
 
     average.incomes /= periods
     average.inward_transfers /= periods
@@ -311,7 +299,11 @@ def calculate_average_cash_flow(
     average.delta_performance /= periods
     average.delta_performance_securities /= periods
     average.delta_performance_currencies /= periods
-    average.savings_rate /= periods
+    average.savings_rate = (
+        sum(savings_rates, start=Decimal(0)) / len(savings_rates)
+        if savings_rates
+        else Decimal("NaN")
+    )
 
     return average
 
