@@ -13,6 +13,7 @@ from src.presenters.file_presenter import (
 )
 from src.utilities import constants
 from src.utilities.atomic_write import write_atomically
+from src.utilities.general import backup_json_file
 
 resource = pytest.importorskip("resource")  # not available on Windows
 
@@ -71,6 +72,24 @@ def test_failed_save_keeps_the_original_file(
 
     assert path.read_text() == "original"
     assert list(tmp_path.iterdir()) == [path]  # no temporary file is left behind
+
+
+@pytest.mark.usefixtures("_full_disk")
+def test_failed_backup_leaves_no_incomplete_file(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A backup interrupted by a full disk must not look like a good backup."""
+
+    constants.set_app_root_path(tmp_path)
+    folder = tmp_path / "backups"
+    monkeypatch.setattr(user_settings.settings, "_backup_paths", [folder])
+    path = tmp_path / "file.json"
+    path.symlink_to(__file__)  # any file with more than 10 bytes
+
+    errors = backup_json_file(path)
+
+    assert list(errors) == [folder]
+    assert list(folder.iterdir()) == []
 
 
 def test_write(tmp_path: Path) -> None:

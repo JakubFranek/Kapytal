@@ -10,11 +10,14 @@ lazy from types import TracebackType
 
 from src.models.user_settings import user_settings
 from src.utilities import constants
+from src.utilities.atomic_write import write_atomically
 
 
-def backup_json_file(file_path: Path) -> None:
+def backup_json_file(file_path: Path) -> dict[Path, OSError]:
+    """Backs up the file to all backup directories. Returns the directories
+    where it failed and the reasons."""
+
     dt_now = datetime.now(user_settings.settings.time_zone)
-    size_limit = user_settings.settings.backups_max_size_bytes
 
     if file_path.name.endswith(".json.enc"):
         file_suffix = ".json.enc"
@@ -29,54 +32,70 @@ def backup_json_file(file_path: Path) -> None:
         file_name_stem + "_" + dt_now.strftime(constants.TIMESTAMP_FORMAT) + file_suffix
     )
 
+    errors: dict[Path, OSError] = {}
     for backup_directory in user_settings.settings.backup_paths:
-        backup_directory.mkdir(exist_ok=True, parents=True)
+        try:
+            _backup_json_file_to_directory(
+                file_path, backup_directory, backup_name, file_suffix
+            )
+        except OSError as error:
+            logging.exception(f"Backup of {file_path} to {backup_directory} failed")
+            errors[backup_directory] = error
+    return errors
 
-        backup_directory_readme = backup_directory / "README.md"
-        if not backup_directory_readme.exists():
-            readme_path = constants.app_root_path / "saved_data/backups/README.md"
-            if readme_path.exists():
-                shutil.copyfile(readme_path, backup_directory_readme)
-            else:
-                logging.warning(
-                    f"README.md not found in neither {constants.app_root_path} "
-                    f"nor {backup_directory}"
-                )
 
-        backup_path = backup_directory / backup_name
-        shutil.copyfile(file_path, backup_path)
-        logging.info(f"Backed up {file_path} to {backup_path}")
+def _backup_json_file_to_directory(
+    file_path: Path, backup_directory: Path, backup_name: str, file_suffix: str
+) -> None:
+    size_limit = user_settings.settings.backups_max_size_bytes
 
-        while True:
-            # Keep deleting backups until size limit is satisfied
+    backup_directory.mkdir(exist_ok=True, parents=True)
 
-            old_backup_paths = [
-                file_path
-                for file_path in backup_directory.iterdir()
-                if file_path.is_file()
-                and "".join(file_path.suffixes) in {".json", ".json.enc"}
-                and contains_timestamp(file_path, file_suffix)
-            ]
-            total_size = sum(f.stat().st_size for f in old_backup_paths if f.is_file())
+    backup_directory_readme = backup_directory / "README.md"
+    if not backup_directory_readme.exists():
+        readme_path = constants.app_root_path / "saved_data/backups/README.md"
+        if readme_path.exists():
+            shutil.copyfile(readme_path, backup_directory_readme)
+        else:
+            logging.warning(
+                f"README.md not found in neither {constants.app_root_path} "
+                f"nor {backup_directory}"
+            )
 
-            if len(old_backup_paths) == 1 and total_size > size_limit:
-                logging.warning(
-                    f"Only the latest backup is left, size limit of "
-                    f"{size_limit} bytes could not be reached: {backup_directory}"
-                )
-                break
+    backup_path = backup_directory / backup_name
+    write_atomically(backup_path, file_path.read_bytes())
+    logging.info(f"Backed up {file_path} to {backup_path}")
 
-            if total_size <= size_limit:
-                logging.debug(
-                    f"Backup size limit satisfied ({total_size} / "
-                    f"{size_limit} bytes): {backup_directory}"
-                )
-                break
+    while True:
+        # Keep deleting backups until size limit is satisfied
 
-            if total_size > size_limit:
-                oldest_backup = min(old_backup_paths, key=get_datetime_from_file_path)
-                logging.info(f"Removing oldest backup: {oldest_backup}")
-                oldest_backup.unlink()
+        old_backup_paths = [
+            file_path
+            for file_path in backup_directory.iterdir()
+            if file_path.is_file()
+            and "".join(file_path.suffixes) in {".json", ".json.enc"}
+            and contains_timestamp(file_path, file_suffix)
+        ]
+        total_size = sum(f.stat().st_size for f in old_backup_paths if f.is_file())
+
+        if len(old_backup_paths) == 1 and total_size > size_limit:
+            logging.warning(
+                f"Only the latest backup is left, size limit of "
+                f"{size_limit} bytes could not be reached: {backup_directory}"
+            )
+            break
+
+        if total_size <= size_limit:
+            logging.debug(
+                f"Backup size limit satisfied ({total_size} / "
+                f"{size_limit} bytes): {backup_directory}"
+            )
+            break
+
+        if total_size > size_limit:
+            oldest_backup = min(old_backup_paths, key=get_datetime_from_file_path)
+            logging.info(f"Removing oldest backup: {oldest_backup}")
+            oldest_backup.unlink()
 
 
 def contains_timestamp(path: Path, suffix: str) -> bool:

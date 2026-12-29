@@ -1,6 +1,6 @@
 import logging
+from pathlib import Path
 lazy from collections.abc import Collection
-lazy from pathlib import Path
 
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QAction, QCloseEvent, QIcon, QKeyEvent
@@ -95,6 +95,8 @@ class MainView(QMainWindow, Ui_MainWindow):
         # Known extensions to strip from the end (longer first)
         known_exts = sorted(ext_map.values(), key=len, reverse=True)
 
+        selected_path = path
+
         # Strip ANY known extension repeatedly (handles duplicates or wrong one)
         path_lowered = path.lower()
         changed = True
@@ -108,7 +110,16 @@ class MainView(QMainWindow, Ui_MainWindow):
                     break
 
         # Append the chosen extension once
-        return path + chosen_ext
+        path += chosen_ext
+
+        # The file dialog asked only about the path it returned
+        if (
+            path != selected_path
+            and Path(path).exists()
+            and not self._confirm_overwrite(path)
+        ):
+            return self.get_save_path()
+        return path
 
     def get_open_path(self) -> str:
         return QFileDialog.getOpenFileName(
@@ -150,6 +161,23 @@ class MainView(QMainWindow, Ui_MainWindow):
             QMessageBox.Icon.Question,
             "Quit?",
             "Do you want to quit Kapytal?",
+            (QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No),
+            self,
+        )
+        message_box.setWindowIcon(
+            QIcon(QMessageBox.standardIcon(QMessageBox.Icon.Question))
+        )
+        message_box.setDefaultButton(QMessageBox.StandardButton.No)
+        reply = message_box.exec()
+        return reply == QMessageBox.StandardButton.Yes
+
+    def _confirm_overwrite(self, path: str) -> bool:
+        """True: overwrite \n False: choose another file"""
+
+        message_box = QMessageBox(
+            QMessageBox.Icon.Question,
+            "Overwrite file?",
+            f"The file already exists:\n{path}\n\nDo you want to overwrite it?",
             (QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No),
             self,
         )
