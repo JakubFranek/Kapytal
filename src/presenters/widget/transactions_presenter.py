@@ -559,6 +559,7 @@ class TransactionsPresenter:
                 enable_find_related = True
 
         self._view.set_actions(
+            n_selected=len(transactions),
             enable_refund=enable_refund,
             enable_find_related=enable_find_related,
             enable_duplicate=enable_duplicate,
@@ -654,6 +655,7 @@ class TransactionsPresenter:
                 amount += _amount.convert(base_currency, transaction.date_)
             except ConversionFactorNotFoundError:
                 self._view.set_selected_amount(len(transactions), "N/A")
+                return
 
         self._view.set_selected_amount(len(transactions), amount.to_str_rounded())
 
