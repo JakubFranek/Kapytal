@@ -57,7 +57,7 @@ from src.view_models.proxy_models.transaction_table_proxy_model import (
 )
 from src.view_models.transaction_table_model import TransactionTableModel
 from src.views.constants import TransactionTableColumn
-from src.views.dialogs.busy_dialog import create_simple_busy_indicator
+from src.views.dialogs.busy_dialog import busy_indicator
 from src.views.utilities.handle_exception import display_error_message
 from src.views.utilities.message_box_functions import ask_yes_no_question
 lazy from src.models.base_classes.transaction import Transaction
@@ -598,14 +598,9 @@ class TransactionsPresenter:
         self._transaction_filter_form_presenter.show_form()
 
     def _filter_changed(self) -> None:
-        self._busy_dialog = create_simple_busy_indicator(
-            self._view, "Filtering Transactions, please wait..."
-        )
-        self._busy_dialog.open()
-        QApplication.processEvents()
-        QApplication.processEvents()  # needs to be called twice to show dialog reliably
+        with busy_indicator(self._view, "Filtering Transactions, please wait..."):
+            QApplication.processEvents()  # two calls show the dialog reliably
 
-        try:
             self._proxy_transaction_filter.transaction_filter = (
                 self._transaction_filter_form_presenter.transaction_filter
             )
@@ -618,10 +613,6 @@ class TransactionsPresenter:
             self._view.set_filter_tooltip(
                 self._transaction_filter_form_presenter.active_filter_names
             )
-        except:
-            raise
-        finally:
-            self._busy_dialog.close()
 
     def _data_changed(self, uuids: Collection[UUID] | None = None) -> None:
         if uuids is not None:

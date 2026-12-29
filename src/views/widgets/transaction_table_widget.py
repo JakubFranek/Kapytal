@@ -4,7 +4,6 @@ lazy from collections.abc import Sequence
 from PyQt6.QtCore import QEvent, QObject, Qt, pyqtSignal
 from PyQt6.QtGui import QAction, QContextMenuEvent, QCursor, QKeyEvent
 from PyQt6.QtWidgets import (
-    QApplication,
     QHeaderView,
     QLineEdit,
     QMenu,
@@ -13,7 +12,7 @@ from PyQt6.QtWidgets import (
 )
 from src.views import icons
 from src.views.constants import TRANSACTION_TABLE_COLUMN_HEADERS, TransactionTableColumn
-from src.views.dialogs.busy_dialog import create_simple_busy_indicator
+from src.views.dialogs.busy_dialog import busy_indicator
 from src.views.ui_files.widgets.Ui_transaction_table_widget import (
     Ui_TransactionTableWidget,
 )
@@ -388,21 +387,12 @@ class TransactionTableWidget(QWidget, Ui_TransactionTableWidget):
         """Logs and sorts the Table. Shows a busy indicator during the process."""
         # IDEA: sorting might be faster by sorting the data and resetting model
 
-        self._busy_dialog = create_simple_busy_indicator(
-            self, "Sorting Transactions, please wait..."
-        )
-        self._busy_dialog.open()
-        QApplication.processEvents()
-        try:
+        with busy_indicator(self, "Sorting Transactions, please wait..."):
             logging.debug(
                 f"Sorting: column={TransactionTableColumn(section).name}, "
                 f"order={sort_order.name}"
             )
             self.tableView.sortByColumn(section, sort_order)
-        except:
-            raise
-        finally:
-            self._busy_dialog.close()
 
     def _toggle_auto_column_mode(self, *, checked: bool) -> None:
         if checked:

@@ -93,8 +93,6 @@ class QuotesUpdateFormPresenter:
         QApplication.processEvents()
         try:
             self._download_quotes()
-        except:
-            raise
         finally:
             self._busy_dialog.close()
 

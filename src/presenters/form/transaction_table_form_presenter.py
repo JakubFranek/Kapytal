@@ -2,7 +2,6 @@ lazy from collections.abc import Collection
 lazy from uuid import UUID
 
 from PyQt6.QtCore import QSortFilterProxyModel, Qt
-from PyQt6.QtWidgets import QApplication, QWidget
 from src.models.custom_exceptions import InvalidOperationError
 from src.models.model_objects.cash_objects import (
     CashTransaction,
@@ -36,12 +35,13 @@ from src.presenters.dialog.transaction_tags_dialog_presenter import (
 from src.presenters.utilities.event import Event
 from src.view_models.transaction_table_model import TransactionTableModel
 from src.views.constants import TransactionTableColumn
-from src.views.dialogs.busy_dialog import create_simple_busy_indicator
+from src.views.dialogs.busy_dialog import busy_indicator
 from src.views.forms.transaction_table_form import TransactionTableForm
 from src.views.utilities.handle_exception import display_error_message
 lazy from presenters.dialog.transaction_dialog_presenter import (
     TransactionDialogPresenter,
 )
+lazy from PyQt6.QtWidgets import QWidget
 lazy from src.models.base_classes.transaction import Transaction
 lazy from src.models.record_keeper import RecordKeeper
 
@@ -105,13 +105,7 @@ class TransactionTableFormPresenter:
     def show_data(
         self, transactions: Collection[Transaction], title: str, parent: QWidget
     ) -> None:
-        self._busy_dialog = create_simple_busy_indicator(
-            parent, "Preparing Transactions, please wait..."
-        )
-        self._busy_dialog.open()
-        QApplication.processEvents()
-
-        try:
+        with busy_indicator(parent, "Preparing Transactions, please wait..."):
             transaction_uuid_dict = {
                 transaction.uuid: transaction for transaction in transactions
             }
@@ -136,10 +130,6 @@ class TransactionTableFormPresenter:
             self._form.setParent(parent, Qt.WindowType.Window)
             self._form.table_view.resizeColumnsToContents()
             self._form.show_form()
-        except:
-            raise
-        finally:
-            self._busy_dialog.close()
 
     def _update_table_columns(self) -> None:
         visible_transactions = self._model.get_visible_items()
