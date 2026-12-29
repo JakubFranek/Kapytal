@@ -1,3 +1,4 @@
+import os
 lazy from collections.abc import Callable, Generator
 lazy from pathlib import Path
 
@@ -11,6 +12,7 @@ from src.presenters.file_presenter import (
     SaveFileWorker,
 )
 from src.utilities import constants
+from src.utilities.atomic_write import write_atomically
 
 resource = pytest.importorskip("resource")  # not available on Windows
 
@@ -69,3 +71,66 @@ def test_failed_save_keeps_the_original_file(
 
     assert path.read_text() == "original"
     assert list(tmp_path.iterdir()) == [path]  # no temporary file is left behind
+
+
+def test_write(tmp_path: Path) -> None:
+    """Both a new and an existing file get the new content."""
+
+    path = tmp_path / "file.json"
+    write_atomically(path, b"first")
+    assert path.read_bytes() == b"first"
+    write_atomically(path, b"second")
+    assert path.read_bytes() == b"second"
+    assert list(tmp_path.iterdir()) == [path]
+
+
+def test_write_keeps_symlink(tmp_path: Path) -> None:
+    """The target of a symlink is written, the link itself stays."""
+
+    target = tmp_path / "folder" / "target.json"
+    target.parent.mkdir()
+    target.write_text("original")
+    link = tmp_path / "link.json"
+    link.symlink_to(target)
+
+    write_atomically(link, b"new")
+
+    assert link.is_symlink()
+    assert target.read_bytes() == b"new"
+
+
+def test_write_keeps_permissions(tmp_path: Path) -> None:
+    """An existing file keeps its permissions."""
+
+    path = tmp_path / "file.json"
+    path.write_text("original")
+    path.chmod(0o640)
+
+    write_atomically(path, b"new")
+
+    assert path.stat().st_mode & 0o777 == 0o640
+
+
+def test_new_file_has_default_permissions(tmp_path: Path) -> None:
+    """A new file has the same permissions as any other new file."""
+
+    (tmp_path / "normal.json").write_text("")
+
+    write_atomically(tmp_path / "file.json", b"")
+
+    expected_mode = (tmp_path / "normal.json").stat().st_mode
+    assert (tmp_path / "file.json").stat().st_mode == expected_mode
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root can write to read-only files")
+def test_write_to_read_only_file(tmp_path: Path) -> None:
+    """A read-only file is not replaced."""
+
+    path = tmp_path / "file.json"
+    path.write_text("original")
+    path.chmod(0o444)
+
+    with pytest.raises(PermissionError):
+        write_atomically(path, b"new")
+
+    assert path.read_text() == "original"

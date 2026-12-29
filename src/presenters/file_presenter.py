@@ -22,6 +22,7 @@ from src.models.user_settings import user_settings
 from src.presenters.utilities.event import Event
 from src.presenters.utilities.handle_exception import handle_exception
 from src.utilities import constants
+from src.utilities.atomic_write import write_atomically
 from src.utilities.general import backup_json_file
 from src.views.dialogs.busy_dialog import create_multi_step_busy_indicator
 from src.views.dialogs.password_dialog import PasswordDialog
@@ -158,16 +159,15 @@ class SaveFileWorker(QObject):
             self.failed.emit()
 
     def _save_json(self, data: dict) -> None:
-        with self.path.open(mode="w", encoding="UTF-8") as file:
-            self.status_text.emit("Writing to file...")
-            json.dump(data, file, cls=CustomJSONEncoder, ensure_ascii=False)
+        text = json.dumps(data, cls=CustomJSONEncoder, ensure_ascii=False)
+        self.status_text.emit("Writing to file...")
+        write_atomically(self.path, text.encode("UTF-8"))
 
     def _save_encrypted_json(self, data: dict) -> None:
         self.status_text.emit("Encrypting data...")
         encrypted_bytes = self.encryption_session.encrypt(data)
-        with self.path.open(mode="wb") as file:
-            self.status_text.emit("Writing to file...")
-            file.write(encrypted_bytes)
+        self.status_text.emit("Writing to file...")
+        write_atomically(self.path, encrypted_bytes)
 
     def _progress(self, progress: int) -> None:
         self.progress.emit(progress)
@@ -453,22 +453,27 @@ class FilePresenter:
             callback()
 
     def _initialize_recent_paths(self) -> None:
+        self._recent_paths: list[Path] = []
         if not constants.recent_files_path.exists():
             logging.debug("Recent Files not found, initializing to empty list")
-            self._recent_paths: list[Path] = []
         else:
-            with constants.recent_files_path.open(encoding="UTF-8") as file:
-                logging.debug(f"Loading Recent Files: {constants.recent_files_path}")
-                paths_as_str: list[str] = json.load(file, cls=CustomJSONDecoder)
+            logging.debug(f"Loading Recent Files: {constants.recent_files_path}")
+            try:
+                with constants.recent_files_path.open(encoding="UTF-8") as file:
+                    paths_as_str: list[str] = json.load(file)
                 self._recent_paths = [Path(path) for path in paths_as_str]
+            except OSError, TypeError, ValueError:
+                logging.exception(
+                    "Recent Files are damaged, initializing to empty list"
+                )
 
         self._update_recent_paths_menu()
 
     def _save_recent_paths(self) -> None:
         paths_as_str = [str(path) for path in self._recent_paths]
-        with constants.recent_files_path.open(mode="w", encoding="UTF-8") as file:
-            logging.debug(f"Saving Recent Files: {constants.recent_files_path}")
-            json.dump(paths_as_str, file, cls=CustomJSONEncoder)
+        logging.debug(f"Saving Recent Files: {constants.recent_files_path}")
+        text = json.dumps(paths_as_str, cls=CustomJSONEncoder)
+        write_atomically(constants.recent_files_path, text.encode("UTF-8"))
 
     def _add_recent_path(self, path: Path) -> None:
         logging.debug(f"Adding a Recent File: {path}")
