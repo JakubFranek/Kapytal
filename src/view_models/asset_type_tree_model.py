@@ -46,7 +46,7 @@ class AssetTypeTreeModel(QAbstractItemModel):
         return 3 if not parent.isValid() or parent.column() == 0 else 0
 
     def index(self, row: int, column: int, parent: QModelIndex = ...) -> QModelIndex:
-        if parent.isValid() and parent.column() != 0:
+        if not self.hasIndex(row, column, parent):
             return QModelIndex()
 
         _parent: AssetStats | None

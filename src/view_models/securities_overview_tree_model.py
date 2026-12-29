@@ -372,7 +372,7 @@ class SecuritiesOverviewTreeModel(QAbstractItemModel):
     def index(
         self, row: int, column: int, parent: QModelIndex | None = None
     ) -> QModelIndex:
-        if parent.isValid() and parent.column() != 0:
+        if not self.hasIndex(row, column, parent or QModelIndex()):
             return QModelIndex()
 
         _parent: SecurityStats | TotalSecurityStats | None
