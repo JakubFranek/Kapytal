@@ -24,8 +24,8 @@ class CashAmountFilter(BaseTransactionFilter):
     For CashTransfers, if either amount_sent or amount_received is within (KEEP)
     or outside the range (DISCARD), the CashTransfer is accepted.
 
-    If no path to the currency of the CashAmountFilter is found, the filter accepts
-    CashRelatedTransactions by default."""
+    If no path to the currency of the CashAmountFilter is found, or if an exchange rate
+    has no data, the filter accepts CashRelatedTransactions by default."""
 
     __slots__ = ("_currency", "_maximum", "_minimum", "_mode")
 
@@ -84,6 +84,8 @@ class CashAmountFilter(BaseTransactionFilter):
             amounts = self._convert_amounts(amounts)
         except ConversionFactorNotFoundError:
             return True
+        if any(amount.is_nan() for amount in amounts):
+            return True
         return any(self._minimum <= amount <= self._maximum for amount in amounts)
 
     def _keep_in_discard_mode(self, transaction: Transaction) -> bool:
@@ -93,6 +95,8 @@ class CashAmountFilter(BaseTransactionFilter):
         try:
             amounts = self._convert_amounts(amounts)
         except ConversionFactorNotFoundError:
+            return True
+        if any(amount.is_nan() for amount in amounts):
             return True
         return any(
             amount < self._minimum or amount > self._maximum for amount in amounts

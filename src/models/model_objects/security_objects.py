@@ -434,6 +434,8 @@ class SecurityAccount(Account):
     ) -> tuple[CashAmount, ...]:
         balances: dict[Currency, CashAmount] = {}
         for security, shares in security_dict.items():
+            if shares == 0:
+                continue  # the price can be unknown (NaN)
             amount = security.get_price(date_) * shares
             currency = amount.currency
             if currency not in balances:
