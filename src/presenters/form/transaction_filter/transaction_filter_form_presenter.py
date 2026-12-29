@@ -376,17 +376,17 @@ class TransactionFilterFormPresenter:
             self._security_filter_presenter.security_filter_mode,
         )
 
-        if self._record_keeper.base_currency is not None:
-            minimum_cash_amount = CashAmount(
-                self._form.cash_amount_filter_minimum, self._record_keeper.base_currency
-            )
-            maximum_cash_amount = CashAmount(
-                self._form.cash_amount_filter_maximum, self._record_keeper.base_currency
-            )
+        base_currency = self._record_keeper.base_currency
+        if base_currency is not None:
+            mode = self._form.cash_amount_filter_mode
+            minimum = self._form.cash_amount_filter_minimum
+            maximum = self._form.cash_amount_filter_maximum
+            if mode == FilterMode.OFF:  # the range is not used, but must be valid
+                maximum = max(minimum, maximum)
             filter_.set_cash_amount_filter(
-                minimum_cash_amount,
-                maximum_cash_amount,
-                self._form.cash_amount_filter_mode,
+                CashAmount(minimum, base_currency),
+                CashAmount(maximum, base_currency),
+                mode,
             )
 
         uuid_strings = self._form.uuids

@@ -93,6 +93,11 @@ class TransactionFilterForm(CustomWidget, Ui_TransactionFilterForm):
         self.setupUi(self)
         self.resize(575, 620)
 
+        # the presenter checks that the minimum is not above the maximum
+        self.cashAmountFilterMinimumDoubleSpinBox.setMaximum(
+            self.cashAmountFilterMaximumDoubleSpinBox.maximum()
+        )
+
         self._initialize_window()
         self._initialize_search_boxes()
         self._initialize_buttons()
@@ -500,9 +505,6 @@ class TransactionFilterForm(CustomWidget, Ui_TransactionFilterForm):
 
         self.cashAmountFilterModeComboBox.currentTextChanged.connect(
             self._update_cash_amount_filter_state
-        )
-        self.cashAmountFilterMaximumDoubleSpinBox.valueChanged.connect(
-            self._update_cash_amount_filter_minimum
         )
 
         self.currencyFilterModeComboBox.currentTextChanged.connect(
@@ -920,11 +922,6 @@ class TransactionFilterForm(CustomWidget, Ui_TransactionFilterForm):
         self.actionSelectAllCashAccountsBelow.setEnabled(account_group_selected)
         self.actionSelectAllSecurityAccountsBelow.setEnabled(account_group_selected)
         self.actionExpandAllAccountItemsBelow.setEnabled(account_group_selected)
-
-    def _update_cash_amount_filter_minimum(self) -> None:
-        self.cashAmountFilterMinimumDoubleSpinBox.setMaximum(
-            self.cash_amount_filter_maximum
-        )
 
     def set_selected_category_numbers(
         self,
