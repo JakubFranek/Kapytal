@@ -1,3 +1,4 @@
+import html
 import logging
 import shutil
 import sys
@@ -148,7 +149,7 @@ def get_exception_display_info(exception: Exception) -> tuple[str, str] | None:
 
     filename, line, exc_details = get_exception_info(exc_type, exc_value, exc_traceback)
 
-    error = f"{exc_type.__name__}: {exc_value}"
+    error = html.escape(f"{exc_type.__name__}: {exc_value}")
     display_text = f"""<html>The following error has occured:<br/>
         <b>{error}</b><br/><br/>
         It occurred at <b>line {line}</b> of file <b>{filename}</b>.<br/></html>"""

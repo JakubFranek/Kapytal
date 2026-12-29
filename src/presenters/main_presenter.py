@@ -37,8 +37,6 @@ class MainPresenter:
         self._record_keeper = RecordKeeper()
         self._app = app
 
-        self._quitting = False  # used to prevent showing confirm quit dialogs twice
-
         self._initialize_presenters()
         self._setup_event_observers()
         self._connect_view_signals()
@@ -99,24 +97,24 @@ class MainPresenter:
         self._file_presenter.load_from_file(path, as_template=True)
 
     def _quit(self, *, ask_confirmation: bool = True) -> None:
-        if not self._quitting:  # shortcut if already quitting from previous _quit call
-            logging.debug("Quitting attempted")
-            if ask_confirmation and not self._file_presenter.unsaved_changes:
-                logging.debug("No unsaved changes, asking user for confirmation")
-                if self._view.confirm_close() is False:
-                    logging.debug("Quitting cancelled by user")
-                    return
-            elif (
-                self._file_presenter.check_for_unsaved_changes(
-                    "Quit", callback=self._quit
-                )
-                is False
-            ):
+        logging.debug("Quitting attempted")
+        if ask_confirmation and not self._file_presenter.unsaved_changes:
+            logging.debug("No unsaved changes, asking user for confirmation")
+            if self._view.confirm_close() is False:
+                logging.debug("Quitting cancelled by user")
                 return
-            logging.info("Qutting")
-        self._quitting = True
+        elif (
+            self._file_presenter.check_for_unsaved_changes(
+                "Quit", callback=lambda: self._quit(ask_confirmation=False)
+            )
+            is False
+        ):
+            return
+        logging.info("Qutting")
         self._file_presenter.clear_encryption_session()
-        self._app.quit()
+        self._view.set_close_allowed(allowed=True)
+        self._app.quit()  # asks all windows to close
+        self._view.set_close_allowed(allowed=False)  # another window may refuse
 
     def _load_record_keeper(self, record_keeper: RecordKeeper) -> None:
         self._record_keeper = record_keeper
