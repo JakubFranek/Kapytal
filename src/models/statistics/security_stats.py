@@ -114,19 +114,12 @@ class SecurityStats(SecurityStatsItem):
         self.price_market_native = security.price
         self.price_market_base = _safe_convert(security.price, base_currency)
 
-        self.price_avg_buy_native = _average_of_sum_of_attribute_products(
-            "price_avg_buy_native",
-            "shares_bought",
-            self.shares_bought,
-            self.account_stats,
-            security.currency,
+        # account averages cannot be used, as they include transferred shares
+        self.price_avg_buy_native = _calculate_average_buy_price(
+            self.transactions, security.currency
         )
-        self.price_avg_buy_base = _average_of_sum_of_attribute_products(
-            "price_avg_buy_base",
-            "shares_bought",
-            self.shares_bought,
-            self.account_stats,
-            base_currency,
+        self.price_avg_buy_base = _calculate_average_buy_price(
+            self.transactions, base_currency
         )
         self.price_avg_sell_native = _average_of_sum_of_attribute_products(
             "price_avg_sell_native",
@@ -455,7 +448,8 @@ class TotalSecurityStats(SecurityStatsItem):
 
         self.base_currency = base_currency
 
-        _currencies = {stat.security.currency for stat in security_stats}
+        _securities = {stat.security for stat in security_stats}
+        _currencies = {security.currency for security in _securities}
 
         if len(_currencies) == 1 and base_currency not in _currencies:
             single_native_currency = next(iter(_currencies))
@@ -559,9 +553,11 @@ class TotalSecurityStats(SecurityStatsItem):
         )
 
         self.irr_pct_total_native = 100 * calculate_total_irr(
-            _accounts, single_native_currency
+            _accounts, single_native_currency, _securities
         )
-        self.irr_pct_total_base = 100 * calculate_total_irr(_accounts, base_currency)
+        self.irr_pct_total_base = 100 * calculate_total_irr(
+            _accounts, base_currency, _securities
+        )
 
     def __repr__(self) -> str:
         return f"TotalSecurityStats(name={self.name})"
@@ -610,16 +606,12 @@ def calculate_irr(
         else:
             if transaction.sender in _accounts and transaction.recipient in _accounts:
                 continue
+            avg_price = transaction.sender.get_average_amount_per_share(
+                security, _datetime, currency
+            )
+            amount = avg_price.value_normalized * transaction.shares
             if transaction.recipient in _accounts:
-                avg_price = transaction.sender.get_average_amount_per_share(
-                    security, _datetime, currency
-                )
-                amount = -avg_price.value_normalized * transaction.shares
-            else:
-                avg_price = transaction.recipient.get_average_amount_per_share(
-                    security, _datetime, currency
-                )
-                amount = avg_price.value_normalized * transaction.shares
+                amount = -amount
 
         if len(dates) > 0 and _date == dates[-1]:
             cashflows[-1] += amount
@@ -640,8 +632,12 @@ def calculate_irr(
 
 
 def calculate_total_irr(
-    accounts: Collection[SecurityAccount], currency: Currency | None
+    accounts: Collection[SecurityAccount],
+    currency: Currency | None,
+    securities: Collection[Security] | None = None,  # all if None
 ) -> Decimal:
+    """All accounts which are related to the securities must be provided."""
+
     accounts = frozenset(accounts)
 
     if currency is None:
@@ -654,6 +650,7 @@ def calculate_total_irr(
         for account in accounts
         for transaction in account.transactions
         if isinstance(transaction, SecurityTransaction | SecurityTransfer)
+        and (securities is None or transaction.security in securities)
     }
     transactions = sorted(transactions, key=lambda t: t.datetime_)
 
@@ -686,6 +683,8 @@ def calculate_total_irr(
     sell_all_amount = currency.zero_amount
     for account in accounts:
         for security, shares in account.securities.items():
+            if securities is not None and security not in securities:
+                continue
             if shares == 0:
                 continue  # the price can be unknown (NaN)
             sell_all_amount += shares * _safe_convert(security.price, currency)
@@ -776,6 +775,23 @@ def _average_of_sum_of_attribute_products(
     if denom == 0:
         return currency.zero_amount
     return _sum_of_products / denom
+
+
+def _calculate_average_buy_price(
+    transactions: Collection[SecurityRelatedTransaction], currency: Currency
+) -> CashAmount:
+    total_shares = Decimal(0)
+    total_price = currency.zero_amount
+    for transaction in transactions:
+        if (
+            isinstance(transaction, SecurityTransaction)
+            and transaction.type_ == SecurityTransactionType.BUY
+        ):
+            total_shares += transaction.shares
+            total_price += transaction.shares * _safe_convert(
+                transaction.amount_per_share, currency, transaction.date_
+            )
+    return _safe_division(total_price, total_shares)
 
 
 def _zero_if_nan(value: CashAmount) -> CashAmount:

@@ -7,10 +7,11 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
 from enum import Enum, auto
+from itertools import groupby
 from types import NoneType
 from typing import Any
 from uuid import UUID
-lazy from collections.abc import Collection
+lazy from collections.abc import Collection, Sequence
 
 from src.models.base_classes.account import Account, UnrelatedAccountError
 from src.models.base_classes.transaction import Transaction
@@ -545,44 +546,67 @@ class SecurityAccount(Account):
         if currency is None:
             currency = security.currency
 
-        shares_price_pairs: list[tuple[Decimal, CashAmount]] = []
-        for transaction in self._transactions:
-            _transaction_datetime = transaction.datetime_
-            if transaction.security != security:
-                continue
-            if datetime_ is not None and _transaction_datetime > datetime_:
-                continue
-            if (
-                isinstance(transaction, SecurityTransaction)
-                and transaction.type_ == type_
-            ):
-                amount = transaction.amount_per_share
-            elif (
-                isinstance(transaction, SecurityTransfer)
-                and transaction.recipient == self
-                and type_ == SecurityTransactionType.BUY
-            ):
-                amount = transaction.sender.get_average_amount_per_share(
-                    security, _transaction_datetime, currency, type_
-                )
+        # total shares and their total price per SecurityAccount
+        totals: dict[SecurityAccount, tuple[Decimal, CashAmount]] = {}
+        nothing = (Decimal(0), currency.zero_amount)
+        for transaction in self._get_transactions_for_average(
+            security, datetime_, type_
+        ):
+            if isinstance(transaction, SecurityTransfer):
+                account = transaction.recipient
+                average = _get_average(*totals.get(transaction.sender, nothing))
             else:
-                continue
-            try:
-                amount_ = amount.convert(currency, _transaction_datetime.date())
-            except ConversionFactorNotFoundError:
-                return CashAmount("NaN", currency)
-            shares_price_pairs.append((transaction.shares, amount_))
+                account = transaction.security_account
+                try:
+                    average = transaction.amount_per_share.convert(
+                        currency, transaction.date_
+                    )
+                except ConversionFactorNotFoundError:
+                    average = CashAmount("NaN", currency)
+            shares, price = totals.get(account, nothing)
+            totals[account] = (
+                shares + transaction.shares,
+                price + average * transaction.shares,
+            )
 
-        total_shares = 0
-        total_price = currency.zero_amount
-        for shares, price in shares_price_pairs:
-            total_price += price * shares
-            total_shares += shares
+        return _get_average(*totals.get(self, nothing))
 
-        return (
-            total_price / total_shares
-            if total_shares != 0
-            else CashAmount("NaN", currency)
+    def _get_transactions_for_average(
+        self,
+        security: Security,
+        datetime_: datetime | None,
+        type_: SecurityTransactionType,
+    ) -> Sequence[SecurityTransaction | SecurityTransfer]:
+        """Returns the transactions which affect the average amount per share of this
+        SecurityAccount, in the order in which they must be processed. This includes
+        transactions of all accounts from which the shares were transferred."""
+
+        trades: list[SecurityTransaction] = []
+        transfers: list[SecurityTransfer] = []
+        accounts = [self]
+        for account in accounts:  # the list is extended within the loop
+            for transaction in account._transactions:  # noqa: SLF001
+                if transaction.security != security or (
+                    datetime_ is not None and transaction.datetime_ > datetime_
+                ):
+                    continue
+                if isinstance(transaction, SecurityTransaction):
+                    if transaction.type_ == type_:
+                        trades.append(transaction)
+                elif (
+                    isinstance(transaction, SecurityTransfer)
+                    and transaction.recipient == account
+                    and type_ == SecurityTransactionType.BUY
+                ):
+                    transfers.append(transaction)
+                    if transaction.sender not in accounts:
+                        accounts.append(transaction.sender)
+
+        if not transfers:
+            return trades
+        # sorting is stable, so trades are placed before transfers of the same time
+        return sorted(
+            (*trades, *_sort_transfers(transfers, trades)), key=lambda t: t.datetime_
         )
 
     def get_shares(self, security: Security, type_: SharesType) -> Decimal:
@@ -624,6 +648,35 @@ class SecurityAccount(Account):
                 "This SecurityAccount is not related to the provided "
                 "SecurityRelatedTransaction."
             )
+
+
+def _get_average(shares: Decimal, price: CashAmount) -> CashAmount:
+    return price / shares if shares != 0 else CashAmount("NaN", price.currency)
+
+
+def _sort_transfers(
+    transfers: Collection[SecurityTransfer], trades: Collection[SecurityTransaction]
+) -> list[SecurityTransfer]:
+    """Sorts transfers by time. If the time is the same, an account receives shares
+    before it sends them. If accounts send shares to each other at the same time,
+    an account which already has some shares is the first one."""
+
+    result: list[SecurityTransfer] = []
+    transfers = sorted(transfers, key=lambda t: t.chronological_key)
+    for datetime_, group in groupby(transfers, key=lambda t: t.datetime_):
+        pending = list(group)
+        while pending:
+            recipients = {transfer.recipient for transfer in pending}
+            ready = [t for t in pending if t.sender not in recipients]
+            if not ready:
+                owners = {
+                    t.security_account for t in trades if t.datetime_ <= datetime_
+                }
+                owners.update(transfer.recipient for transfer in result)
+                ready = [t for t in pending if t.sender in owners][:1] or pending[:1]
+            result.extend(ready)
+            pending = [transfer for transfer in pending if transfer not in ready]
+    return result
 
 
 class SecurityRelatedTransaction(Transaction, ABC):
