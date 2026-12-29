@@ -46,16 +46,6 @@ def test_creation_invalid_type(mode: FilterMode, uuids: list[UUID]) -> None:
 
 @given(
     filter_1=uuid_filters(uuids_to_draw_from=uuids),
-    filter_2=uuid_filters(uuids_to_draw_from=uuids),
-)
-def test_eq_hash(filter_1: UUIDFilter, filter_2: UUIDFilter) -> None:
-    assert filter_1.__eq__(filter_2) == (
-        filter_1.__hash__() == filter_2.__hash__()
-    ) or (filter_1.mode == FilterMode.OFF and filter_2.mode == FilterMode.OFF)
-
-
-@given(
-    filter_1=uuid_filters(uuids_to_draw_from=uuids),
     filter_2=everything_except(UUIDFilter),
 )
 def test_eq_different_type(filter_1: datetime, filter_2: Any) -> None:

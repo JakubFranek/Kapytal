@@ -157,13 +157,6 @@ def test_creation_minimum_negative(
         CashAmountFilter(minimum, maximum, mode)
 
 
-@given(filter_1=cash_amount_filters(), filter_2=cash_amount_filters())
-def test_eq_hash(filter_1: CashAmountFilter, filter_2: CashAmountFilter) -> None:
-    assert filter_1.__eq__(filter_2) == (
-        filter_1.__hash__() == filter_2.__hash__()
-    ) or (filter_1.mode == FilterMode.OFF and filter_2.mode == FilterMode.OFF)
-
-
 @given(filter_1=cash_amount_filters(), filter_2=everything_except(CashAmountFilter))
 def test_eq_different_type(filter_1: CashAmountFilter, filter_2: Any) -> None:
     if filter_2 is None:

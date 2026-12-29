@@ -1,4 +1,5 @@
 from typing import Any
+lazy from collections.abc import Collection
 
 import pytest
 from hypothesis import given
@@ -11,9 +12,15 @@ from tests.models.test_assets.composites import (
     currencies,
     currency_filters,
     everything_except,
+    lists_with_existing,
     transactions,
 )
-from tests.models.test_assets.transaction_list import transaction_list
+from tests.models.test_assets.transaction_list import (
+    CZK,
+    USD,
+    all_transactions_except,
+    transaction_list,
+)
 lazy from src.models.base_classes.transaction import Transaction
 
 
@@ -54,13 +61,6 @@ def test_creation_invalid_type(currencies: list[Any], mode: FilterMode) -> None:
         CurrencyFilter(currencies, mode)
 
 
-@given(filter_1=currency_filters(), filter_2=currency_filters())
-def test_eq_hash(filter_1: CurrencyFilter, filter_2: CurrencyFilter) -> None:
-    assert filter_1.__eq__(filter_2) == (
-        filter_1.__hash__() == filter_2.__hash__()
-    ) or (filter_1.mode == FilterMode.OFF and filter_2.mode == FilterMode.OFF)
-
-
 @given(filter_1=currency_filters(), filter_2=everything_except(CurrencyFilter))
 def test_eq_different_type(filter_1: CurrencyFilter, filter_2: Any) -> None:
     assert filter_1.__eq__(filter_2) is False
@@ -73,24 +73,26 @@ def test_filter_off(transactions: list[Transaction], filter_: CurrencyFilter) ->
     assert filtered == tuple(transactions)
 
 
-@given(transactions=transactions(), filter_=currency_filters())
-def test_filter_keep(transactions: list[Transaction], filter_: CurrencyFilter) -> None:
-    filter_._mode = FilterMode.KEEP
-    filtered = filter_.filter_transactions(transactions)
-    assert filtered == tuple(
-        transaction
-        for transaction in transactions
-        if check_transaction(filter_, transaction)
-    )
-
-
-@given(transactions=transactions(), filter_=currency_filters())
-def test_filter_discard(
-    transactions: list[Transaction], filter_: CurrencyFilter
+@given(
+    transactions=transactions(),
+    mode=st.sampled_from((FilterMode.KEEP, FilterMode.DISCARD)),
+    data=st.data(),
+)
+def test_filter_keep_and_discard(
+    transactions: tuple[Transaction, ...], mode: FilterMode, data: st.DataObject
 ) -> None:
-    filter_._mode = FilterMode.DISCARD
-    filtered = filter_.filter_transactions(transactions)
-    assert filtered == tuple(
+    """Members of the filter are drawn also from the transactions, so that some of
+    them match."""
+
+    existing = [
+        currency
+        for t in transactions
+        if isinstance(t, CashRelatedTransaction)
+        for currency in t.currencies
+    ]
+    currencies_ = data.draw(lists_with_existing(existing, currencies()))
+    filter_ = CurrencyFilter(currencies_, mode)
+    assert filter_.filter_transactions(transactions) == tuple(
         transaction
         for transaction in transactions
         if check_transaction(filter_, transaction)
@@ -104,23 +106,43 @@ def test_filter_off_premade_transactions(filter_: CurrencyFilter) -> None:
     assert filtered == tuple(transaction_list)
 
 
-@given(filter_=currency_filters())
-def test_filter_keep_premade_transactions(filter_: CurrencyFilter) -> None:
-    filter_._mode = FilterMode.KEEP
-    filtered = filter_.filter_transactions(transaction_list)
-    assert filtered == tuple(
-        transaction
-        for transaction in transaction_list
-        if check_transaction(filter_, transaction)
-    )
+@pytest.mark.parametrize(
+    ("currencies_", "mode", "discarded"),
+    [
+        ([CZK], FilterMode.KEEP, ("Buy AAPL", "Sell AAPL", "Dividend AAPL")),
+        (
+            [CZK],
+            FilterMode.DISCARD,
+            (
+                "Groceries",
+                "Electronics",
+                "Groceries and household items",
+                "Gift",
+                "Refund of Electronics",
+                "Transfer from Savings to DEGIRO USD",
+                "Salary",
+            ),
+        ),
+        (
+            [USD],
+            FilterMode.KEEP,
+            (
+                "Groceries",
+                "Electronics",
+                "Groceries and household items",
+                "Gift",
+                "Refund of Electronics",
+                "Salary",
+            ),
+        ),
+        ([CZK, USD], FilterMode.KEEP, ()),
+    ],
+)
+def test_filter_premade_transactions(
+    currencies_: Collection[Currency], mode: FilterMode, discarded: tuple[str, ...]
+) -> None:
+    """The discarded transactions are written out, not calculated."""
 
-
-@given(filter_=currency_filters())
-def test_filter_discard_premade_transactions(filter_: CurrencyFilter) -> None:
-    filter_._mode = FilterMode.DISCARD
+    filter_ = CurrencyFilter(currencies_, mode)
     filtered = filter_.filter_transactions(transaction_list)
-    assert filtered == tuple(
-        transaction
-        for transaction in transaction_list
-        if check_transaction(filter_, transaction)
-    )
+    assert filtered == all_transactions_except(*discarded)

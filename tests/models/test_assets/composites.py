@@ -66,6 +66,15 @@ def everything_except(excluded_types: type | tuple[type, ...]) -> Any:
     return st.one_of(base, st.none())
 
 
+def lists_with_existing[T](
+    existing: Collection[T], new: st.SearchStrategy[T]
+) -> st.SearchStrategy[list[T]]:
+    """Returns lists of new objects mixed with some of the existing ones."""
+
+    items = st.sampled_from(list(existing)) | new if existing else new
+    return st.lists(items, max_size=5)
+
+
 @st.composite
 def account_filters(draw: st.DrawFn) -> AccountFilter:
     mode = draw(st.sampled_from(FilterMode))
@@ -584,6 +593,7 @@ def type_filters(draw: st.DrawFn) -> TypeFilter:
                     SecurityTransfer,
                     SecurityTransactionType.BUY,
                     SecurityTransactionType.SELL,
+                    SecurityTransactionType.DIVIDEND,
                 )
             ),
             min_size=0,

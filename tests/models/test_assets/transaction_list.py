@@ -46,12 +46,14 @@ cash_account_3 = CashAccount("DEGIRO USD", USD, USD.zero_amount)
 category_food = Category("Food", CategoryType.EXPENSE)
 category_household = Category("Household", CategoryType.EXPENSE)
 category_gift = Category("Gift", CategoryType.EXPENSE)
+category_salary = Category("Salary", CategoryType.INCOME)
 
 tag_1 = Attribute("Tag 1", AttributeType.TAG)
 tag_2 = Attribute("Tag 2", AttributeType.TAG)
 
 payee_tesco = Attribute("Tesco", AttributeType.PAYEE)
 payee_alza = Attribute("Alza", AttributeType.PAYEE)
+payee_employer = Attribute("Employer", AttributeType.PAYEE)
 
 
 transaction_list: list[Transaction] = []
@@ -157,6 +159,36 @@ transaction_list.append(
         security_account_2,
     )
 )
+transaction_list.append(
+    CashTransaction(
+        "Salary",
+        datetime(2023, 3, 20, tzinfo=user_settings.settings.time_zone),
+        CashTransactionType.INCOME,
+        cash_account_1,
+        payee_employer,
+        ((category_salary, CashAmount(50000, CZK)),),
+        (),
+    )
+)
+transaction_list.append(
+    SecurityTransaction(
+        "Dividend AAPL",
+        datetime(2023, 3, 25, tzinfo=user_settings.settings.time_zone),
+        SecurityTransactionType.DIVIDEND,
+        security,
+        5,
+        CashAmount("0.25", USD),
+        security_account_1,
+        cash_account_3,
+    )
+)
 
 earliest_datetime = min([t.datetime_ for t in transaction_list])
 latest_datetime = max([t.datetime_ for t in transaction_list])
+
+
+def all_transactions_except(*descriptions: str) -> tuple[Transaction, ...]:
+    """Returns the transactions of transaction_list without the described ones."""
+
+    assert {t.description for t in transaction_list}.issuperset(descriptions)
+    return tuple(t for t in transaction_list if t.description not in descriptions)
