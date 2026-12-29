@@ -181,6 +181,7 @@ class FilePresenter:
         self._initialize_recent_paths()
         self.load_record_keeper(record_keeper)
         self._encryption_session = EncryptionSession()
+        self._is_operation_running = False
 
         # File path initialization
         self._current_file_path: Path | None = None
@@ -207,6 +208,10 @@ class FilePresenter:
         callback: Callable | None = None,
     ) -> bool:
         logging.debug("Save to file initiated")
+        if self._is_operation_running:
+            logging.warning("Save to file refused: another operation is running")
+            return False
+
         path = self._current_file_path
         if save_as is True or path is None:
             logging.debug("Asking the user for destination path")
@@ -226,6 +231,10 @@ class FilePresenter:
 
     def load_from_file(self, path: str | Path | None = None) -> bool:
         logging.debug("Load from file initiated")
+        if self._is_operation_running:
+            logging.warning("Load from file refused: another operation is running")
+            return False
+
         if not self.check_for_unsaved_changes(
             "Load File", callback=lambda: self.load_from_file(path)
         ):
@@ -266,6 +275,10 @@ class FilePresenter:
         return self.load_from_file(recent_path)
 
     def create_new_file(self) -> None:
+        if self._is_operation_running:
+            logging.warning("New File refused: another operation is running")
+            return
+
         if (
             self.check_for_unsaved_changes("New File", callback=self.create_new_file)
             is False
@@ -327,6 +340,7 @@ class FilePresenter:
         self._worker.failed.connect(self._worker_operation_failed)
         self._worker.progress.connect(self._update_load_progress)
         self._view.set_item_view_update_state(enabled=False)
+        self._is_operation_running = True
         self._thread.start()
         self._busy_indicator.open()
 
@@ -337,6 +351,7 @@ class FilePresenter:
         self._thread.quit()
         self._thread.wait()
         self._thread.deleteLater()
+        self._is_operation_running = False
 
     def _update_load_progress(self, progress: int) -> None:
         self._busy_indicator.set_value(progress)
@@ -421,6 +436,7 @@ class FilePresenter:
         self._worker.status_text.connect(self._update_file_save_status_text)
         self._worker.progress_unknown.connect(self._update_file_save_progress_bar_range)
         self._view.set_item_view_update_state(enabled=False)
+        self._is_operation_running = True
         self._thread.start()
         self._busy_indicator.open()
 

@@ -6,14 +6,29 @@ from src.views.ui_files.dialogs.Ui_busy_dialog import Ui_BusyDialog
 
 
 class BusyDialog(QDialog, Ui_BusyDialog):
+    """Can be closed only by calling close(), not by the user."""
+
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent=parent)
+        self._is_closing = False
         self.setupUi(self)
         self.setWindowModality(Qt.WindowModality.ApplicationModal)
         self.setWindowFlag(Qt.WindowType.FramelessWindowHint)
         if not isinstance(icons.hourglass, QIcon):
             raise TypeError("icons.hourglass is not a QIcon")
         self.iconLabel.setPixmap(icons.hourglass.pixmap(16, 16))
+
+    def close(self) -> bool:
+        self._is_closing = True
+        try:
+            return super().close()
+        finally:
+            self._is_closing = False
+
+    def reject(self) -> None:
+        # Qt calls this for close(), but also for Escape or Alt+F4
+        if self._is_closing:
+            super().reject()
 
     def set_progress_bar_range(self, minimum: int, maximum: int) -> None:
         self.progressBar.setRange(minimum, maximum)
