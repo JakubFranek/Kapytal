@@ -1,4 +1,3 @@
-from collections import defaultdict
 from enum import Enum, auto
 lazy from collections.abc import Collection, Sequence
 
@@ -6,7 +5,6 @@ from PyQt6.QtCore import QSignalBlocker, Qt, pyqtSignal
 from PyQt6.QtGui import QContextMenuEvent, QCursor
 from PyQt6.QtWidgets import QHeaderView, QLineEdit, QMenu, QWidget
 from src.models.model_objects.attributes import AttributeType
-from src.models.model_objects.currency_objects import CashAmount
 from src.views import colors, icons
 from src.views.base_classes.custom_widget import CustomWidget
 from src.views.dialogs.busy_dialog import busy_indicator
@@ -15,11 +13,12 @@ from src.views.ui_files.reports.Ui_attribute_report import (
 )
 from src.views.widgets.charts.pie_chart_view import PieChartView
 from src.views.widgets.charts.stacked_bar_chart_view import (
-    DataSeries,
     StackedBarChartView,
+    create_data_series,
 )
 lazy from src.models.model_objects.currency_objects import Currency
 lazy from src.models.statistics.attribute_stats import AttributeStats
+lazy from src.views.widgets.charts.stacked_bar_chart_view import DataSeries
 
 
 class StatsType(Enum):
@@ -185,6 +184,7 @@ class AttributeReport(CustomWidget, Ui_AttributeReport):
         data = [
             (abs(item.known_balance.value_rounded), item.attribute.name)
             for item in _periodic_stats[selected_period]
+            if not item.known_balance.is_nan()
         ]
         try:
             currency: Currency = _periodic_stats[selected_period][0].balance.currency
@@ -234,62 +234,12 @@ class AttributeReport(CustomWidget, Ui_AttributeReport):
 
 def _convert_attribute_stats_to_bar_data(
     stats: dict[str, Sequence[AttributeStats]],
-) -> tuple[DataSeries]:
-    period_names = tuple(key for key in stats if key not in {"Total", "Average"})
-    if not period_names:
+) -> tuple[DataSeries, ...]:
+    if not stats["Total"]:
         return ()
-    try:
-        currency = stats["Total"][0].known_balance.currency
-    except IndexError:
-        return ()
-
-    periodic_attribute_order: dict[str, list[str]] = {}
-
-    for period, stats_sequence in stats.items():
-        stats_list = list(stats_sequence)
-        if period not in period_names:
-            continue
-        stats_list.sort(
-            key=lambda x: abs(x.known_balance.value_normalized), reverse=True
-        )
-        periodic_attribute_order[period] = [
-            attribute_stats.attribute.name for attribute_stats in stats_list
-        ]
-
-    attribute_names: set[str] = set()
-    for _attribute_names in periodic_attribute_order.values():
-        for attribute_name in _attribute_names:
-            attribute_names.add(attribute_name)
-
-    attribute_order_sum: defaultdict[str, int] = defaultdict(int)
-    for attribute_name in attribute_names:
-        for _attribute_names in periodic_attribute_order.values():
-            try:
-                attribute_order_sum[attribute_name] += _attribute_names.index(
-                    attribute_name
-                )
-            except ValueError:
-                attribute_order_sum[attribute_name] += len(_attribute_names)
-
-    sorted_attribute_names = [
-        t[0] for t in sorted(attribute_order_sum.items(), key=lambda x: x[1])
+    periods = [
+        {item.attribute.name: item.known_balance for item in items}
+        for period, items in stats.items()
+        if period not in {"Total", "Average"}
     ]
-
-    data_series: list[DataSeries] = []
-    for attribute_name in sorted_attribute_names:
-        data_series_item = DataSeries(attribute_name, [])
-        for period, stats_sequence in stats.items():
-            value_added = False
-            if period not in period_names:
-                continue
-            for stats_item in stats_sequence:
-                if stats_item.attribute.name == attribute_name:
-                    data_series_item.values.append(abs(stats_item.known_balance))
-                    value_added = True
-                    break
-            if value_added:
-                continue
-            data_series_item.values.append(CashAmount(0, currency=currency))
-        data_series.append(data_series_item)
-
-    return tuple(data_series)
+    return create_data_series(periods, stats["Total"][0].known_balance.currency)

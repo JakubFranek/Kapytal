@@ -1,4 +1,3 @@
-from collections import defaultdict
 from enum import Enum, auto
 lazy from collections.abc import Collection, Sequence
 
@@ -10,20 +9,21 @@ from PyQt6.QtWidgets import (
     QMenu,
     QWidget,
 )
-from src.models.model_objects.currency_objects import CashAmount, Currency
 from src.views import colors, icons
 from src.views.base_classes.custom_widget import CustomWidget
 from src.views.dialogs.busy_dialog import busy_indicator
 from src.views.ui_files.reports.Ui_category_report import Ui_CategoryReport
 from src.views.widgets.charts.stacked_bar_chart_view import (
-    DataSeries,
     StackedBarChartView,
+    create_data_series,
 )
 from src.views.widgets.charts.sunburst_chart_view import (
     SunburstChartView,
     SunburstNode,
 )
+lazy from src.models.model_objects.currency_objects import Currency
 lazy from src.models.statistics.category_stats import CategoryStats
+lazy from src.views.widgets.charts.stacked_bar_chart_view import DataSeries
 
 
 class StatsType(Enum):
@@ -248,66 +248,19 @@ def _convert_category_stats_to_sunburst_data(
 
 def _convert_category_stats_to_bar_data(
     stats: dict[str, Sequence[CategoryStats]],
-) -> tuple[DataSeries]:
-    period_names = tuple(key for key in stats if key not in {"Total", "Average"})
-    if not period_names:
+) -> tuple[DataSeries, ...]:
+    if not stats["Total"]:
         return ()
-    try:
-        currency = stats[period_names[0]][0].known_balance.currency
-    except IndexError:
-        return ()
-
-    periodic_category_order: dict[str, list[str]] = {}
-
-    for period, stats_sequence in stats.items():
-        stats_list = list(stats_sequence)
-        if period not in period_names:
-            continue
-        stats_list.sort(
-            key=lambda x: abs(x.known_balance.value_normalized), reverse=True
-        )
-        sorted_category_names = [
-            t.category.name for t in stats_list if t.category.parent is None
-        ]
-        periodic_category_order[period] = sorted_category_names
-
-    category_names: set[str] = set()
-    for _category_names in periodic_category_order.values():
-        for category_name in _category_names:
-            category_names.add(category_name)
-
-    category_order_sum: defaultdict[str, int] = defaultdict(int)
-    for category_name in category_names:
-        for _category_names in periodic_category_order.values():
-            try:
-                category_order_sum[category_name] += _category_names.index(
-                    category_name
-                )
-            except ValueError:
-                category_order_sum[category_name] += len(_category_names)
-
-    sorted_category_names = [
-        t[0] for t in sorted(category_order_sum.items(), key=lambda x: x[1])
+    periods = [
+        {
+            item.category.name: item.known_balance
+            for item in items
+            if item.category.parent is None
+        }
+        for period, items in stats.items()
+        if period not in {"Total", "Average"}
     ]
-
-    data_series: list[DataSeries] = []
-    for category_name in sorted_category_names:
-        data_series_item = DataSeries(category_name, [])
-        for period, stats_sequence in stats.items():
-            value_added = False
-            if period not in period_names:
-                continue
-            for stats_item in stats_sequence:
-                if stats_item.category.name == category_name:
-                    data_series_item.values.append(abs(stats_item.known_balance))
-                    value_added = True
-                    break
-            if value_added:
-                continue
-            data_series_item.values.append(CashAmount(0, currency=currency))
-        data_series.append(data_series_item)
-
-    return tuple(data_series)
+    return create_data_series(periods, stats["Total"][0].known_balance.currency)
 
 
 def _create_node(
@@ -319,7 +272,9 @@ def _create_node(
     node = SunburstNode(
         stats.category.name,
         stats.category.path,
-        abs(float(stats.known_balance.value_rounded)),
+        0.0
+        if stats.known_balance.is_nan()
+        else abs(float(stats.known_balance.value_rounded)),
         parent.unit,
         parent.decimals,
         [],

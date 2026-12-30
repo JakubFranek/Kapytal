@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from functools import partial
-lazy from collections.abc import Sequence
+lazy from collections.abc import Mapping, Sequence
 
 from PyQt6.QtCharts import (
     QBarCategoryAxis,
@@ -16,13 +16,39 @@ from PyQt6.QtWidgets import QGraphicsScene, QWidget
 from src.utilities.formatting import format_real
 from src.views import colors
 from src.views.widgets.charts.general_chart_callout import GeneralChartCallout
-lazy from src.models.model_objects.currency_objects import CashAmount
+lazy from src.models.model_objects.currency_objects import CashAmount, Currency
 
 
 @dataclass
 class DataSeries:
     name: str
     values: list[CashAmount]
+
+
+def create_data_series(
+    periods: Sequence[Mapping[str, CashAmount]], currency: Currency
+) -> tuple[DataSeries, ...]:
+    """Expects the balance of each name in each period. The names which have the highest
+    balances in most periods are first. Unknown balances (NaN) are left out."""
+
+    amounts = [
+        {name: abs(balance) for name, balance in period.items() if not balance.is_nan()}
+        for period in periods
+    ]
+    ranks: list[dict[str, int]] = []
+    for period in amounts:
+        names = sorted(period, key=lambda name: period[name], reverse=True)
+        ranks.append({name: rank for rank, name in enumerate(names)})
+
+    all_names = dict.fromkeys(name for period in amounts for name in period)
+    sorted_names = sorted(
+        all_names,
+        key=lambda name: sum(period.get(name, len(period)) for period in ranks),
+    )
+    return tuple(
+        DataSeries(name, [period.get(name, currency.zero_amount) for period in amounts])
+        for name in sorted_names
+    )
 
 
 class StackedBarChartView(QChartView):

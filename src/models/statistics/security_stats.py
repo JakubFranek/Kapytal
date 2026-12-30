@@ -187,6 +187,10 @@ class SecurityStats(SecurityStatsItem):
             denom=self.cost_basis_unrealized_base,
         )
 
+        self.gain_sold_native = _zero_if_nan(
+            self.value_sold_native - cost_native.realized
+        )
+        self.gain_sold_base = _zero_if_nan(self.value_sold_base - cost_base.realized)
         self.gain_realized_native = _zero_if_nan(
             self.value_sold_native - cost_native.realized + self.value_dividend_native
         )
@@ -194,14 +198,14 @@ class SecurityStats(SecurityStatsItem):
             self.value_sold_base - cost_base.realized + self.value_dividend_base
         )
         self.return_pct_realized_native = _calculate_return_percentage(
-            nom=self.value_sold_native - cost_native.realized,
+            nom=self.gain_sold_native,
             denom=self.cost_basis_realized_native,
         ) + _calculate_return_percentage(
             nom=self.value_dividend_native,
             denom=self.cost_basis_dividend_native,
         )
         self.return_pct_realized_base = _calculate_return_percentage(
-            nom=self.value_sold_base - cost_base.realized,
+            nom=self.gain_sold_base,
             denom=self.cost_basis_realized_base,
         ) + _calculate_return_percentage(
             nom=self.value_dividend_base,
@@ -470,6 +474,13 @@ class TotalSecurityStats(SecurityStatsItem):
             "cost_basis_realized_base", security_stats, base_currency
         )
 
+        self.cost_basis_dividend_native = _sum_attribute(
+            "cost_basis_dividend_native", security_stats, single_native_currency
+        )
+        self.cost_basis_dividend_base = _sum_attribute(
+            "cost_basis_dividend_base", security_stats, base_currency
+        )
+
         self.gain_unrealized_native = _sum_attribute(
             "gain_unrealized_native", security_stats, single_native_currency
         )
@@ -485,6 +496,12 @@ class TotalSecurityStats(SecurityStatsItem):
             denom=self.cost_basis_unrealized_base,
         )
 
+        self.gain_sold_native = _sum_attribute(
+            "gain_sold_native", security_stats, single_native_currency
+        )
+        self.gain_sold_base = _sum_attribute(
+            "gain_sold_base", security_stats, base_currency
+        )
         self.gain_realized_native = _sum_attribute(
             "gain_realized_native", security_stats, single_native_currency
         )
@@ -492,12 +509,18 @@ class TotalSecurityStats(SecurityStatsItem):
             "gain_realized_base", security_stats, base_currency
         )
         self.return_pct_realized_native = _calculate_return_percentage(
-            nom=self.gain_realized_native,
+            nom=self.gain_sold_native,
             denom=self.cost_basis_realized_native,
+        ) + _calculate_return_percentage(
+            nom=self.value_dividend_native,
+            denom=self.cost_basis_dividend_native,
         )
         self.return_pct_realized_base = _calculate_return_percentage(
-            nom=self.gain_realized_base,
+            nom=self.gain_sold_base,
             denom=self.cost_basis_realized_base,
+        ) + _calculate_return_percentage(
+            nom=self.value_dividend_base,
+            denom=self.cost_basis_dividend_base,
         )
 
         self.gain_total_native = (

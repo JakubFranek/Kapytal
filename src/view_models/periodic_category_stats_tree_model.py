@@ -36,6 +36,8 @@ class RowObject:
         amounts: Sequence[Decimal],
         transactions: Sequence[Sequence[CategorizedCashTransaction]],
         parent: Self | None,
+        *,
+        is_total: bool = False,
     ) -> None:
         self.name = name
         self.path = path
@@ -45,6 +47,7 @@ class RowObject:
         )
         self.parent = parent
         self.children: list[Self] = []
+        self.is_total = is_total
 
     def __repr__(self) -> str:
         return f"RowObject({self.name})"
@@ -95,7 +98,7 @@ class PeriodicCategoryStatsTreeModel(QAbstractItemModel):
                     row_data.append(Decimal(0))
                     row_transactions.append(())
 
-            if all(balance == 0 for balance in row_data):
+            if not any(row_transactions):
                 continue
             row_data.append(category_averages[category].balance.value_rounded)
             row_data.append(category_totals[category].balance.value_rounded)
@@ -184,7 +187,9 @@ class PeriodicCategoryStatsTreeModel(QAbstractItemModel):
         periodic_expense_totals_transactions.append(all_expense_transactions)
         periodic_expense_totals_transactions.append(all_expense_transactions)
 
-        self._root_row_objects.sort(key=lambda x: x.data[-1], reverse=True)
+        self._root_row_objects.sort(
+            key=lambda x: _get_sort_value(x.data[-1]), reverse=True
+        )
         self._root_row_objects.append(
             RowObject(
                 "Σ Income",
@@ -192,6 +197,7 @@ class PeriodicCategoryStatsTreeModel(QAbstractItemModel):
                 periodic_income_totals_row_data,
                 periodic_income_totals_transactions,
                 None,
+                is_total=True,
             )
         )
         self._root_row_objects.append(
@@ -201,6 +207,7 @@ class PeriodicCategoryStatsTreeModel(QAbstractItemModel):
                 periodic_expense_totals_row_data,
                 periodic_expense_totals_transactions,
                 None,
+                is_total=True,
             )
         )
         self._root_row_objects.append(
@@ -210,21 +217,19 @@ class PeriodicCategoryStatsTreeModel(QAbstractItemModel):
                 periodic_totals_row_data,
                 periodic_totals_transactions,
                 None,
+                is_total=True,
             )
         )
 
         for row in self._flat_row_objects:
             if len(row.children) == 0:
                 continue
-            row.children.sort(key=lambda x: abs(x.data[-1]), reverse=True)
+            row.children.sort(
+                key=lambda x: _get_sort_value(abs(x.data[-1])), reverse=True
+            )
 
         self.TOTAL_COLUMN_INDEX = len(self._column_headers) - 1
         self.AVERAGE_COLUMN_INDEX = len(self._column_headers) - 2
-        self.TOTAL_ROWS_INDEXES = (
-            len(self._root_row_objects) - 1,
-            len(self._root_row_objects) - 2,
-            len(self._root_row_objects) - 3,
-        )
 
     def rowCount(self, parent: QModelIndex = ...) -> int:
         if parent.isValid():
@@ -295,11 +300,10 @@ class PeriodicCategoryStatsTreeModel(QAbstractItemModel):
             return None
 
         row_object: RowObject = index.internalPointer()
-        row = index.row()
         column = index.column()
 
         if role == Qt.ItemDataRole.DisplayRole:
-            return self._get_display_role_data(row, column, row_object)
+            return self._get_display_role_data(column, row_object)
         if role == Qt.ItemDataRole.UserRole:  # sort role
             return self._get_user_role_data(column, row_object)
         if role == Qt.ItemDataRole.UserRole + 1:  # filter role
@@ -309,15 +313,13 @@ class PeriodicCategoryStatsTreeModel(QAbstractItemModel):
         if role == Qt.ItemDataRole.ForegroundRole:
             return self._get_foreground_role_data(column, row_object.data[column - 1])
         if role == Qt.ItemDataRole.FontRole:
-            return self._get_font_role_data(row, column, row_object)
+            return self._get_font_role_data(column, row_object)
         return None
 
-    def _get_display_role_data(
-        self, row: int, column: int, row_object: RowObject
-    ) -> str | None:
+    def _get_display_role_data(self, column: int, row_object: RowObject) -> str | None:
         if column == 0:
             return row_object.name
-        if column == self.TOTAL_COLUMN_INDEX or row in self.TOTAL_ROWS_INDEXES:
+        if column == self.TOTAL_COLUMN_INDEX or row_object.is_total:
             prefix = "Σ "
         else:
             prefix = ""
@@ -326,7 +328,7 @@ class PeriodicCategoryStatsTreeModel(QAbstractItemModel):
     def _get_user_role_data(self, column: int, row_object: RowObject) -> str | None:
         if column == 0:
             return unicodedata.normalize("NFD", row_object.name)
-        return float(row_object.data[column - 1])
+        return _get_sort_value(row_object.data[column - 1])
 
     def _get_filter_role_data(self, column: int, row_object: RowObject) -> str | None:
         if column == 0:
@@ -336,16 +338,16 @@ class PeriodicCategoryStatsTreeModel(QAbstractItemModel):
     def _get_foreground_role_data(self, column: int, amount: Decimal) -> QBrush | None:
         if column == 0:
             return None
+        if amount.is_nan():
+            return colors.get_gray_brush()
         if amount > 0:
             return colors.get_green_brush()
         if amount < 0:
             return colors.get_red_brush()
         return colors.get_gray_brush()
 
-    def _get_font_role_data(
-        self, row: int, column: int, row_object: RowObject
-    ) -> QFont | None:
-        if row in self.TOTAL_ROWS_INDEXES:
+    def _get_font_role_data(self, column: int, row_object: RowObject) -> QFont | None:
+        if row_object.is_total:
             if column == self.AVERAGE_COLUMN_INDEX:
                 return overline_bold_font
             return bold_font
@@ -429,6 +431,10 @@ class PeriodicCategoryStatsTreeModel(QAbstractItemModel):
         )
 
         self._selected_row_object = selected_row_object
+
+
+def _get_sort_value(amount: Decimal) -> float:
+    return float("-inf") if amount.is_nan() else float(amount)
 
 
 def _get_category_stats(

@@ -359,24 +359,18 @@ def separate_stats(
 def add_missing_parent_category_stats(
     periodic_category_stats: dict[str, list[CategoryStats]],
 ) -> None:
-    stats_to_add = []
-    for period, stats_sequence in periodic_category_stats.items():
-        categories = {s.category for s in stats_sequence}
-        for stats in stats_sequence:
-            if stats.category.parent is not None:
-                parent = stats.category.parent
-                while parent is not None and parent not in categories:
-                    _stats = CategoryStats(
-                        stats.category.parent,
-                        0,
-                        0,
-                        stats.balance,
-                        stats.transactions,
-                    )
-                    _stats.update_transaction_counts()
-                    stats_to_add.append((period, _stats))
-                    categories.add(parent)
-                    parent = parent.parent
-
-    for period, stats in stats_to_add:
-        periodic_category_stats[period].append(stats)
+    for stats_list in periodic_category_stats.values():
+        categories = {stats.category for stats in stats_list}
+        missing: dict[Category, CategoryStats] = {}
+        for stats in stats_list:
+            parent = stats.category.parent
+            while parent is not None and parent not in categories:
+                if parent not in missing:
+                    zero_amount = stats.known_balance.currency.zero_amount
+                    missing[parent] = CategoryStats(parent, 0, 0, zero_amount)
+                missing[parent].balance += stats.known_balance
+                missing[parent].transactions |= stats.transactions
+                parent = parent.parent
+        for stats in missing.values():
+            stats.update_transaction_counts()
+        stats_list.extend(missing.values())
