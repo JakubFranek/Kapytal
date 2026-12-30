@@ -58,7 +58,6 @@ def test_contents(record_keeper: RecordKeeper) -> None:
     ]
 
 
-@pytest.mark.xfail(strict=True, reason="03-B6")
 def test_native_balance_of_group_with_second_currency(
     record_keeper: RecordKeeper,
 ) -> None:
@@ -79,11 +78,7 @@ def test_native_balance_of_group_with_second_currency(
     ("group", "expected"),
     [
         ("Savings", ["Savings/Cash", "Savings/Stocks"]),
-        pytest.param(
-            "Bank",
-            ["Bank/Cash", "Bank/Stocks"],
-            marks=pytest.mark.xfail(strict=True, reason="03-B7"),
-        ),
+        ("Bank", ["Bank/Cash", "Bank/Stocks"]),
     ],
 )
 def test_check_all_accounts_below(
