@@ -1696,7 +1696,7 @@ def _validate_iban(iban: str) -> bool:
         return False
 
     # Validate country code against expected length.
-    if len(iban) != IBAN_LENGTHS[iban[:2]]:
+    if len(iban) != IBAN_LENGTHS.get(iban[:2]):
         return False
 
     # Checksum validation (ISO 13616 / Mod 97):
