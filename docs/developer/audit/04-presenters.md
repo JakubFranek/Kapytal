@@ -37,6 +37,7 @@ Effort: S = under half a day, M = 1-2 days, L = longer.
 | B11 | An account with a negative initial balance is deleted without a warning | Confirmed | Medium | S |
 | B14 | Deleting an expense together with its refund can fail | Confirmed | Low | S |
 | B15 | Changing an open payee, tag or category form after an exchange rate went missing quits the app | Confirmed | Medium | S-M |
+| B16 | An exchange rate or security without data stops the payee, category and asset type reports | Confirmed | Medium | S |
 
 Section 3 lists smaller bugs, section 4 performance and section 5 elegance.
 
@@ -198,6 +199,24 @@ Opening the payee, tag and category forms is safe since step 2.1, but changing s
 **To reach it:** open the payee form, show the transactions of a payee and move one to an account whose currency has no exchange rate. After closing the transactions, the form shows the error and stays open. Then add a payee.
 
 **Fix:** calculate the statistics before the model starts the row change, as `reset_model` does. If that fails, show the message and close the form, because the data has already changed.
+
+### B16. An unknown amount stops the payee, category and asset type reports
+
+**Confirmed. Risk:** Medium (the payee report quits the app). **Effort:** S. Found during step 3.4.
+
+A new exchange rate without data and a security without a price give NaN amounts. Comparing NaN with `<` or `>` raises `InvalidOperation`:
+
+| Report | Where | Effect |
+|---|---|---|
+| Payee, monthly and annual | Text color, [periodic_attribute_stats_table_model.py:172](../../../src/view_models/periodic_attribute_stats_table_model.py#L172) | Quits the app, because Qt asks for the color while painting |
+| Category, monthly and annual | Sorting the rows, [periodic_category_stats_tree_model.py:187](../../../src/view_models/periodic_category_stats_tree_model.py#L187); the text color ([L339](../../../src/view_models/periodic_category_stats_tree_model.py#L339)) would be next | Error message instead of the report |
+| Net worth by asset type | [net_worth_report_presenter.py:432](../../../src/presenters/reports/net_worth_report_presenter.py#L432) | Error message instead of the report |
+
+**To reach it:** add an exchange rate without any data, record an expense in that currency and open the payee report. For the last row, buying a security before adding its first price is enough.
+
+The other reports open, but pass NaN to their charts. Qt then ignores these points and prints a warning for each. 02-B15 has the same cause in the amount filter.
+
+**Fix:** handle NaN in these places as [account_tree_model.py:425](../../../src/view_models/account_tree_model.py#L425) does: a neutral color, last when sorting, and left out of the charts. Then remove `UNKNOWN_AMOUNT_BUGS` from [test_forms_and_reports.py](../../../tests/presenters/test_forms_and_reports.py).
 
 ## 3. Smaller issues
 
@@ -368,7 +387,7 @@ Risk: Low. Effort: S.
 | 1 | Busy dialog helper with error handling in all reports; calculate before the reset in forms | B1, 5.1 | S |
 | 2 | Parse the CSV first; reject transfers between currencies; report row numbers | B2, B3, B10, L4 | S-M |
 | 4 | Read account state from the filter, not the form; reset the filter on load | B6-B9, P3 | M |
-| 6 | Independent small fixes | B11, B14, L1-L3, L5-L13 | S |
+| 6 | Independent small fixes | B11, B14, B16, L1-L3, L5-L13 | S |
 | 7 | Refresh hidden forms only when opened; remove double refreshes | P1, P4 | S-M |
 | 8 | Share the transaction table logic; add callbacks to `show_data`; free closed reports | 5.2, P2 | M |
 | 9 | Remaining clean-ups | 5.3-5.10, P5 | M |
