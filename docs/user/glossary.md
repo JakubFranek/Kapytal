@@ -422,12 +422,21 @@ Some performance quantities are available in the following "flavors":
 
 Some performance quantities are available in [base](#base-currency) and/or [native](#native-currencyamount) [Currencies](#currency-). This means that the quantities are calculated using base or native $\text{Avg. Buy Price}$ or $\text{Avg. Sell Price}$ respectively. These quantities are different, even after [Exchange Rate](#exchange-rate-) conversion! This is because $\text{Avg. Buy Price}$ and $\text{Avg. Sell Price}$ take the Exchange Rates for the given Transaction [date](#date) into account, and they are therefore affected by the Exchange Rate history. For more details, [see this FAQ question](./faq.md#in-securities-form-overview-tab-tree-why-do-the-quantities-denominated-in-native-and-base-currencies-sometimes-not-match-after-converting-them-with-the-latest-exchange-rate-to-base-currency-why-are-native-and-base-currency-returns-different).
 
+$\text{Avg. Buy Price}$ is calculated using the moving average cost method, separately for each [Security Account](#security-account-):
+
++ A [Buy](#buy-) Transaction adds Shares and their cost. $\text{Avg. Buy Price}$ is the cost of all owned Shares divided by their number.
++ A [Sell](#sell-) Transaction removes Shares for the current $\text{Avg. Buy Price}$, which therefore does not change. The removed cost is the $\text{Cost of Sold Shares}$.
++ A [Security Transfer](#security-transfer-) moves Shares and their cost to another Security Account. Nothing is realized.
++ Once no Shares are owned, there is no $\text{Avg. Buy Price}$. It starts again with the next Buy Transaction.
++ If more Shares are sold than owned, for example to model a mortgage, the missing Shares are valued at the price for which they were sold, until they are bought back.
++ Transactions with the same date and time are processed in this order: Buy, Security Transfer, Sell.
+
 Following performance quantities are available:
 
 + Gain
   + available in base and native Currencies
   + available in Realized, Unrealized and Total flavors
-    + $\text{Realized Gain} = \text{Shares Sold} * (\text{Avg. Sell Price} - \text{Avg. Buy Price}) + \text{Dividends}$
+    + $\text{Realized Gain} = \text{Amount Sold} - \text{Cost of Sold Shares} + \text{Dividends}$
     + $\text{Unrealized Gain} = \text{Shares Owned} * (\text{Market Price} - \text{Avg. Buy Price})$
     + $\text{Total Gain} = \text{Realized Gain} + \text{Unrealized Gain}$
 + Currency Gain
@@ -438,9 +447,9 @@ Following performance quantities are available:
   + relative return in percent
   + available in base and native Currencies
   + available in Realized, Unrealized and Total flavors
-    + $\text{Realized Return} = \frac{\text{Shares Sold} * (\text{Avg. Sell Price} - \text{Avg. Buy Price})}{\text{Shares Sold} * \text{Avg. Buy Price}}+\frac{\text{Dividends}}{\text{Shares Bought} * \text{Avg. Buy Price}}$
+    + $\text{Realized Return} = \frac{\text{Amount Sold} - \text{Cost of Sold Shares}}{\text{Cost of Sold Shares}}+\frac{\text{Dividends}}{\text{Amount Bought}}$
     + $\text{Unrealized Return} = \frac{\text{Unrealized Gain}}{\text{Shares Owned} * \text{Avg. Buy Price}}$
-    + $\text{Total Return} = \frac{\text{Total Gain}}{\text{Avg. Buy Price} * \text{Shares Bought}}$
+    + $\text{Total Return} = \frac{\text{Total Gain}}{\text{Amount Bought}}$
 + Annualized [Internal Rate of Return (IRR)](https://en.wikipedia.org/wiki/Internal_rate_of_return)
   + available in base and native Currencies
   + available only in Total flavor
