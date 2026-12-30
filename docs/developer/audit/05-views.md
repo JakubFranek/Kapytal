@@ -12,7 +12,7 @@
 
 Presenters and models were read where needed to confirm a finding. From `ui_files/`, only spin box limits and decimals were looked up.
 
-**Method:** static reading only. No code or tests were run and nothing was profiled.
+**Method:** static reading only, except for B16, which was reproduced. No other code or tests were run and nothing was profiled.
 
 **Confidence**
 - **Confirmed:** follows directly from the project's code.
@@ -36,6 +36,7 @@ Effort: S = under half a day, M = 1-2 days, L = longer.
 | B13 | A chart with one data point can have an unusable value axis | Confirmed | Low | S |
 | B14 | Editing several transactions rounds shared share counts, and fails for equal numbers | Confirmed (Qt) | High | S |
 | B15 | Saving a security transaction rounds its price to the decimals in the settings | Confirmed (Qt) | Medium | S |
+| B16 | The pie chart of the payee and tag reports ignores the mouse | Confirmed (reproduced) | Medium | S |
 
 Section 3 lists smaller bugs, section 4 performance and section 5 elegance.
 
@@ -159,6 +160,23 @@ The price box always has the number of decimals from the settings, four by defau
 [test_save_price_with_many_decimals](../../../tests/presenters/dialog/test_edit_dialogs.py) is marked as an expected failure because of this finding.
 
 **Fix:** as in B12: use the larger of the setting and the decimals of the edited prices.
+
+### B16. The pie chart of the payee and tag reports ignores the mouse
+
+**Confirmed (reproduced). Risk:** Medium (a function silently does not work). **Effort:** S. Found by the author ([known-issues.md](known-issues.md)).
+
+When the report opens, pointing at a slice shows no bubble. It appears only after the chart is built again, for example by switching from income to expense. The cause affects more than the bubble:
+
+- `series.append(label, value)` creates the slice in C++ ([pie_chart_view.py:63](../../../src/views/widgets/charts/pie_chart_view.py#L63)). In Python, only the two `partial(..., slice_=_slice)` connections refer to it ([L70-L71](../../../src/views/widgets/charts/pie_chart_view.py#L70-L71)). Slice and connections refer to each other, so Python's garbage collector removes them together, and with them the connections.
+- Opening a report creates many objects, so the collector nearly always runs before the mouse reaches the chart.
+- **Clicking a slice stops working too**, so its transactions cannot be opened.
+- A chart that was built again can also stop working at any later time, and then the bubble may stay visible.
+
+With the collector switched off, the first chart worked at every position tested. After `gc.collect()`, a working chart stopped.
+
+**Fix:** create the slice in Python: `_slice = QPieSlice(label, value)`, then `series.append(_slice)`. This was tested and survives `gc.collect()`. The sunburst and bar charts already do it this way and are not affected.
+
+**Test:** load data, call `gc.collect()`, emit `hovered` and `clicked` of a slice, and check the bubble and `signal_slice_clicked`.
 
 ## 3. Smaller issues
 
@@ -370,7 +388,7 @@ All are low risk and effort S.
 | 3 | Keep shared values in bulk edits; read numbers without a locale | B14, L15, 5.3 | S |
 | 3b | Set decimals before values | B6, B12, B15 | S |
 | 4 | Tag completion and security names | B8, B9, L4 | S |
-| 5 | One function for bar chart data; other chart fixes | B10, B11, B13, P2-P4, L10-L13 | S-M |
+| 5 | One function for bar chart data; other chart fixes | B10, B11, B13, B16, P2-P4, L10-L13 | S-M |
 | 6 | Independent small fixes; decide L1 and L5 | L1-L3, L5-L7, L9, L14 | S |
 | 7 | Free dialogs, menus and busy indicators | P1 | S |
 | 8 | Easy clean-ups | 5.6, 5.9, 5.10, P5 | S |
@@ -387,5 +405,6 @@ Steps 3 and 4 change only a few lines each. Add the tests below before steps 9 a
 2. Tag completion after `Car `, `Food; Car ` and `Food;Car` (B8).
 3. A security with "[" in its name can be edited (B9).
 4. Bar chart data with "Insurance" and "Car/Insurance", and with an empty first period (B10, no Qt needed).
+5. The pie chart after `gc.collect()` (B16).
 
 B6, B14, B15 and L15 already have tests, which are marked as expected failures.

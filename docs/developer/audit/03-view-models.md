@@ -4,7 +4,7 @@
 
 **Scope:** [src/view_models/](../../../src/view_models/), mainly the transaction table, its filter proxy and the account tree. The other models were read more quickly. This covers most of backlog item 8 of the [architecture map](00-architecture-map.md).
 
-**Method:** static reading only. No code or tests were run and nothing was profiled. Presenters were read where needed, to check whether a bug can be reached from the UI.
+**Method:** static reading only, except for B11, which was reproduced. No other code or tests were run and nothing was profiled. Presenters were read where needed, to check whether a bug can be reached from the UI.
 
 **Confidence**
 - **Confirmed:** follows directly from the project's code.
@@ -24,6 +24,7 @@ Effort: S = under half a day, M = 1-2 days, L = longer.
 | B8 | Dividend columns are never shown in the securities overview | Confirmed | Medium | S |
 | B9 | The category report quits the app if subcategories cancel out | Confirmed | Medium | S |
 | B10 | Edited values do not move to their new sort position | Confirmed (Qt) | Medium | S-M |
+| B11 | The row header of the annual cash flow report cuts off "Average" | Confirmed (reproduced) | Low | S |
 
 Section 4 lists smaller bugs, section 5 performance and section 6 elegance.
 
@@ -84,6 +85,18 @@ Proxies re-sort a row only if `dataChanged` covers the sorted column. Several pl
 The screen often looks right anyway, because `refresh_view` repaints it. Only the order is wrong.
 
 **Fix:** report the whole row, from column 0 to `columnCount() - 1`. For the Balance column, re-sort the proxy after an edit if it is the sorted column.
+
+### B11. The row header of the annual cash flow report cuts off "Average"
+
+**Confirmed (reproduced). Risk:** Low (display only). **Effort:** S. Found by the author ([known-issues.md](known-issues.md)).
+
+`overline_font = QFont()` is created when the module is imported ([cash_flow_table_model.py:14](../../../src/view_models/cash_flow_table_model.py#L14)). That is before `QApplication` exists, so the font has no family and no size. `headerData` returns it for the "Average" row ([L75-L80](../../../src/view_models/cash_flow_table_model.py#L75-L80)), and Qt measures the word as 4 pixels wide instead of about 53. The header becomes only as wide as the years. The monthly report hides the problem, because "Mar 2026" is wider than "Average".
+
+The same pattern is in [periodic_attribute_stats_table_model.py:18-24](../../../src/view_models/periodic_attribute_stats_table_model.py#L18-L24), [periodic_category_stats_tree_model.py:18-24](../../../src/view_models/periodic_category_stats_tree_model.py#L18-L24), [checkable_category_tree_model.py:11](../../../src/view_models/checkable_category_tree_model.py#L11), [securities_overview_tree_model.py:333](../../../src/view_models/securities_overview_tree_model.py#L333) and [constants.py:5](../../../src/views/constants.py#L5). Whether anything is cut off there was not checked.
+
+**Fix:** create the fonts after `QApplication` exists, for example in the `__init__` of the model. With a font copied from the header, the header was wide enough (58 pixels). Fix all places the same way.
+
+**Test:** in the annual report, the vertical header is at least as wide as the word "Average" in the header's font.
 
 ## 4. Smaller issues
 
@@ -265,7 +278,7 @@ All Low risk, S effort.
 
 ## 7. Suggested order
 
-1. **B6-B9, L2-L4:** independent small fixes. Do B6 through 6.2.
+1. **B6-B9, B11, L2-L4:** independent small fixes. Do B6 through 6.2.
 2. **P2 (delay), P4, P6, P7, P9:** small speed-ups. Measure, then decide on P3 and the single proxy.
 3. **B10:** together with P3, as both change `emit_data_changed_for_uuids`.
 4. **6.1 and 6.4:** last. The contents and the `index()` of all models are now tested, so the behaviour is protected.
