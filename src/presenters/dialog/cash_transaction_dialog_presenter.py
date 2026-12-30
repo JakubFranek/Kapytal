@@ -134,9 +134,10 @@ class CashTransactionDialogPresenter(TransactionDialogPresenter):
         descriptions = {transaction.description for transaction in transactions}
         self._dialog.description = descriptions.pop() if len(descriptions) == 1 else ""
 
-        amounts = {transaction.amount.value_rounded for transaction in transactions}
+        amounts = {transaction.amount for transaction in transactions}
+        is_amount_shared = len(amounts) == 1
         self._dialog.amount = (
-            amounts.pop() if len(amounts) == 1 else self._dialog.min_amount
+            amounts.pop().value_rounded if is_amount_shared else self._dialog.min_amount
         )
 
         category_amount_pairs_set = {
@@ -162,7 +163,7 @@ class CashTransactionDialogPresenter(TransactionDialogPresenter):
         tag_amount_pairs = {
             transaction.tag_amount_pairs for transaction in transactions
         }
-        if len(tag_amount_pairs) == 1:
+        if len(tag_amount_pairs) == 1 and is_amount_shared:
             pairs = tag_amount_pairs.pop()
             tag_amount_pairs = [
                 (tag.name, amount.value_rounded) for tag, amount in pairs

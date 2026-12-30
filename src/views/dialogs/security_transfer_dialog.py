@@ -62,6 +62,8 @@ class SecurityTransferDialog(CustomDialog, Ui_SecurityTransferDialog):
         self.tags_widget = MultipleTagsSelectorWidget(self, tag_names)
         self.gridLayout.addWidget(self.tags_widget, 6, 1, 1, -1)
 
+        self.set_shares_decimals(0)  # until a security is selected
+
         self._initialize_window()
         self._initialize_security_combobox(securities)
         self._initialize_security_account_comboboxes()
@@ -182,6 +184,9 @@ class SecurityTransferDialog(CustomDialog, Ui_SecurityTransferDialog):
     @tag_names.setter
     def tag_names(self, tag_names: Collection[str]) -> None:
         self.tags_widget.tag_names = tag_names
+
+    def set_shares_decimals(self, decimals: int) -> None:
+        self.sharesDoubleSpinBox.setDecimals(decimals)
 
     def set_shares_suffix(self, suffix: str) -> None:
         self.sharesDoubleSpinBox.setSuffix(suffix)
@@ -306,7 +311,6 @@ class SecurityTransferDialog(CustomDialog, Ui_SecurityTransferDialog):
         security = self._get_security(self.security_name)
 
         if security is None:
-            self.sharesDoubleSpinBox.setDecimals(0)  # default value
             self.sharesDoubleSpinBox.setSuffix("")
             return
 

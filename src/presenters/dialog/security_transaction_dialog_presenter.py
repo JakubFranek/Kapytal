@@ -123,6 +123,10 @@ class SecurityTransactionDialogPresenter(TransactionDialogPresenter):
 
         self._dialog.type_ = types.pop()
 
+        # a number of shares which is shared by various securities fits all of them
+        self._dialog.set_shares_decimals(
+            min(transaction.security.shares_decimals for transaction in transactions)
+        )
         security_names = {transaction.security.name for transaction in transactions}
         self._dialog.security_name = (
             security_names.pop() if len(security_names) == 1 else ""

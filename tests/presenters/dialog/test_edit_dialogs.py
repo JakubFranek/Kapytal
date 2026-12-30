@@ -401,7 +401,6 @@ def test_add_refund_without_change(editor: Editor) -> None:
     assert amounts == [Decimal("48.90"), Decimal("6.00")]
 
 
-@pytest.mark.xfail(strict=True, reason="05-B14")
 @pytest.mark.parametrize("kind", ["security_transactions", "security_transfers"])
 def test_save_equal_shares_of_two_securities(editor: Editor, kind: str) -> None:
     """The number of shares is not rounded."""
@@ -467,7 +466,6 @@ def test_save_cash_transfers_with_equal_numbers(editor: Editor) -> None:
     assert _serialize(record_keeper) == expected
 
 
-@pytest.mark.xfail(strict=True, reason="05-B14")
 @pytest.mark.parametrize(
     ("accounts", "amounts", "tags"),
     [

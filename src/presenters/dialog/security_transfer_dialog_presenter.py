@@ -108,6 +108,10 @@ class SecurityTransferDialogPresenter(TransactionDialogPresenter):
         descriptions = {transaction.description for transaction in transfers}
         self._dialog.description = descriptions.pop() if len(descriptions) == 1 else ""
 
+        # a number of shares which is shared by various securities fits all of them
+        self._dialog.set_shares_decimals(
+            min(transaction.security.shares_decimals for transaction in transfers)
+        )
         security_names = {transaction.security.name for transaction in transfers}
         self._dialog.security_name = (
             security_names.pop() if len(security_names) == 1 else ""
