@@ -3,8 +3,7 @@ from decimal import Decimal
 from typing import Any
 from unittest.mock import Mock
 
-import pytest
-from PyQt6.QtCore import QModelIndex
+from PyQt6.QtCore import QModelIndex, Qt
 from src.models.model_objects.attributes import CategoryType
 from src.models.model_objects.cash_objects import CashTransactionType
 from src.models.statistics.category_stats import (
@@ -71,7 +70,6 @@ def test_contents(record_keeper: RecordKeeper, qtmodeltester: ModelTester) -> No
     qtmodeltester.check(model)
 
 
-@pytest.mark.xfail(strict=True, raises=ValueError, reason="03-B9")
 def test_children_which_cancel_out(record_keeper: RecordKeeper) -> None:
     """A category is shown if its children have amounts, although their sum is 0."""
 
@@ -95,3 +93,29 @@ def test_children_which_cancel_out(record_keeper: RecordKeeper) -> None:
     assert rows["Hobby"] == "0.00"
     assert rows["Sold"] == "100.00"
     assert rows["Bought"] == "-100.00"
+
+
+def test_children_do_not_look_like_totals(record_keeper: RecordKeeper) -> None:
+    """Only the last three rows are totals, not children with the same row numbers."""
+
+    for name in ("Drinks", "Snacks", "Spices"):
+        record_keeper.add_category(f"Food/{name}")
+        record_keeper.add_cash_transaction(
+            f"Food/{name}",
+            datetime(2024, 1, 7, tzinfo=user_settings.settings.time_zone),
+            CashTransactionType.EXPENSE,
+            "Bank/Crowns",
+            "Shop",
+            [(f"Food/{name}", Decimal(1))],
+            [],
+        )
+    model = _get_model(record_keeper)
+    food = model.index(1, 0, QModelIndex())
+    assert food.data() == "Food"
+    children = [model.index(row, 1, food) for row in range(model.rowCount(food))]
+    assert [child.data() for child in children] == [
+        "-200.00",
+        "-200.00",
+        *["-1.00"] * 3,
+    ]
+    assert {child.data(Qt.ItemDataRole.FontRole) for child in children} == {None}
