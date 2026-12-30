@@ -1,8 +1,8 @@
 # Plan: working through the audits
 
-2026-12-28, branch `develop` at `995cc9c`. Updated 2026-12-29 after phase 1, `develop` at `235c97c`.
+2026-12-28, branch `develop` at `995cc9c`. Updated 2026-12-30, `develop` at `45a223f`.
 
-**Phases 0 and 1 are done. Next: phase 2.**
+**Phases 0 and 1 are done. Phase 2: 11 of 17 steps are done, open are 2.12 to 2.17. Phase 3: only 3.6 is open.** The order of the open steps is in section 5, and what they need from you in section 10.
 
 This file decides the **order** of the work. The audits hold the details. `02-B7` means finding B7 in [02-src-models.md](02-src-models.md), and `00-H5` means H5 in the [architecture map](00-architecture-map.md). Fixed findings are removed from the audits, so the IDs of finished steps can be found only in the Git history.
 
@@ -23,7 +23,7 @@ So for bugs, each fix brings its own test. Before refactoring, broad tests do co
 | [x] | 0 | Green, safe baseline | 3 | Test results can be trusted |
 | [x] | 1 | No lost or unloadable files | 9 | **Your data is safe** |
 | [ ] | 2 | No crashes or silently wrong numbers | 17 | **All Critical and High bugs are fixed** |
-| [ ] | 3 | Broad test coverage | 5 | Refactoring is safe |
+| [ ] | 3 | Broad test coverage | 6 | Refactoring is safe |
 | [ ] | 4 | Remaining bugs | 8 | All known bugs are fixed |
 | [ ] | 5 | ty and ruff | about 7 | New errors stand out |
 | [ ] | 6 | Performance and refactoring | pick | Everything here is optional |
@@ -44,11 +44,11 @@ Do phases 0 to 4 in order. Phase 5 is independent and suits days when you want s
 
 Each branch should be handed to you with: the findings covered, proof that the new test fails without the fix, the pytest, ruff and ty results, and the lines that deserve your closest look.
 
-Line numbers in the audits and in this plan were updated after phase 1 (`235c97c`), but they drift again with every branch. The first step of every branch is to find the code again and confirm that the bug still exists.
+Line numbers in the audits and in this plan were updated on 2026-12-30 (`45a223f`), but they drift again with every branch. The first step of every branch is to find the code again and confirm that the bug still exists.
 
 **Prompt to start a branch:**
 
-> Implement step 2.1 from docs/developer/audit/07-plan.md. Confirm the findings still exist, write the failing test first, then make the smallest fix. Follow section 2 of the plan, and stop before merging.
+> Implement step 2.17 from docs/developer/audit/07-plan.md. Confirm the findings still exist, write the failing test first, then make the smallest fix. Follow section 2 of the plan, and stop before merging.
 
 ## 3. Phase 0: baseline
 
@@ -91,44 +91,66 @@ Found on the way and added to the audits: a damaged settings file stops the app 
 
 ## 5. Phase 2: no crashes or silently wrong numbers
 
-The order may change. If you use a feature every week, move its row up.
+**Order of the open steps: 2.17, 2.14, 2.15, 2.12, then 2.13 and 2.16.**
 
-Presenter tests can use the fixtures in [tests/presenters/conftest.py](../../../tests/presenters/conftest.py). [test_tag_form_presenter.py](../../../tests/presenters/form/test_tag_form_presenter.py) is a short example.
+- 2.17, 2.14 and 2.15 are small and stop crashes.
+- 2.15 comes before 2.12, because both change how the dialogs handle amounts.
+- 2.13 and 2.16 need something from you first, see section 10.
+
+Presenter tests can use the fixtures in [tests/presenters/conftest.py](../../../tests/presenters/conftest.py). For the transaction dialogs, extend [test_edit_dialogs.py](../../../tests/presenters/dialog/test_edit_dialogs.py). For forms and reports, extend [test_forms_and_reports.py](../../../tests/presenters/test_forms_and_reports.py).
 
 | Done | Step | Covers | Where | Risk | Effort |
 |---|---|---|---|---|---|
-| [ ] | **2.1** Busy dialog helper; a missing exchange rate shows a message | 04-B1, 04-5.1 | [net_worth_report_presenter.py:74](../../../src/presenters/reports/net_worth_report_presenter.py#L74) and others | High | S |
-| [ ] | **2.2** Safe CSV import | 04-B2, B3, B10, L4 | [import_transactions_presenter.py:82](../../../src/presenters/dialog/import_transactions_presenter.py#L82), [L215](../../../src/presenters/dialog/import_transactions_presenter.py#L215) | High | S-M |
-| [ ] | **2.3** Transaction table: selection, sorting, selected total | 03-B1, B2, B3, B5, L1, P1 | [transaction_table_model.py:216](../../../src/view_models/transaction_table_model.py#L216), [L377](../../../src/view_models/transaction_table_model.py#L377), [L589](../../../src/view_models/transaction_table_model.py#L589) | High | S |
-| [ ] | **2.4** Typing an amount no longer changes split tags or the filter minimum | 05-B1, 05-B5 | [cash_transaction_dialog.py:666](../../../src/views/dialogs/cash_transaction_dialog.py#L666), [transaction_filter_form.py:504](../../../src/views/forms/transaction_filter_form.py#L504) | High | S |
-| [ ] | **2.5** Bulk editing works in all transaction dialogs | 05-B2, B3, B4, B7, 5.2 | [cash_transfer_dialog.py:218](../../../src/views/dialogs/cash_transfer_dialog.py#L218), [security_transaction_dialog.py:447](../../../src/views/dialogs/security_transaction_dialog.py#L447) | High | S-M |
-| [ ] | **2.6** Securities form, asset report and amount filter; includes the first net worth tests | 02-B7, B14, B15, B18, 06-B5 | [security_stats.py:404](../../../src/models/statistics/security_stats.py#L404), [net_worth_stats.py:52](../../../src/models/statistics/net_worth_stats.py#L52) | High | M |
-| [ ] | **2.7** Cash flow report, with its first tests | 02-B8, 06-B5 | [cashflow_stats.py:134](../../../src/models/statistics/cashflow_stats.py#L134), [L183](../../../src/models/statistics/cashflow_stats.py#L183) | High | M |
-| [ ] | **2.8** Average price, IRR and opposite transfers | 02-B5, B9, B11, P1 | [security_objects.py:546](../../../src/models/model_objects/security_objects.py#L546), [security_stats.py:561](../../../src/models/statistics/security_stats.py#L561) | High | M |
-| [ ] | **2.9** Edits either succeed completely or change nothing | 02-B10, B13, L3 | [record_keeper.py:1035](../../../src/models/record_keeper.py#L1035), [L1064](../../../src/models/record_keeper.py#L1064) | High | M |
-| [ ] | **2.10** Exchange rate quotes keep their precision. Audit this area first; it is still open in the map. | 00-H5, 02-L17, 06-B5 | [functions.py:27](../../../src/models/online_quotes/functions.py#L27) | High | S-M |
-| [ ] | **2.11** No UI events while the account tree is half updated. Try to reproduce it first. | 03-B4, L10 | [account_tree_presenter.py:151](../../../src/presenters/widget/account_tree_presenter.py#L151) | High | S-M |
+| [x] | **2.1** Busy dialog helper; a missing exchange rate shows a message | 04-B1, 04-5.1 | [net_worth_report_presenter.py](../../../src/presenters/reports/net_worth_report_presenter.py) and others | High | S |
+| [x] | **2.2** Safe CSV import | 04-B2, B3, B10, L4 | [import_transactions_presenter.py](../../../src/presenters/dialog/import_transactions_presenter.py) | High | S-M |
+| [x] | **2.3** Transaction table: selection, sorting, selected total | 03-B1, B2, B3, B5, L1, P1 | [transaction_table_model.py](../../../src/view_models/transaction_table_model.py) | High | S |
+| [x] | **2.4** Typing an amount no longer changes split tags or the filter minimum | 05-B1, 05-B5 | [cash_transaction_dialog.py](../../../src/views/dialogs/cash_transaction_dialog.py), [transaction_filter_form.py](../../../src/views/forms/transaction_filter_form.py) | High | S |
+| [x] | **2.5** Bulk editing works in all transaction dialogs | 05-B2, B3, B4, B7, 5.2 | [cash_transfer_dialog.py](../../../src/views/dialogs/cash_transfer_dialog.py), [security_transaction_dialog.py](../../../src/views/dialogs/security_transaction_dialog.py) | High | S-M |
+| [x] | **2.6** Securities form, asset report and amount filter; includes the first net worth tests | 02-B7, B14, B15, B18, 06-B5 | [security_stats.py](../../../src/models/statistics/security_stats.py), [net_worth_stats.py](../../../src/models/statistics/net_worth_stats.py) | High | M |
+| [x] | **2.7** Cash flow report, with its first tests | 02-B8, 06-B5 | [cashflow_stats.py](../../../src/models/statistics/cashflow_stats.py) | High | M |
+| [x] | **2.8** Average price, IRR and opposite transfers | 02-B5, B9, B11, P1 | [security_objects.py](../../../src/models/model_objects/security_objects.py), [security_stats.py](../../../src/models/statistics/security_stats.py) | High | M |
+| [x] | **2.9** Edits either succeed completely or change nothing | 02-B10, B13, L3 | [record_keeper.py](../../../src/models/record_keeper.py) | High | M |
+| [x] | **2.10** Exchange rate quotes keep their precision. Audit this area first; it is still open in the map. | 00-H5, 02-L17, 06-B5 | [functions.py](../../../src/models/online_quotes/functions.py) | High | S-M |
+| [x] | **2.11** No UI events while the account tree is half updated. Try to reproduce it first. | 03-B4, L10 | [account_tree_presenter.py](../../../src/presenters/widget/account_tree_presenter.py) | High | S-M |
 | [ ] | **2.12** Bulk editing keeps shared values as they are (found during 2.5) | 05-B14 | [security_transaction_dialog.py:511](../../../src/views/dialogs/security_transaction_dialog.py#L511) | High | S |
 | [ ] | **2.13** Check the currency of downloaded quotes (found during 2.10) | 08-B1 | [quotes_update_form_presenter.py:116](../../../src/presenters/form/quotes_update_form_presenter.py#L116) | High | S |
 | [ ] | **2.14** Exchange rates that are multiples of ten (found during 2.11) | 02-B19 | [currency_objects.py:421](../../../src/models/model_objects/currency_objects.py#L421) | High | S |
 | [ ] | **2.15** Read amounts without a locale (found during 3.3) | 05-L15, 5.3 | [helper_functions.py:18](../../../src/views/utilities/helper_functions.py#L18) | High | S |
-| [ ] | **2.16** Moving average cost: the average buy price starts again after everything is sold. Do it after 2.8, and settle the decisions listed in the finding first. | 02-B21 | [security_objects.py:517](../../../src/models/model_objects/security_objects.py#L517), [security_stats.py:176](../../../src/models/statistics/security_stats.py#L176) | Medium | M |
+| [ ] | **2.16** Moving average cost: the average buy price starts again after everything is sold. Settle the decisions listed in the finding first. | 02-B21 | [security_objects.py:517](../../../src/models/model_objects/security_objects.py#L517), [security_stats.py:176](../../../src/models/statistics/security_stats.py#L176) | Medium | M |
 | [ ] | **2.17** Close the main window before the app exits (from a crash report) | 04-B17 | [main_view.py:232](../../../src/views/main_view.py#L232), [main_presenter.py:115](../../../src/presenters/main_presenter.py#L115) | Medium | S |
+
+### Tests that wait for a fix
+
+These tests are marked with `xfail(strict=True)` and the ID of the finding, so they fail as soon as the bug is gone. The step that fixes the bug removes the mark.
+
+| Step | Finding | File |
+|---|---|---|
+| 2.12 | 05-B14 | [test_edit_dialogs.py](../../../tests/presenters/dialog/test_edit_dialogs.py) |
+| 2.15 | 05-L15 | [test_helper_functions.py](../../../tests/views/utilities/test_helper_functions.py) |
+| 4.2 | 03-B6, B7 | [test_account_tree_model.py](../../../tests/view_models/test_account_tree_model.py), [test_checkable_account_tree_model.py](../../../tests/view_models/test_checkable_account_tree_model.py) |
+| 4.3 | 05-B6, B15 | [test_edit_dialogs.py](../../../tests/presenters/dialog/test_edit_dialogs.py) |
+| 4.4 | 02-B20, 03-B8 | [test_owned_securities_tree_model.py](../../../tests/view_models/test_owned_securities_tree_model.py) |
+| 4.4 | 03-B9 | [test_periodic_category_stats_tree_model.py](../../../tests/view_models/test_periodic_category_stats_tree_model.py) |
+| 4.4 | 04-B16 | [test_forms_and_reports.py](../../../tests/presenters/test_forms_and_reports.py) |
+| 4.8 | 02-L6 | [test_filter_equality.py](../../../tests/models/transaction_filters/test_filter_equality.py) |
+
+Steps 2.13, 2.14, 2.16 and 2.17 have no such test yet. The first commit of each adds one.
 
 ## 6. Phase 3: broad test coverage
 
 | Done | Step | Covers | Risk | Effort |
 |---|---|---|---|---|
-| [ ] | **3.1** Correct weak assertions: filters that match, running balances, wrong checks | 06-B4, B6, B8 | High | M |
-| [ ] | **3.2** View models: load real data, check text and sort values, cover the five untested models | 06-B7 | Medium | M |
-| [ ] | **3.3** Open all five transaction dialogs in every edit mode, change nothing, save | [Audit 5](05-views.md), section 6 | Medium | M |
-| [ ] | **3.4** Open every form and report with an empty file, a normal file and a missing exchange rate | [Audit 4](04-presenters.md), section 6 | Medium | M |
-| [ ] | **3.5** Remove random failures and generate the missing cases | 06-B9, B10, B11, B12 | Medium | M |
+| [x] | **3.1** Correct weak assertions: filters that match, running balances, wrong checks | 06-B4, B6, B8 | High | M |
+| [x] | **3.2** View models: load real data, check text and sort values, cover the five untested models | 06-B7 | Medium | M |
+| [x] | **3.3** Open all five transaction dialogs in every edit mode, change nothing, save | [Audit 5](05-views.md), section 6 | Medium | M |
+| [x] | **3.4** Open every form and report with an empty file, a normal file and a missing exchange rate | [Audit 4](04-presenters.md), section 6 | Medium | M |
+| [x] | **3.5** Remove random failures and generate the missing cases | 06-B9, B10, B11, B12 | Medium | M |
+| [ ] | **3.6** Measure the coverage again, update the table in section 3 and choose targets per folder | Section 3 | Low | S |
 
-- **3.3 and 3.4 are the best value for untested code.** Most of `src/presenters` and `src/views` is never run by a test. Simple "does it open and save" tests cover a lot of it and catch the kind of crash that audits 3 to 5 found.
-- **First finish reading the code.** The presenters of the transfer, security transaction and account group dialogs had never been audited. This was done together with 3.3.
-- **Tests that hit a bug from phase 4** get `@pytest.mark.xfail(strict=True)` and the finding's ID as the reason. pytest then reports when the bug is gone.
-- **Set targets per folder, not one overall number.** Suggested: keep `src/models` above 95% and never let any folder drop. Choose targets for presenters and views after 0.3 shows where they stand. Leave out `src/views/ui_files`, which is generated.
+After steps 2.1 to 2.11 and 3.1 to 3.5 (full suite, without coverage): **1,450 passed**, 4 skipped, 20 expected failures. `bash .claude/pytest_parallel.sh` needs about 20 s.
+
+- **Tests that hit a bug from a later step** get `@pytest.mark.xfail(strict=True)` and the finding's ID as the reason, and a row in the table at the end of section 5.
+- **Set targets per folder, not one overall number** (step 3.6). Suggested: keep `src/models` above 95% and never let any folder drop. Leave out `src/views/ui_files`, which is generated. The table in section 3 is from before phase 1, so the numbers for presenters and views are much too low now.
 
 ## 7. Phase 4: remaining bugs
 
@@ -137,34 +159,36 @@ Presenter tests can use the fixtures in [tests/presenters/conftest.py](../../../
 | [ ] | **4.1** The filter holds the account state, not the form | 04-B6, B7, B8, B9, P3 | Medium | M |
 | [ ] | **4.2** Account tree | 03-B6, B7, L2, L3, 04-B11 | Medium | S-M |
 | [ ] | **4.3** Dialogs: decimals, tag completion, security names | 05-B6, B8, B9, B12, B15, L4 | Medium | S-M |
-| [ ] | **4.4** Reports and charts | 02-B20, 03-B8, B9, L4, 04-B16, 05-B10, B11, B13, P2-P4, L10-L13 | Medium | M |
+| [ ] | **4.4** Reports and charts | 02-B20, 03-B8, B9, B11, L4, 04-B16, L18, 05-B10, B11, B13, B16, P2-P4, L10-L13 | Medium | M |
 | [ ] | **4.5** Stable and cached currency routes | 02-B16, P2 | Medium | S-M |
 | [ ] | **4.6** Rows move to their new sort position | 03-B10, P3 | Medium | M |
 | [ ] | **4.7** Backup pruning, timestamp parsing and damaged settings | 01-H9, N4, N5, 00-H10 | Medium | S |
 | [ ] | **4.8** Everything small that is left, one branch per audit | 04-B14, B15, 08-B2, B3 and the other L items | Low | M |
 
-Two items need **your decision**, not only a fix: 05-L1 (does Remove on the last split tag mean "undo split"?) and 05-L5 (is the price or the total the reference?).
+05-L1 and 05-L5 in step 4.8 need your decision, see section 10.
+
+Step 4.4 includes both of your [known issues](known-issues.md): 05-B16 (no bubble in the pie chart) and 03-B11 (row header too narrow). Both are small and independent, so they can also be done earlier.
 
 ## 8. Phase 5: ty and ruff
 
-Measured on 2026-12-28 with ty 1.5.0 and ruff 0.17.7: **1,626 ty errors** and **230 ruff errors** (157 of them in `src`). After phase 1: **1,335** and **202**.
+Measured on 2026-12-28 with ty 1.5.0 and ruff 0.17.7: **1,626 ty errors** and **230 ruff errors** (157 of them in `src`). After phase 1: **1,335** and **202**. On 2026-12-30: **1,289** and **166** (144 in `src`). The numbers below are from 2026-12-30.
 
-It looks worse than it is. `src/models` has no ty errors at all, and five causes explain half of the total:
+It looks worse than it is. `src/models` has no ty errors at all, and the four open causes below explain more than 40% of the total:
 
 | Done | Step | ty errors | Effort |
 |---|---|---:|---|
 | [x] | **5.1** `pyqtSignal` "missing argument". The installed PyQt6 type stub marks `arguments` as required, so the code is fine. Ignore `missing-argument` for `src/views`, `src/presenters` and `src/view_models` in the ty settings; today this rule reports nothing else. Remove the setting when PyQt6 corrects it. Done as part of 0.3. | 266 | S |
-| [ ] | **5.2** Icons declared as `QIcon \| None` in [icons.py](../../../src/views/icons.py) (05-5.10) | about 230 | S |
-| [ ] | **5.3** `horizontalHeader()` and similar can return `None` according to PyQt6. Add one small helper that returns the header or raises. | 141 | S |
-| [ ] | **5.4** Two annotations in [composites.py:98-99](../../../tests/models/test_assets/composites.py#L98-L99) do not allow `Decimal` or `int` | 92 | S |
+| [ ] | **5.2** Icons declared as `QIcon \| None` in [icons.py](../../../src/views/icons.py) (05-5.10) | 232 | S |
+| [ ] | **5.3** `horizontalHeader()` and similar can return `None` according to PyQt6. Add one small helper that returns the header or raises. | 143 | S |
+| [ ] | **5.4** Two annotations in [composites.py:116-117](../../../tests/models/test_assets/composites.py#L116-L117) do not allow `float`, `Decimal` or `int` | 95 | S |
 | [ ] | **5.5** `parent: QModelIndex = ...` (03-L11) | 74 | S |
 
 Then:
 
 | Done | Step | Effort |
 |---|---|---|
-| [ ] | **5.6** Remaining ty errors, one folder at a time: about 150 each in presenters and view models, 360 in views, 160 in tests. Some are real bugs: `float()` of a possible `None` at [cash_transfer_dialog.py:219](../../../src/views/dialogs/cash_transfer_dialog.py#L219) is 05-B2. | M-L |
-| [ ] | **5.7** ruff. 62 of the 157 errors in `src` are `BLE001` (broad `except`) in presenters. Catching everything there is mostly deliberate, so ignore the rule for that folder. Step 2.1 should remove most of the 15 `TRY203`. | S |
+| [ ] | **5.6** Remaining ty errors, one folder at a time: about 130 in presenters, 150 in view models, 330 in views, 140 in tests. Some are real bugs: `setIcon` with a button style at [attribute_report.py:165](../../../src/views/reports/attribute_report.py#L165) is 05-L6. | M-L |
+| [ ] | **5.7** ruff. 64 of the 144 errors in `src` are `BLE001` (broad `except`) in presenters. Catching everything there is mostly deliberate, so ignore the rule for that folder. | S |
 
 **Until then, one rule:** a branch may not add ty or ruff errors, and `src/models` stays at zero.
 
@@ -172,7 +196,7 @@ Risk is Low for all of phase 5, but 5.2, 5.3 and 5.5 touch many files. Keep them
 
 ## 9. Phase 6: performance and refactoring
 
-Only start once phase 3 covers the code in question. **Measure before and after** any performance change with your largest file.
+Only start once phase 3 covers the code in question. **Measure before and after** any performance change with your largest file, or with a generated one: `.venv/bin/python -m tests.stress_data.generate`. Read the warning about backups at the top of [generate.py](../../../tests/stress_data/generate.py) first.
 
 | Priority | Work | Source | Risk | Effort |
 |---|---|---|---|---|
@@ -187,3 +211,13 @@ Only start once phase 3 covers the code in question. **Measure before and after*
 02-B17 is a bug, but it changes the file format, so it waits for the schema version.
 
 Other clean-ups are best done when you are already working in that file. Not every suggestion has to be implemented: decline one by deleting it from its audit with a short reason in the commit message.
+
+## 10. What Claude Code needs from you
+
+| Step | Needed | Why |
+|---|---|---|
+| 2.13 (also 08-B2) | The answer of Yahoo Finance for a share from London, such as `VOD.L`, saved to a file: `curl -H "User-Agent: Mozilla/5.0" "https://query1.finance.yahoo.com/v8/finance/chart/VOD.L?interval=1d&range=1d"` | The names of the fields and of the currency (`GBp`) are from memory, and agents may not use the internet in this project |
+| 2.16 | Four decisions about the average buy price, listed at the end of 02-B21. Each has a recommendation, so "use the recommendations" is enough | They change the numbers you see |
+| 3.6 | Permission to run the tests with coverage | [CLAUDE.md](../../../.claude/CLAUDE.md) allows it only if you ask for it |
+| 4.8 | 05-L1: does Remove on the last split tag mean "undo split"? | Both are plausible |
+| 4.8 | 05-L5: is the price or the total the reference? | Both are plausible |

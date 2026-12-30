@@ -1,6 +1,6 @@
 # Audit 1: file lifecycle
 
-2026-12-19, branch `develop` at `7e8a2b8`. Updated 2026-12-29 after phase 1 of the [plan](07-plan.md), `develop` at `235c97c`; line numbers refer to that commit.
+2026-12-19, branch `develop` at `7e8a2b8`. Updated 2026-12-30 after steps 2.1 to 2.11 and phase 3 of the [plan](07-plan.md), `develop` at `45a223f`; line numbers refer to that commit.
 
 Fixed findings have been removed, so some IDs are missing. H1-H4, H8 and N1-N3 were closed in phase 1. H8 needed no fix: a check in the running app and a test showed that the worker's signals are handled in the UI thread.
 

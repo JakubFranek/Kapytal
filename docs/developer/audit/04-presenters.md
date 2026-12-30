@@ -1,6 +1,6 @@
 # Audit 4: src/presenters
 
-2026-12-20, branch `refactor/chronological-key` at `800110d`. Updated 2026-12-29 after phase 1 of the [plan](07-plan.md), `develop` at `235c97c`: B4, B5, B12 and B13 are fixed and have been removed together with their steps, and line numbers refer to that commit.
+2026-12-20, branch `refactor/chronological-key` at `800110d`. Updated 2026-12-30 after steps 2.1 to 2.11 and phase 3 of the [plan](07-plan.md), `develop` at `45a223f`; line numbers refer to that commit. Fixed findings and finished steps have been removed, so some IDs and step numbers are missing.
 
 **Scope:** [src/presenters/](../../../src/presenters/). This covers backlog item 7 of the [architecture map](00-architecture-map.md) and parts of items 6 and 9.
 
@@ -26,14 +26,10 @@ Effort: S = under half a day, M = 1-2 days, L = longer.
 
 | ID | Finding | Confidence | Risk | Effort |
 |---|---|---|---|---|
-| B1 | A missing exchange rate quits the app from most reports and three forms | Confirmed | High | S |
-| B2 | A bad CSV file quits the app, possibly halfway through an import | Confirmed | High | S |
-| B3 | Importing a transfer between two currencies records a wrong amount | Confirmed | High | S |
 | B6 | Closing the filter form with X or Escape can disconnect the account tree from the filter | Confirmed | Medium | S |
 | B7 | Net worth reports use account ticks that were never applied | Confirmed | Medium | S |
 | B8 | The net worth chart leaves out accounts in partly checked groups | Confirmed | Medium | S |
 | B9 | The transaction filter of the previous file stays active for the next one | Confirmed | Medium | S |
-| B10 | A failed import stops halfway without saying what was imported | Confirmed | Medium | S-M |
 | B11 | An account with a negative initial balance is deleted without a warning | Confirmed | Medium | S |
 | B14 | Deleting an expense together with its refund can fail | Confirmed | Low | S |
 | B15 | Changing an open payee, tag or category form after an exchange rate went missing quits the app | Confirmed | Medium | S-M |
@@ -42,68 +38,24 @@ Effort: S = under half a day, M = 1-2 days, L = longer.
 
 Section 3 lists smaller bugs, section 4 performance and section 5 elegance.
 
-**Start with B1-B3.** Each is a small fix for lost work or wrong data.
+**Start with B17**, the only open finding of phase 2 in this audit.
 
 **Already reported, not repeated here**
 
 | Topic | Where |
 |---|---|
 | Backup pruning; damaged settings file at startup | [Audit 1](01-file-lifecycle.md), H9, N4, N5 |
-| Events processed while the account tree is half updated | [Audit 3](03-view-models.md), B4 |
-| Wrong "Selected Total" if a rate is missing; refund events connected twice; double work in table columns | [Audit 3](03-view-models.md), L1, P7, P6 |
-| Quote rounding; quotes downloaded on the UI thread | [Map](00-architecture-map.md), H5, P3 |
+| Refund events connected twice; double work in table columns | [Audit 3](03-view-models.md), P7, P6 |
+| Quotes: currency, date and failed downloads | [Audit 8](08-quotes.md), B1-B3 |
+| Quotes downloaded on the UI thread | [Map](00-architecture-map.md), P3 |
 
 ## 2. Bugs
-
-### B1. A missing exchange rate quits the app
-
-**Confirmed. Risk:** High. **Effort:** S.
-
-`CashAmount.convert` raises `ConversionFactorNotFoundError` if no rate connects two currencies ([currency_objects.py:136](../../../src/models/model_objects/currency_objects.py#L136)). The account tree and transaction table handle this and show "Error!", so the app looks usable. These places do not handle it:
-
-| Opened from | Unhandled conversion | Passes the error on |
-|---|---|---|
-| Net worth reports: accounts, asset types, over time | `get_balance` ([net_worth_report_presenter.py:412](../../../src/presenters/reports/net_worth_report_presenter.py#L412)) and [net_worth_stats.py](../../../src/models/statistics/net_worth_stats.py#L186) | [L74, L87, L100](../../../src/presenters/reports/net_worth_report_presenter.py#L74) |
-| Tag and payee reports | [attribute_stats.py:290](../../../src/models/statistics/attribute_stats.py#L290) | [attribute_report_presenter.py:88](../../../src/presenters/reports/attribute_report_presenter.py#L88) |
-| Category report | [category_stats.py:186](../../../src/models/statistics/category_stats.py#L186) | [category_report_presenter.py:72](../../../src/presenters/reports/category_report_presenter.py#L72) |
-| Payee, tag and category **forms** | [attribute_stats.py:103-107](../../../src/models/statistics/attribute_stats.py#L103-L107), [category_stats.py:88](../../../src/models/statistics/category_stats.py#L88) | [payee_form_presenter.py:98](../../../src/presenters/form/payee_form_presenter.py#L98), [category_form_presenter.py:75](../../../src/presenters/form/category_form_presenter.py#L75) |
-
-**To reach it:** add a second currency and an account with a balance in it, but no exchange rate. Then open Net Worth. For the forms, one expense in that currency is enough.
-
-**Fix:** the cash flow report already does this correctly with `except Exception as exception: handle_exception(exception)` ([cash_flow_report_presenter.py:69](../../../src/presenters/reports/cash_flow_report_presenter.py#L69)). Do the same in the other reports, ideally once, in the helper from 5.1. In the forms, calculate the statistics **before** `pre_reset_model()`; otherwise a handled error leaves the model in an unfinished reset. A message that names the missing currency pair would help the user most.
-
-### B2. A bad CSV file quits the app, possibly halfway through an import
-
-**Confirmed. Risk:** High. **Effort:** S.
-
-Only the body of the row loop is protected ([import_transactions_presenter.py:82-130](../../../src/presenters/dialog/import_transactions_presenter.py#L82-L130)). The code around it is not:
-
-| Cause | Where | Error |
-|---|---|---|
-| Wrong encoding in the profile | `for row in reader` (L82) | `UnicodeDecodeError` |
-| Malformed CSV | same | `csv.Error` |
-| Empty file with `has_header` | `next(reader)` (L81) | `StopIteration` |
-| Missing key or unknown encoding in the profile | L73-L80 | `KeyError`, `LookupError` |
-
-The first two can occur after some rows were already imported. Those rows and all other unsaved work are lost. A wrong encoding is a likely mistake, because users write the profile by hand.
-
-**Fix:** read and parse the whole file into a list inside one `try` block, and only then start adding transactions. This is also the first step for B10.
-
-### B3. Importing a transfer between two currencies records a wrong amount
-
-**Confirmed. Risk:** High (wrong balance, no message). **Effort:** S.
-
-If the IBAN in a row belongs to one of the user's accounts, the row becomes a transfer. The same number is used for both sides ([import_transactions_presenter.py:215-216](../../../src/presenters/dialog/import_transactions_presenter.py#L215-L216)), but `add_cash_transfer` reads each amount in the currency of its own account ([record_keeper.py:406-407](../../../src/models/record_keeper.py#L406-L407)). Sending 1,000 CZK to a EUR account is recorded as 1,000 EUR received.
-
-The log entry hides the problem, as it prints the importing account's currency for both amounts (L206-L207).
-
-**Fix:** if the currencies differ, stop with a clear message for that row. Do not convert silently, because the bank's real rate is not in the file.
 
 ### B6. Closing the filter form with X or Escape can disconnect the account tree
 
 **Confirmed. Risk:** Medium. **Effort:** S.
 
-`_form_closed` restores the account filter mode ([transaction_filter_form_presenter.py:316-318](../../../src/presenters/form/transaction_filter/transaction_filter_form_presenter.py#L316-L318)), but it runs only for the form's Close button ([transaction_filter_form.py:799-800](../../../src/views/forms/transaction_filter_form.py#L799-L800)). X and Escape go through `CustomWidget.closeEvent`, which emits `signal_widget_closed`. This form does not listen to it.
+`_form_closed` restores the account filter mode ([transaction_filter_form_presenter.py:316-318](../../../src/presenters/form/transaction_filter/transaction_filter_form_presenter.py#L316-L318)), but it runs only for the form's Close button ([transaction_filter_form.py:801-802](../../../src/views/forms/transaction_filter_form.py#L801-L802)). X and Escape go through `CustomWidget.closeEvent`, which emits `signal_widget_closed`. This form does not listen to it.
 
 1. Open the filter form and switch Account Filter from the account tree to a selection.
 2. Press Escape.
@@ -132,7 +84,7 @@ The two account models define "checked items" differently:
 | Main tree ([account_tree_model.py:240-246](../../../src/view_models/account_tree_model.py#L240-L246)) | Yes |
 | Filter form ([checkable_account_tree_model.py:144-149](../../../src/view_models/checkable_account_tree_model.py#L144-L149)) | No |
 
-The chart starts from items without a parent and walks down ([net_worth_report_presenter.py:365-367](../../../src/presenters/reports/net_worth_report_presenter.py#L365-L367)). With the filter form's selection, checking one of two accounts in `Bank` gives a list without `Bank`. The checked account is then skipped, and the chart total is too low. The tree next to it still shows the account, as a top-level item.
+The chart starts from items without a parent and walks down ([net_worth_report_presenter.py:337-339](../../../src/presenters/reports/net_worth_report_presenter.py#L337-L339)). With the filter form's selection, checking one of two accounts in `Bank` gives a list without `Bank`. The checked account is then skipped, and the chart total is too low. The tree next to it still shows the account, as a top-level item.
 
 **Fix:** include `PartiallyChecked` in the filter form's model. If B7 is fixed by using the filter's accounts, derive the groups by walking up `account.parent` for each account. That gives one definition for both modes.
 
@@ -148,23 +100,6 @@ Accounts are compared by UUID. If the old filter kept selected accounts, **no tr
 
 **Fix:** call it when a file is loaded or created. It must run after `_record_keeper` is replaced, and it must also set the account filter mode back to the account tree. `load_record_keeper` is also called after every edit (P1), so the reset needs its own call from `TransactionsPresenter.load_record_keeper`.
 
-### B10. A failed import stops halfway
-
-**Confirmed. Risk:** Medium. **Effort:** S-M.
-
-The import stops at the first error but keeps the rows added so far ([import_transactions_presenter.py:128-136](../../../src/presenters/dialog/import_transactions_presenter.py#L128-L136)). The dialog then closes. The message does not contain the row number or the number of imported rows, so a second attempt creates duplicates.
-
-Harmless rows also trigger it:
-
-- **A blank line**, even at the end of the file. `csv.reader` returns an empty list, and `_parse_field` raises "Index out of range" if a needed column uses a single `index`.
-- **A zero amount**, such as an information-only row in a bank statement. The model accepts only positive amounts ([cash_objects.py:925-929](../../../src/models/model_objects/cash_objects.py#L925-L929)).
-
-**Fix**
-
-1. Parse all rows first (B2) and skip empty ones.
-2. Show all problems with their row numbers before anything is added.
-3. If adding still fails, remove the transactions added in this run, or at least report "Imported 41 of 120 rows, stopped at row 42".
-
 ### B11. A negative initial balance is deleted without a warning
 
 **Confirmed. Risk:** Medium. **Effort:** S.
@@ -177,15 +112,9 @@ The log and the question both say "non-zero", but the test is `> 0` ([account_tr
 
 **Confirmed. Risk:** Low. **Effort:** S.
 
-Transactions are deleted one by one in selection order ([transactions_presenter.py:443-455](../../../src/presenters/widget/transactions_presenter.py#L443-L455)). If the expense comes first, it is rejected because it is still refunded ([cash_objects.py:709-712](../../../src/models/model_objects/cash_objects.py#L709-L712)). The refund is then deleted and the expense stays. With many refunded expenses selected, each one opens its own error dialog.
+Transactions are deleted one by one in selection order ([transactions_presenter.py:443-455](../../../src/presenters/widget/transactions_presenter.py#L443-L455)). If the expense comes first, it is rejected because it is still refunded ([cash_objects.py:714-717](../../../src/models/model_objects/cash_objects.py#L714-L717)). The refund is then deleted and the expense stays. With many refunded expenses selected, each one opens its own error dialog.
 
-**Fix:** delete refunds first, then collect the failures and show them in one message:
-
-```python
-transactions = sorted(
-    transactions, key=lambda t: not isinstance(t, RefundTransaction)
-)
-```
+**Fix:** pass refunds first, then collect the failures and show them in one message. Since step 2.9, `RecordKeeper.remove_transactions` removes refunds first and changes nothing if a refund would be left behind, but the presenter calls it once per transaction, so this does not help yet.
 
 ### B15. An open form can still quit the app if an exchange rate goes missing
 
@@ -215,13 +144,13 @@ A new exchange rate without data and a security without a price give NaN amounts
 
 **To reach it:** add an exchange rate without any data, record an expense in that currency and open the payee report. For the last row, buying a security before adding its first price is enough.
 
-The other reports open, but pass NaN to their charts. Qt then ignores these points and prints a warning for each. 02-B15 has the same cause in the amount filter.
+The other reports open, but pass NaN to their charts. Qt then ignores these points and prints a warning for each.
 
 **Fix:** handle NaN in these places as [account_tree_model.py:425](../../../src/view_models/account_tree_model.py#L425) does: a neutral color, last when sorting, and left out of the charts. Then remove `UNKNOWN_AMOUNT_BUGS` from [test_forms_and_reports.py](../../../tests/presenters/test_forms_and_reports.py).
 
 ### B17. The app often crashes while it exits
 
-**Confirmed, reproduced. Risk:** Medium (a crash on almost every second exit, but nothing is lost: saving is finished or was declined by then). **Effort:** S. Found from a crash report on 2026-12-30. Line numbers in this finding refer to `baa5eb1`.
+**Confirmed, reproduced. Risk:** Medium (a crash on almost every second exit, but nothing is lost: saving is finished or was declined by then). **Effort:** S. Found from a crash report on 2026-12-30.
 
 The main window never closes when the user quits. The X button and File > Quit ([main_view.py:329](../../../src/views/main_view.py#L329)) both call `close()`, and then:
 
@@ -262,22 +191,23 @@ QTimer.singleShot(0, self.signal_exit.emit)
 | ID | Where | Issue | Risk | Effort |
 |---|---|---|---|---|
 | L1 | [transaction_tags_dialog_presenter.py:79](../../../src/presenters/dialog/transaction_tags_dialog_presenter.py#L79) | Removing an unknown tag asks whether to **create** it, and then does, because `get_attribute` adds missing tags. Show "tag does not exist" instead. | Low | S |
-| L2 | [transactions_presenter.py:674-676](../../../src/presenters/widget/transactions_presenter.py#L674-L676) | Reset Columns updates the columns *before* it turns automatic mode on. If automatic mode was off, the update returns early and unneeded columns stay visible. Swap the lines. | Low | S |
-| L3 | [transactions_presenter.py:626-634](../../../src/presenters/widget/transactions_presenter.py#L626-L634) | "Selected Total" is not refreshed after an edit, because the selection itself did not change. | Low-Medium | S |
-| L4 | [import_transactions_presenter.py:12](../../../src/presenters/dialog/import_transactions_presenter.py#L12) | Imports the `settings` object directly, before `load()` replaces it, so the import always uses default settings. All other files import the module. Also, `astimezone` (L86) reads the date in the *system* zone and can shift it by a day. Change both together: module import and `.replace(tzinfo=...)`. | Low-Medium | S |
+| L2 | [transactions_presenter.py:667-669](../../../src/presenters/widget/transactions_presenter.py#L667-L669) | Reset Columns updates the columns *before* it turns automatic mode on. If automatic mode was off, the update returns early and unneeded columns stay visible. Swap the lines. | Low | S |
+| L3 | [transactions_presenter.py:618-626](../../../src/presenters/widget/transactions_presenter.py#L618-L626) | "Selected Total" is not refreshed after an edit, because the selection itself did not change. | Low-Medium | S |
 | L5 | [file_presenter.py:412](../../../src/presenters/file_presenter.py#L412) | The log prints the number of tags as "Payees". | Low | S |
-| L6 | [quotes_update_form_presenter.py:129-131](../../../src/presenters/form/quotes_update_form_presenter.py#L129-L131), [L163-L165](../../../src/presenters/form/quotes_update_form_presenter.py#L163-L165) | After an unexpected error the row stays at "Fetching...". Handle it like `QuoteUpdateError`. | Low | S |
-| L7 | [quotes_update_form_presenter.py:189-218](../../../src/presenters/form/quotes_update_form_presenter.py#L189-L218) | Save stores only checked rows, then closes the form. Quotes that were downloaded and unchecked are dropped without the usual question. | Low | S |
+| L6 | [quotes_update_form_presenter.py:127-129](../../../src/presenters/form/quotes_update_form_presenter.py#L127-L129), [L161-L163](../../../src/presenters/form/quotes_update_form_presenter.py#L161-L163) | After an unexpected error the row stays at "Fetching...". Handle it like `QuoteUpdateError`. | Low | S |
+| L7 | [quotes_update_form_presenter.py:187-216](../../../src/presenters/form/quotes_update_form_presenter.py#L187-L216) | Save stores only checked rows, then closes the form. Quotes that were downloaded and unchecked are dropped without the usual question. | Low | S |
 | L8 | [currency_form_presenter.py:323-325](../../../src/presenters/form/currency_form_presenter.py#L323-L325) | Moving a data point to a date that already has one overwrites that value without asking. | Low | S |
-| L9 | [attribute_report_presenter.py:280](../../../src/presenters/reports/attribute_report_presenter.py#L280) | `transactions is None` can never be true. `_bar_clicked` has the correct test, `len(transactions) == 0`. | Low | S |
+| L9 | [attribute_report_presenter.py:270](../../../src/presenters/reports/attribute_report_presenter.py#L270) | `transactions is None` can never be true. `_bar_clicked` has the correct test, `len(transactions) == 0`. | Low | S |
 | L10 | [cash_transaction_dialog_presenter.py:278-280](../../../src/presenters/dialog/cash_transaction_dialog_presenter.py#L278-L280) | `change_type` compares the transactions with each other. They always have the same type here, so a type change is never logged. Compare with the dialog's type. | Low | S |
-| L11 | [account_tree_presenter.py:309-313](../../../src/presenters/widget/account_tree_presenter.py#L309-L313) | Clearing the search leaves the whole tree expanded. Remember the expanded items when a search starts. | Low | S |
-| L12 | [transaction_table_form_presenter.py:42](../../../src/presenters/form/transaction_table_form_presenter.py#L42) | `presenters.dialog...` lacks `src.`. It works only because the lazy import is never used at runtime. | Low | S |
-| L13 | [net_worth_report_presenter.py:241-247](../../../src/presenters/reports/net_worth_report_presenter.py#L241-L247) | With a "discard" date filter, the end of the *discarded* range becomes the end of the chart. The cash flow report refuses this mode with a message. | Low | S |
+| L11 | [account_tree_presenter.py:319-323](../../../src/presenters/widget/account_tree_presenter.py#L319-L323) | Clearing the search leaves the whole tree expanded. Remember the expanded items when a search starts. | Low | S |
+| L12 | [transaction_table_form_presenter.py:41](../../../src/presenters/form/transaction_table_form_presenter.py#L41) | `presenters.dialog...` lacks `src.`. It works only because the lazy import is never used at runtime. | Low | S |
+| L13 | [net_worth_report_presenter.py:213-219](../../../src/presenters/reports/net_worth_report_presenter.py#L213-L219) | With a "discard" date filter, the end of the *discarded* range becomes the end of the chart. The cash flow report refuses this mode with a message. | Low | S |
 | L14 | [import_transactions_presenter.py:81](../../../src/presenters/dialog/import_transactions_presenter.py#L81) | The user guide calls the payee mapping optional, but the import fails if it is empty: `Path("")` is the current folder, which cannot be read as a file. Use `{}` if no file is selected. Found during step 2.2. | Low | S |
 | L15 | [security_transaction_dialog_presenter.py:347](../../../src/presenters/dialog/security_transaction_dialog_presenter.py#L347), [security_transfer_dialog_presenter.py:286](../../../src/presenters/dialog/security_transfer_dialog_presenter.py#L286) | The available shares ("/ 10") are too high after the date is moved *before* the original date. The edited shares are added although they were not yet gone on that day. Add them only if the new date is not earlier. Only the hint is wrong. | Low | S |
 | L16 | [security_transaction_dialog_presenter.py:84](../../../src/presenters/dialog/security_transaction_dialog_presenter.py#L84) | Duplicating a sale does not show the available shares until a field changes. Call `_update_shares_suffix(())` before the dialog opens, as the transfer presenter does. | Low | S |
 | L17 | [security_transfer_dialog_presenter.py:161](../../../src/presenters/dialog/security_transfer_dialog_presenter.py#L161) | If no security is chosen, the message is "Parameter 'name' must be a string." Ask for a security instead. The security transaction dialog does the same once an account is filled in. | Low | S |
+| L18 | [category_report_presenter.py:368-379](../../../src/presenters/reports/category_report_presenter.py#L368-L379) | `add_missing_parent_category_stats` always adds `stats.category.parent`, even when it has moved on to a grandparent. If two levels are missing, the parent is added twice and the grandparent not at all. Use `parent` instead. Found during audit 5. | Low-Medium | S |
+| L19 | [import_transactions_presenter.py:184-192](../../../src/presenters/dialog/import_transactions_presenter.py#L184-L192) | If the model refuses a row after all checks, the transactions added before it are removed again, but not the payees, categories and tags created for them. Left out on purpose in step 2.2; a comment in the code says so. | Low | S |
 
 ## 4. Performance
 
@@ -312,13 +242,13 @@ Event handlers pile up in the same way:
 
 | Where | Problem |
 |---|---|
-| [attribute_report_presenter.py:311-313](../../../src/presenters/reports/attribute_report_presenter.py#L311-L313), [category_report_presenter.py:254-256](../../../src/presenters/reports/category_report_presenter.py#L254-L256) | A lambda is added each time transactions are shown and is never removed |
-| [cash_flow_report_presenter.py:332-343](../../../src/presenters/reports/cash_flow_report_presenter.py#L332-L343) | The close handler removes the data handler but not itself |
+| [attribute_report_presenter.py:301-303](../../../src/presenters/reports/attribute_report_presenter.py#L301-L303), [category_report_presenter.py:244-246](../../../src/presenters/reports/category_report_presenter.py#L244-L246) | A lambda is added each time transactions are shown and is never removed |
+| [cash_flow_report_presenter.py:312-323](../../../src/presenters/reports/cash_flow_report_presenter.py#L312-L323) | The close handler removes the data handler but not itself |
 
 **Fix, in this order.** Setting `WA_DeleteOnClose` alone would cause crashes:
 
 1. Remove both handlers when the table form closes. `TransactionTableFormPresenter` is the natural place: `show_data(..., on_data_changed=..., on_closed=...)` can store the callbacks and clear them itself. This also replaces the manual `append` and `remove` code in three forms.
-2. The shared transaction table form becomes a **child of the report** ([transaction_table_form_presenter.py:136](../../../src/presenters/form/transaction_table_form_presenter.py#L136)) and would be deleted with it. Set its parent back to `None` when it closes.
+2. The shared transaction table form becomes a **child of the report** ([transaction_table_form_presenter.py:130](../../../src/presenters/form/transaction_table_form_presenter.py#L130)) and would be deleted with it. Set its parent back to `None` when it closes.
 3. Then set `WA_DeleteOnClose` on the report windows.
 
 ### P3. Loading a file can filter twice
@@ -328,8 +258,7 @@ Event handlers pile up in the same way:
 ### P4. Double refresh
 
 - **Base currency:** `_base_currency_changed` already ends with `_data_changed()` ([main_presenter.py:314-318](../../../src/presenters/main_presenter.py#L314-L318)), but the currency form fires both events ([currency_form_presenter.py:147-149](../../../src/presenters/form/currency_form_presenter.py#L147-L149), [L166-L167](../../../src/presenters/form/currency_form_presenter.py#L166-L167), [L188-L190](../../../src/presenters/form/currency_form_presenter.py#L188-L190)). Fire one or the other.
-- **Accounts:** adding, editing or removing an account updates the tree through `event_update_model` and again through `event_data_changed`.
-- **Native balance column:** `update_model_data` calculates the visibility with a simple rule and, after edits, again with a more exact one ([account_tree_presenter.py:102-110](../../../src/presenters/widget/account_tree_presenter.py#L102-L110)). Keep only `_set_native_balance_column_visibility`.
+- **Accounts:** adding, editing or removing an account loads the tree with `_load_model_data`, and `event_data_changed` then loads it again.
 
 ### P5. Key cache
 
@@ -339,23 +268,11 @@ Event handlers pile up in the same way:
 
 ## 5. Elegance and code smells
 
-### 5.1 Busy dialog helper
+### 5.1 Busy dialogs of the security and currency forms
 
-Opening a busy dialog, processing events and closing it in `finally` is written out in 17 places. The folder also has 12 `except: raise` blocks, mostly around this code, that do nothing. A context manager next to `create_simple_busy_indicator` replaces this:
+Since step 2.1, `busy_indicator` ([busy_dialog.py:70](../../../src/views/dialogs/busy_dialog.py#L70)) and `preparing_report` replace the repeated code around busy dialogs. Four places still open and close one by hand, without `finally`: [security_form_presenter.py:118](../../../src/presenters/form/security_form_presenter.py#L118), [L592](../../../src/presenters/form/security_form_presenter.py#L592), [currency_form_presenter.py:109](../../../src/presenters/form/currency_form_presenter.py#L109) and [L497](../../../src/presenters/form/currency_form_presenter.py#L497).
 
-```python
-@contextmanager
-def busy_indicator(parent: QWidget, text: str) -> Iterator[BusyDialog]:
-    dialog = create_simple_busy_indicator(parent, text)
-    dialog.open()
-    QApplication.processEvents()
-    try:
-        yield dialog
-    finally:
-        dialog.close()
-```
-
-The seven `..._with_busy_dialog` wrappers in the reports then become one shared method that also handles errors, which fixes B1 for reports. Risk: Low. Effort: S.
+They were left out because the chart methods check whether the dialog of the form is visible, to avoid showing a second one. Risk: Low. Effort: S.
 
 ### 5.2 Two transaction tables with the same logic
 
@@ -365,7 +282,7 @@ The seven `..._with_busy_dialog` wrappers in the reports then become one shared 
 - `_edit_transactions`, `_add_tags`, `_remove_tags`
 - the selected total
 
-The copies have already drifted apart: one has the missing `return` (L1 in audit 3), the other ignores security transactions and dividends (L6 in audit 3).
+The copies have already drifted apart: the form ignores security transactions when it chooses the columns (L6 in audit 3).
 
 Move the calculations into plain functions in `presenters/utilities/`, such as `get_relevant_columns(transactions, base_currency)` and `get_selected_total(transactions, base_currency)`. They need no Qt and are easy to test. The editing dispatch can use a dictionary:
 
@@ -381,11 +298,11 @@ Risk: Low. Effort: M. This has the best ratio of gain to effort in this section.
 
 ### 5.3 Payee and tag forms
 
-The two presenters (247 lines each) differ mostly in names. Since phase 1, the tag form asks about a merge *before* it changes anything, while the payee form still merges inside an `except` block ([payee_form_presenter.py:154-172](../../../src/presenters/form/payee_form_presenter.py#L154-L172)). Keep the version of the tag form. One `AttributeFormPresenter` with the attribute type, a display name and the function that returns the relevant transactions would replace both. The views need common signal names first. Saves about 200 lines. Risk: Low. Effort: M.
+The two presenters (247 lines each) differ mostly in names. Since phase 1, the tag form asks about a merge *before* it changes anything, while the payee form still merges inside an `except` block ([payee_form_presenter.py:155-173](../../../src/presenters/form/payee_form_presenter.py#L155-L173)). Keep the version of the tag form. One `AttributeFormPresenter` with the attribute type, a display name and the function that returns the relevant transactions would replace both. The views need common signal names first. Saves about 200 lines. Risk: Low. Effort: M.
 
 ### 5.4 Account dialogs
 
-The cash and security account presenters share about 70 nearly identical lines for position limits, parent lookup and item index ([cash_account_dialog_presenter.py:181-245](../../../src/presenters/dialog/cash_account_dialog_presenter.py#L181-L245)). A base class like `TransactionDialogPresenter` can hold them, with the account type as a class attribute. The account group presenter probably fits too, but I did not read it. Risk: Low. Effort: S-M.
+The cash and security account presenters share about 70 nearly identical lines for position limits, parent lookup and item index ([cash_account_dialog_presenter.py:181-245](../../../src/presenters/dialog/cash_account_dialog_presenter.py#L181-L245)). A base class like `TransactionDialogPresenter` can hold them, with the account type as a class attribute. The account group presenter probably fits too. Risk: Low. Effort: S-M.
 
 ### 5.5 Search pattern check
 
@@ -393,7 +310,7 @@ The line `if ("[" in pattern and "]" not in pattern) or "[]" in pattern` occurs 
 
 ### 5.6 Cash flow report setup
 
-The total and periodic reports repeat about 50 lines that collect and check transactions, dates and accounts ([cash_flow_report_presenter.py:92-149](../../../src/presenters/reports/cash_flow_report_presenter.py#L92-L149), [L169-L228](../../../src/presenters/reports/cash_flow_report_presenter.py#L169-L228)). One method can return a small dataclass, or `None` if the report cannot run. Both copies also print the *date* filter's mode in the *account* filter's error message (L132, L211). Risk: Low. Effort: S.
+The total and periodic reports repeat about 50 lines that collect and check transactions, dates and accounts ([cash_flow_report_presenter.py:72-129](../../../src/presenters/reports/cash_flow_report_presenter.py#L72-L129), [L149-L208](../../../src/presenters/reports/cash_flow_report_presenter.py#L149-L208)). One method can return a small dataclass, or `None` if the report cannot run. Both copies also print the *date* filter's mode in the *account* filter's error message (L112, L191). Risk: Low. Effort: S.
 
 ### 5.7 Asking for a value through events
 
@@ -423,22 +340,21 @@ Risk: Low. Effort: S.
 
 | Step | Change | Covers | Effort |
 |---:|---|---|---|
-| 1 | Busy dialog helper with error handling in all reports; calculate before the reset in forms | B1, 5.1 | S |
-| 2 | Parse the CSV first; reject transfers between currencies; report row numbers | B2, B3, B10, L4 | S-M |
+| 3 | Close the main window before the app exits | B17 | S |
 | 4 | Read account state from the filter, not the form; reset the filter on load | B6-B9, P3 | M |
-| 6 | Independent small fixes | B11, B14, B16, B17, L1-L3, L5-L13 | S |
+| 6 | Independent small fixes | B11, B14, B15, B16, L1-L3, L5-L19 | M |
 | 7 | Refresh hidden forms only when opened; remove double refreshes | P1, P4 | S-M |
 | 8 | Share the transaction table logic; add callbacks to `show_data`; free closed reports | 5.2, P2 | M |
-| 9 | Remaining clean-ups | 5.3-5.10, P5 | M |
+| 9 | Remaining clean-ups | 5.1, 5.3-5.10, P5 | M |
 
 ### Regression tests to add
 
-The fixtures in [tests/presenters/conftest.py](../../../tests/presenters/conftest.py) set up icons and isolate the events. These tests need little or no Qt:
+The fixtures in [tests/presenters/conftest.py](../../../tests/presenters/conftest.py) set up icons and isolate the events. [test_forms_and_reports.py](../../../tests/presenters/test_forms_and_reports.py) opens every form and report with seven kinds of files.
 
-1. CSV import: wrong encoding, empty file, blank lines, an invalid row in the middle, and a transfer between two currencies.
+1. The main window is hidden after `close()` is confirmed, with `quit` replaced by a function that calls `view.close()` (B17).
 2. The filter after loading a second file equals the default filter.
 3. Closing the filter form by each route (OK, Close, X, Escape) leaves the mode and checked accounts matching the active filter.
 4. The net worth chart total equals the sum of the checked accounts when a group is partly checked.
-5. Each report and form opens, or shows a message, when an exchange rate is missing.
-6. Deleting an expense and its refund works in either order.
-7. The main window is hidden after `close()` is confirmed, with `quit` replaced by a function that calls `view.close()` (B17).
+5. Deleting an expense and its refund works in either order.
+
+B16 already has a test, which is marked as an expected failure.
