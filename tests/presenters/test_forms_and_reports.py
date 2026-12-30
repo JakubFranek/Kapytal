@@ -6,6 +6,7 @@ from PyQt6.QtWidgets import QApplication, QMessageBox, QWidget
 from src.models.model_objects.attributes import CategoryType
 from src.models.record_keeper import RecordKeeper
 from src.presenters.main_presenter import MainPresenter
+from src.presenters.reports.net_worth_report_presenter import NetWorthReportPresenter
 from src.views.forms.category_form import CategoryForm
 from src.views.forms.currency_form import CurrencyForm
 from src.views.forms.payee_form import PayeeForm
@@ -251,6 +252,61 @@ def test_open_security_account_and_filter_form(
     has_security_accounts = bool(presenter._record_keeper.security_accounts)
     assert filter_form._form.isVisible()
     assert security_account_form._view.isVisible() == has_security_accounts
+
+
+def test_row_header_of_annual_cash_flow_report(
+    load_file: Callable[[str], MainPresenter],
+) -> None:
+    """The row header is wide enough for "Average", which is longer than the years."""
+
+    view = load_file("normal")._view
+    view.signal_cash_flow_annual_report.emit()
+    QApplication.processEvents()
+    header = view.findChildren(CashFlowPeriodicReport)[0].tableView.verticalHeader()
+    assert header.width() >= header.fontMetrics().horizontalAdvance("Average")
+
+
+@pytest.mark.parametrize(
+    ("signal", "method"),
+    [
+        (
+            "signal_net_worth_accounts_report",
+            "_set_account_tree_native_balance_column_visibility",
+        ),
+        (
+            "signal_net_worth_asset_type_report",
+            "_set_asset_tree_native_balance_column_visibility",
+        ),
+    ],
+)
+def test_expand_all_in_net_worth_report(
+    monkeypatch: pytest.MonkeyPatch,
+    load_file: Callable[[str], MainPresenter],
+    signal: str,
+    method: str,
+) -> None:
+    """Native balances are shown if an account in another currency is visible. This is
+    checked once, not for each item of the tree."""
+
+    calls: list[None] = []
+    original = getattr(NetWorthReportPresenter, method)
+
+    def update_column(presenter: NetWorthReportPresenter) -> None:
+        calls.append(None)
+        original(presenter)
+
+    monkeypatch.setattr(NetWorthReportPresenter, method, update_column)
+    view = load_file("normal")._view
+    getattr(view, signal).emit()
+    report = view.findChildren(TreeAndSunburstReport)[0]
+    for action, is_hidden in (
+        (report.actionExpand_All, False),
+        (report.actionCollapse_All, True),
+    ):
+        calls.clear()
+        action.trigger()
+        assert report.treeView.isColumnHidden(1) == is_hidden
+        assert len(calls) == 1
 
 
 # Title, first headers, and the same columns of one row
