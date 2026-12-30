@@ -58,16 +58,18 @@ Line numbers in the audits and in this plan were updated on 2026-12-30 (`45a223f
 | [x] | **0.2** Point settings, backups and logs to a temporary folder in all tests. Presenter tests could otherwise overwrite your real settings, so this must come before 1.4. | 06-B9 | [conftest.py](../../../tests/conftest.py), [constants.py:167](../../../src/utilities/constants.py#L167) | Medium | S-M |
 | [x] | **0.3** Turn on branch coverage and turn off one false ty error (section 8). Run the full suite and write the coverage per folder into this file. | 06-L2 | [pyproject.toml:19](../../../pyproject.toml#L19) | Low | S |
 
-Coverage after phase 0 (full suite: 869 passed, 2 skipped, 1 expected failure for 02-B18):
+Coverage, measured with step 3.6 (full suite: 1,495 passed, 4 skipped, 15 expected failures). The columns "phase 0" show the state before phase 1 (869 passed):
 
-| Folder | Statements | Lines | Branches |
-|---|---:|---:|---:|
-| `src/models` | 4,939 | 98.7% | 94.6% |
-| `src/presenters` | 3,674 | 34.4% | 5.1% |
-| `src/utilities` | 191 | 52.9% | 26.0% |
-| `src/view_models` | 2,621 | 51.9% | 29.4% |
-| `src/views` without `ui_files` | 5,116 | 51.6% | 4.8% |
-| **Total without `ui_files`** | **16,541** | **61.9%** | **44.3%** |
+| Folder | Statements | Lines, phase 0 | Lines | Branches, phase 0 | Branches |
+|---|---:|---:|---:|---:|---:|
+| `src/models` | 5,446 | 92.3% | 99.0% | 89.0% | 96.0% |
+| `src/presenters` | 6,535 | 19.5% | 72.1% | 3.2% | 50.1% |
+| `src/utilities` | 291 | 38.8% | 71.5% | 22.4% | 56.5% |
+| `src/view_models` | 3,404 | 40.1% | 86.7% | 22.8% | 81.7% |
+| `src/views` without `ui_files` | 7,275 | 36.4% | 81.9% | 3.2% | 56.2% |
+| **Total without `ui_files`** | **22,951** | **45.2%** | **83.7%** | **34.2%** | **73.6%** |
+
+The first version of this table showed 61.9% of the lines for phase 0. That was too high: files that no test imported were missing (about 6,100 statements), because `src` has no `__init__.py` files. The setting `include_namespace_packages` in [pyproject.toml](../../../pyproject.toml) now counts them as 0%.
 
 Run it with `QT_QPA_PLATFORM=offscreen .venv/bin/pytest --cov`. `main.py` is not measured, because listing it broke the import of `pyxirr`.
 
@@ -85,7 +87,7 @@ Run it with `QT_QPA_PLATFORM=offscreen .venv/bin/pytest --cov`. `main.py` is not
 | [x] | **1.8** Demos and templates open without a save path; Save As updates Recent Files | 04-B4, 04-B12 | [main_presenter.py](../../../src/presenters/main_presenter.py), [file_presenter.py](../../../src/presenters/file_presenter.py) | High | S |
 | [x] | **1.9** Reliable fatal exit; the startup update check cannot raise | 04-B5, 04-B13, 00-H6, 00-H10 (part 1), 05-L8 | [handle_exception.py](../../../src/views/utilities/handle_exception.py), [update_presenter.py](../../../src/presenters/update_presenter.py) | High | S |
 
-After phase 1 (full suite, without coverage): **1,011 passed**, 2 skipped, 1 expected failure for 02-B18. The coverage table above has not been updated.
+After phase 1 (full suite, without coverage): **1,011 passed**, 2 skipped, 1 expected failure for 02-B18.
 
 Found on the way and added to the audits: a damaged settings file stops the app from starting (01-N5, step 4.7), and files saved earlier with the name "Total" still cannot be opened (02-L18, step 4.8).
 
@@ -150,7 +152,18 @@ Steps 2.13, 2.14, 2.16 and 2.17 have no such test yet. The first commit of each 
 After steps 2.1 to 2.11 and 3.1 to 3.5 (full suite, without coverage): **1,450 passed**, 4 skipped, 20 expected failures. `bash .claude/pytest_parallel.sh` needs about 20 s.
 
 - **Tests that hit a bug from a later step** get `@pytest.mark.xfail(strict=True)` and the finding's ID as the reason, and a row in the table at the end of section 5.
-- **Set targets per folder, not one overall number** (step 3.6). Suggested: keep `src/models` above 95% and never let any folder drop. Leave out `src/views/ui_files`, which is generated. The table in section 3 is from before phase 1, so the numbers for presenters and views are much too low now.
+- **Targets are set per folder, not as one overall number.** No folder may drop below its target. `src/views/ui_files` is generated and doesn't count.
+
+| Folder | Lines now | Target now | Target before phase 6 |
+|---|---:|---:|---:|
+| `src/models` | 99.0% | 95% | 95% |
+| `src/view_models` | 86.7% | 85% | 85% |
+| `src/views` without `ui_files` | 81.9% | 80% | 80% |
+| `src/presenters` | 72.1% | 70% | 80% |
+| `src/utilities` | 71.5% | 70% | 70% |
+
+- **The largest gap is in the form presenters.** The tests open the forms, but hardly add, edit or delete anything in them. Phase 6 wants to merge or share parts of this code, so test each one before refactoring it: [security](../../../src/presenters/form/security_form_presenter.py) (48% of 443 statements), [currency](../../../src/presenters/form/currency_form_presenter.py) (43% of 383), [category](../../../src/presenters/form/category_form_presenter.py) (43% of 302), [transaction table](../../../src/presenters/form/transaction_table_form_presenter.py) (44% of 190), [payee](../../../src/presenters/form/payee_form_presenter.py) (50% of 172) and [settings](../../../src/presenters/form/settings_form_presenter.py) (46% of 114).
+- **Small dialogs are the other gap** (for example [select_item_dialog.py](../../../src/views/dialogs/select_item_dialog.py) with 27%). Tests that add and edit in the forms above will also open many of them.
 
 ## 7. Phase 4: remaining bugs
 
