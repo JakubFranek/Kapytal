@@ -75,7 +75,7 @@ Proxies re-sort a row only if `dataChanged` covers the sorted column. Several pl
 
 | Where | Problem |
 |---|---|
-| [transaction_table_model.py:669-673](../../../src/view_models/transaction_table_model.py#L669-L673) | Reports only column 0. After an amount is edited, a table sorted by amount keeps its old order. |
+| [transaction_table_model.py:661-665](../../../src/view_models/transaction_table_model.py#L661-L665) | Reports only column 0. After an amount is edited, a table sorted by amount keeps its old order. |
 | Same | An edit changes the Balance of all later rows, but only the edited rows are reported. |
 | [account_tree_presenter.py:95-112](../../../src/presenters/widget/account_tree_presenter.py#L95-L112) | Balances are replaced without any signal, so a tree sorted by balance becomes outdated. |
 | [transaction_table_model.py:89-91](../../../src/view_models/transaction_table_model.py#L89-L91), [101-103](../../../src/view_models/transaction_table_model.py#L101-L103) | Changing the base currency or the checked accounts changes values without a signal. |
@@ -93,7 +93,7 @@ The screen often looks right anyway, because `refresh_view` repaints it. Only th
 | L3 | [account_tree_model.py:387](../../../src/view_models/account_tree_model.py#L387) | `isExpanded` gets a source index, but the view uses the proxy, so the open folder icon never appears. [checkable_account_tree_model.py:222](../../../src/view_models/checkable_account_tree_model.py#L222) does it correctly with `mapFromSource`. | Low | S |
 | L4 | [periodic_category_stats_tree_model.py:320](../../../src/view_models/periodic_category_stats_tree_model.py#L320), [L348](../../../src/view_models/periodic_category_stats_tree_model.py#L348) | Total rows are recognised by row number without checking the level. A subcategory with the same number under its parent gets a "Σ" and bold text. Store `is_total` on `RowObject`. | Low | S |
 | L5 | [transactions_presenter.py:259](../../../src/presenters/widget/transactions_presenter.py#L259) | Search covers hidden columns, including UUID and creation time. Searching "12" matches many unrelated rows. | Medium | S-M, see P2 |
-| L6 | [transaction_table_form_presenter.py:162-167](../../../src/presenters/form/transaction_table_form_presenter.py#L162-L167) | The native amount column ignores security transactions; the main table includes them. A list with only foreign buys hides it. | Low | S |
+| L6 | [transaction_table_form_presenter.py:152-157](../../../src/presenters/form/transaction_table_form_presenter.py#L152-L157) | The native amount column ignores security transactions; the main table includes them. A list with only foreign buys hides it. | Low | S |
 | L8 | [category_form_presenter.py:191](../../../src/presenters/form/category_form_presenter.py#L191) | Decides whether to move using the *requested* index; the account dialogs use the actual one. If they differ, `beginMoveRows` can refuse the move, but `endMoveRows` still runs. Its return value is never checked. | Low | S |
 | L9 | [checkable_list_model.py:83-99](../../../src/view_models/checkable_list_model.py#L83-L99), [quotes_update_table_model.py:127](../../../src/view_models/quotes_update_table_model.py#L127) | `setData` changes a check box without emitting `dataChanged`, which Qt requires. | Low | S |
 | L11 | Most models | `parent: QModelIndex = ...` really passes `Ellipsis`, so `rowCount()` without arguments fails in the tree models. Use `parent: QModelIndex = QModelIndex()`. | Low | S |
@@ -116,7 +116,7 @@ Costs are estimated from the code for 100,000 transactions. Measure before and a
 
 ### P2. Search
 
-`setFilterKeyColumn(-1)` makes Qt call the Python `data()` for each column until one matches. A search with few matches costs about 1.7 million calls **per typed character**, because there is no delay ([transaction_table_widget.py:359](../../../src/views/widgets/transaction_table_widget.py#L359)).
+`setFilterKeyColumn(-1)` makes Qt call the Python `data()` for each column until one matches. A search with few matches costs about 1.7 million calls **per typed character**, because there is no delay ([transaction_table_widget.py:360](../../../src/views/widgets/transaction_table_widget.py#L360)).
 
 1. **S:** wait about 250 ms after the last key with a single-shot `QTimer`. This has the best ratio of gain to effort.
 2. **M:** move the search into `TransactionTableProxyModel`, whose `filterAcceptsRow` is already in Python. Check the transaction filter first, then search only the visible columns. This removes one of the two proxies and fixes L5.
@@ -142,7 +142,7 @@ If this is not enough, sort `_transactions` in Python with `sorted(key=...)` and
 
 ### P4. Row lookup
 
-`get_index_from_item` uses `tuple.index` ([transaction_table_model.py:238](../../../src/view_models/transaction_table_model.py#L238)), which calls the Python `__eq__` for each row. Editing 1,000 transactions can mean up to 100 million comparisons.
+`get_index_from_item` uses `tuple.index` ([transaction_table_model.py:240](../../../src/view_models/transaction_table_model.py#L240)), which calls the Python `__eq__` for each row. Editing 1,000 transactions can mean up to 100 million comparisons.
 
 **Fix:** build a `{uuid: row}` dictionary on first use and clear it in `load_data`.
 
@@ -172,7 +172,7 @@ These are reloaded after every data change through `update_filter_models` (P2 in
 
 ### P9. Exceptions as normal flow
 
-`_get_transaction_amount_string` calls `get_amount()` and treats any exception as "this is a transfer" ([transaction_table_model.py:561-564](../../../src/view_models/transaction_table_model.py#L561-L564)). This is slow, and it would also hide real errors. **Fix:** check `isinstance(transaction, CashTransfer | SecurityTransfer)` first.
+`_get_transaction_amount_string` calls `get_amount()` and treats any exception as "this is a transfer" ([transaction_table_model.py:565-568](../../../src/view_models/transaction_table_model.py#L565-L568)). This is slow, and it would also hide real errors. **Fix:** check `isinstance(transaction, CashTransfer | SecurityTransfer)` first.
 
 ### The filter proxy
 
@@ -238,7 +238,7 @@ Code that notifies others must stay outside the block, as in [account_tree_prese
 
 ### 6.5 Repeated type checks in the transaction table
 
-The From and To columns repeat the same `isinstance` ladder for text and icons ([transaction_table_model.py:252-277](../../../src/view_models/transaction_table_model.py#L252-L277), [L330-L359](../../../src/view_models/transaction_table_model.py#L330-L359)). One helper can replace all four:
+The From and To columns repeat the same `isinstance` ladder for text and icons ([transaction_table_model.py:254-279](../../../src/view_models/transaction_table_model.py#L254-L279), [L332-L361](../../../src/view_models/transaction_table_model.py#L332-L361)). One helper can replace all four:
 
 ```python
 def _get_endpoints(
@@ -253,8 +253,8 @@ Text is then `.name` for a payee and `.path` for an account, and the icon depend
 
 All Low risk, S effort.
 
-- [transaction_table_model.py](../../../src/view_models/transaction_table_model.py): `SHARES_SIGNIFICANT_DIGITS` (L60), `_get_transaction_account` (L486), `_get_transfer_account` (L492) and `_get_transaction_payee` (L500) are unused.
-- `_get_transaction_shares` and `_get_transaction_shares_string` have two identical branches each (L514-L530).
+- [transaction_table_model.py](../../../src/view_models/transaction_table_model.py): `SHARES_SIGNIFICANT_DIGITS` (L60), `_get_transaction_account` (L490), `_get_transfer_account` (L496) and `_get_transaction_payee` (L504) are unused.
+- `_get_transaction_shares` and `_get_transaction_shares_string` have two identical branches each (L518-L534).
 - `load_data` carries a FIXME about sorted input (L105). Sorted input only speeds up the first sort; results do not depend on it. Say so in the docstring and drop the FIXME.
 - `except ConversionFactorNotFoundError` around `value_normalized` can never trigger ([account_tree_model.py:444-447](../../../src/view_models/account_tree_model.py#L444-L447)).
 - `columnCount` caches its result with `hasattr` in many models. `len()` is already fast, so return it directly. In the periodic category and attribute models the cache would also become wrong if a model were loaded twice.

@@ -46,14 +46,14 @@ presenters ──> views (PyQt widgets and generated UI)
 ### Key flows
 
 - **Edit:** view signal → presenter → `RecordKeeper` → domain object updates accounts → `Event` callbacks → `MainPresenter._data_changed` ([main_presenter.py:301](../../../src/presenters/main_presenter.py#L301)) refreshes the UI and marks the file unsaved.
-- **Balances:** a transaction change rebuilds the account history (`CashAccount.update`, [cash_objects.py:250](../../../src/models/model_objects/cash_objects.py#L250); `SecurityAccount.update`, [security_objects.py:456](../../../src/models/model_objects/security_objects.py#L456)). `event_balance_updated` then propagates up through account groups.
-- **Load:** JSON or AES-GCM file → worker in a `QThread` → `RecordKeeper.deserialize` ([record_keeper.py:1595](../../../src/models/record_keeper.py#L1595)) → `MainPresenter._load_record_keeper` ([main_presenter.py:119](../../../src/presenters/main_presenter.py#L119)) passes the new object to each presenter. Balance updates are suspended until all transactions exist.
+- **Balances:** a transaction change rebuilds the account history (`CashAccount.update`, [cash_objects.py:255](../../../src/models/model_objects/cash_objects.py#L255); `SecurityAccount.update`, [security_objects.py:459](../../../src/models/model_objects/security_objects.py#L459)). `event_balance_updated` then propagates up through account groups.
+- **Load:** JSON or AES-GCM file → worker in a `QThread` → `RecordKeeper.deserialize` ([record_keeper.py:1618](../../../src/models/record_keeper.py#L1618)) → `MainPresenter._load_record_keeper` ([main_presenter.py:119](../../../src/presenters/main_presenter.py#L119)) passes the new object to each presenter. Balance updates are suspended until all transactions exist.
 - **Save:** worker serializes `RecordKeeper`, writes to the target path, then the presenter makes a backup. The new path and password become current only when a load or save succeeds.
 
 ### Conventions to know
 
 - Two notification systems coexist: Qt signals (view to presenter) and the synchronous list-based `Event` ([event.py](../../../src/presenters/utilities/event.py)).
-- `RecordKeeper` is the main mutation entry point, but not the only one: presenters can also mutate domain objects directly, such as `set_price` in [quotes_update_form_presenter.py:189](../../../src/presenters/form/quotes_update_form_presenter.py#L189).
+- `RecordKeeper` is the main mutation entry point, but not the only one: presenters can also mutate domain objects directly, such as `set_price` in [quotes_update_form_presenter.py:187](../../../src/presenters/form/quotes_update_form_presenter.py#L187).
 - User settings are process-global state, read from models as well as UI code.
 
 ## 3. Risk hotspots
@@ -70,7 +70,7 @@ presenters ──> views (PyQt widgets and generated UI)
 | ID | Finding | Risk | Effort |
 |---|---|---|---|
 | A1 | **Layers are inverted in small places.** Models import `Event` from presenters ([balance_mixin.py:3](../../../src/models/mixins/balance_mixin.py#L3), [currency_objects.py:11](../../../src/models/model_objects/currency_objects.py#L11)), and settings import a column enum from views ([user_settings_class.py:12](../../../src/models/user_settings/user_settings_class.py#L12)). Moving `Event` to a neutral module is a cheap fix. | Low | S |
-| A2 | **`RecordKeeper` has many jobs** (2,207 lines): store, validation, CRUD, hierarchy and serialization ([record_keeper.py:47](../../../src/models/record_keeper.py#L47)). Serialization ([L1492-L1911](../../../src/models/record_keeper.py#L1492-L1911)) is the clearest extraction candidate. Its size alone does not justify a rewrite. | Medium | L |
+| A2 | **`RecordKeeper` has many jobs** (2,207 lines): store, validation, CRUD, hierarchy and serialization ([record_keeper.py:48](../../../src/models/record_keeper.py#L48)). Serialization ([L1515-L1934](../../../src/models/record_keeper.py#L1515-L1934)) is the clearest extraction candidate. Its size alone does not justify a rewrite. | Medium | L |
 | A3 | **Refresh is broad and order-dependent.** `_data_changed` and `_load_record_keeper` are hand-maintained lists, so a new presenter is easy to omit ([main_presenter.py:119](../../../src/presenters/main_presenter.py#L119), [301](../../../src/presenters/main_presenter.py#L301)). | Medium | M |
 | A4 | **No schema version or migration step was seen in the load path.** The app version is saved, but the presenter only logs it on load ([file_presenter.py:401](../../../src/presenters/file_presenter.py#L401)). Compatibility appears to rely on per-field defaults. | Medium | M |
 | A5 | **Dependency drift:** `packaging` is imported ([update_presenter.py:4](../../../src/presenters/update_presenter.py#L4)) and pinned in [requirements.txt:26](../../../requirements.txt#L26), but is missing from the runtime dependencies in [pyproject.toml](../../../pyproject.toml). | Low | S |
@@ -79,11 +79,11 @@ presenters ──> views (PyQt widgets and generated UI)
 
 | ID | Finding | Risk | Effort |
 |---|---|---|---|
-| P1 | Each unbatched transaction change re-sorts and rebuilds the whole account history; security accounts also copy the holdings dictionary per transaction ([security_objects.py:456](../../../src/models/model_objects/security_objects.py#L456)). Check that import and bulk edits batch updates. | Medium | M |
+| P1 | Each unbatched transaction change re-sorts and rebuilds the whole account history; security accounts also copy the holdings dictionary per transaction ([security_objects.py:459](../../../src/models/model_objects/security_objects.py#L459)). Check that import and bulk edits batch updates. | Medium | M |
 | P2 | Every data change reloads the filter form's models and updates the account tree, whatever changed ([main_presenter.py:301](../../../src/presenters/main_presenter.py#L301)). | Medium | M |
-| P3 | Quote downloads run one by one on the UI thread, with a 10 s timeout per request and up to two requests per exchange rate ([quotes_update_form_presenter.py:102](../../../src/presenters/form/quotes_update_form_presenter.py#L102)). The startup update check also blocks. | Medium | M |
-| P4 | Reports, filtering and forms compute on the UI thread behind busy dialogs, using `processEvents()`, which also allows re-entrant user actions ([transactions_presenter.py:600](../../../src/presenters/widget/transactions_presenter.py#L600)). | Medium | M-L |
-| P5 | Dated currency conversions bypass the factor cache and repeat the exchange-rate path search ([currency_objects.py:117](../../../src/models/model_objects/currency_objects.py#L117)). This likely matters most for net worth over time ([net_worth_stats.py:174](../../../src/models/statistics/net_worth_stats.py#L174)). | Medium | S-M |
+| P3 | Quote downloads run one by one on the UI thread, with a 10 s timeout per request and up to two requests per exchange rate ([quotes_update_form_presenter.py:100](../../../src/presenters/form/quotes_update_form_presenter.py#L100)). The startup update check also blocks. | Medium | M |
+| P4 | Reports, filtering and forms compute on the UI thread behind busy dialogs, using `processEvents()`, which also allows re-entrant user actions ([transactions_presenter.py:601](../../../src/presenters/widget/transactions_presenter.py#L601)). | Medium | M-L |
+| P5 | Dated currency conversions bypass the factor cache and repeat the exchange-rate path search ([currency_objects.py:117](../../../src/models/model_objects/currency_objects.py#L117)). This likely matters most for net worth over time ([net_worth_stats.py:178](../../../src/models/statistics/net_worth_stats.py#L178)). | Medium | S-M |
 
 ### Tests
 

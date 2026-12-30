@@ -55,7 +55,7 @@ Section 3 lists smaller bugs, section 4 performance and section 5 elegance.
 
 **Confirmed. Risk:** Medium. **Effort:** S.
 
-`_form_closed` restores the account filter mode ([transaction_filter_form_presenter.py:316-318](../../../src/presenters/form/transaction_filter/transaction_filter_form_presenter.py#L316-L318)), but it runs only for the form's Close button ([transaction_filter_form.py:799-800](../../../src/views/forms/transaction_filter_form.py#L799-L800)). X and Escape go through `CustomWidget.closeEvent`, which emits `signal_widget_closed`. This form does not listen to it.
+`_form_closed` restores the account filter mode ([transaction_filter_form_presenter.py:316-318](../../../src/presenters/form/transaction_filter/transaction_filter_form_presenter.py#L316-L318)), but it runs only for the form's Close button ([transaction_filter_form.py:801-802](../../../src/views/forms/transaction_filter_form.py#L801-L802)). X and Escape go through `CustomWidget.closeEvent`, which emits `signal_widget_closed`. This form does not listen to it.
 
 1. Open the filter form and switch Account Filter from the account tree to a selection.
 2. Press Escape.
@@ -84,7 +84,7 @@ The two account models define "checked items" differently:
 | Main tree ([account_tree_model.py:240-246](../../../src/view_models/account_tree_model.py#L240-L246)) | Yes |
 | Filter form ([checkable_account_tree_model.py:144-149](../../../src/view_models/checkable_account_tree_model.py#L144-L149)) | No |
 
-The chart starts from items without a parent and walks down ([net_worth_report_presenter.py:365-367](../../../src/presenters/reports/net_worth_report_presenter.py#L365-L367)). With the filter form's selection, checking one of two accounts in `Bank` gives a list without `Bank`. The checked account is then skipped, and the chart total is too low. The tree next to it still shows the account, as a top-level item.
+The chart starts from items without a parent and walks down ([net_worth_report_presenter.py:337-339](../../../src/presenters/reports/net_worth_report_presenter.py#L337-L339)). With the filter form's selection, checking one of two accounts in `Bank` gives a list without `Bank`. The checked account is then skipped, and the chart total is too low. The tree next to it still shows the account, as a top-level item.
 
 **Fix:** include `PartiallyChecked` in the filter form's model. If B7 is fixed by using the filter's accounts, derive the groups by walking up `account.parent` for each account. That gives one definition for both modes.
 
@@ -112,7 +112,7 @@ The log and the question both say "non-zero", but the test is `> 0` ([account_tr
 
 **Confirmed. Risk:** Low. **Effort:** S.
 
-Transactions are deleted one by one in selection order ([transactions_presenter.py:443-455](../../../src/presenters/widget/transactions_presenter.py#L443-L455)). If the expense comes first, it is rejected because it is still refunded ([cash_objects.py:709-712](../../../src/models/model_objects/cash_objects.py#L709-L712)). The refund is then deleted and the expense stays. With many refunded expenses selected, each one opens its own error dialog.
+Transactions are deleted one by one in selection order ([transactions_presenter.py:443-455](../../../src/presenters/widget/transactions_presenter.py#L443-L455)). If the expense comes first, it is rejected because it is still refunded ([cash_objects.py:714-717](../../../src/models/model_objects/cash_objects.py#L714-L717)). The refund is then deleted and the expense stays. With many refunded expenses selected, each one opens its own error dialog.
 
 **Fix:** pass refunds first, then collect the failures and show them in one message. Since step 2.9, `RecordKeeper.remove_transactions` removes refunds first and changes nothing if a refund would be left behind, but the presenter calls it once per transaction, so this does not help yet.
 
@@ -191,17 +191,17 @@ QTimer.singleShot(0, self.signal_exit.emit)
 | ID | Where | Issue | Risk | Effort |
 |---|---|---|---|---|
 | L1 | [transaction_tags_dialog_presenter.py:79](../../../src/presenters/dialog/transaction_tags_dialog_presenter.py#L79) | Removing an unknown tag asks whether to **create** it, and then does, because `get_attribute` adds missing tags. Show "tag does not exist" instead. | Low | S |
-| L2 | [transactions_presenter.py:674-676](../../../src/presenters/widget/transactions_presenter.py#L674-L676) | Reset Columns updates the columns *before* it turns automatic mode on. If automatic mode was off, the update returns early and unneeded columns stay visible. Swap the lines. | Low | S |
-| L3 | [transactions_presenter.py:626-634](../../../src/presenters/widget/transactions_presenter.py#L626-L634) | "Selected Total" is not refreshed after an edit, because the selection itself did not change. | Low-Medium | S |
+| L2 | [transactions_presenter.py:667-669](../../../src/presenters/widget/transactions_presenter.py#L667-L669) | Reset Columns updates the columns *before* it turns automatic mode on. If automatic mode was off, the update returns early and unneeded columns stay visible. Swap the lines. | Low | S |
+| L3 | [transactions_presenter.py:618-626](../../../src/presenters/widget/transactions_presenter.py#L618-L626) | "Selected Total" is not refreshed after an edit, because the selection itself did not change. | Low-Medium | S |
 | L5 | [file_presenter.py:412](../../../src/presenters/file_presenter.py#L412) | The log prints the number of tags as "Payees". | Low | S |
-| L6 | [quotes_update_form_presenter.py:129-131](../../../src/presenters/form/quotes_update_form_presenter.py#L129-L131), [L163-L165](../../../src/presenters/form/quotes_update_form_presenter.py#L163-L165) | After an unexpected error the row stays at "Fetching...". Handle it like `QuoteUpdateError`. | Low | S |
-| L7 | [quotes_update_form_presenter.py:189-218](../../../src/presenters/form/quotes_update_form_presenter.py#L189-L218) | Save stores only checked rows, then closes the form. Quotes that were downloaded and unchecked are dropped without the usual question. | Low | S |
+| L6 | [quotes_update_form_presenter.py:127-129](../../../src/presenters/form/quotes_update_form_presenter.py#L127-L129), [L161-L163](../../../src/presenters/form/quotes_update_form_presenter.py#L161-L163) | After an unexpected error the row stays at "Fetching...". Handle it like `QuoteUpdateError`. | Low | S |
+| L7 | [quotes_update_form_presenter.py:187-216](../../../src/presenters/form/quotes_update_form_presenter.py#L187-L216) | Save stores only checked rows, then closes the form. Quotes that were downloaded and unchecked are dropped without the usual question. | Low | S |
 | L8 | [currency_form_presenter.py:323-325](../../../src/presenters/form/currency_form_presenter.py#L323-L325) | Moving a data point to a date that already has one overwrites that value without asking. | Low | S |
-| L9 | [attribute_report_presenter.py:280](../../../src/presenters/reports/attribute_report_presenter.py#L280) | `transactions is None` can never be true. `_bar_clicked` has the correct test, `len(transactions) == 0`. | Low | S |
+| L9 | [attribute_report_presenter.py:270](../../../src/presenters/reports/attribute_report_presenter.py#L270) | `transactions is None` can never be true. `_bar_clicked` has the correct test, `len(transactions) == 0`. | Low | S |
 | L10 | [cash_transaction_dialog_presenter.py:278-280](../../../src/presenters/dialog/cash_transaction_dialog_presenter.py#L278-L280) | `change_type` compares the transactions with each other. They always have the same type here, so a type change is never logged. Compare with the dialog's type. | Low | S |
-| L11 | [account_tree_presenter.py:309-313](../../../src/presenters/widget/account_tree_presenter.py#L309-L313) | Clearing the search leaves the whole tree expanded. Remember the expanded items when a search starts. | Low | S |
-| L12 | [transaction_table_form_presenter.py:42](../../../src/presenters/form/transaction_table_form_presenter.py#L42) | `presenters.dialog...` lacks `src.`. It works only because the lazy import is never used at runtime. | Low | S |
-| L13 | [net_worth_report_presenter.py:241-247](../../../src/presenters/reports/net_worth_report_presenter.py#L241-L247) | With a "discard" date filter, the end of the *discarded* range becomes the end of the chart. The cash flow report refuses this mode with a message. | Low | S |
+| L11 | [account_tree_presenter.py:319-323](../../../src/presenters/widget/account_tree_presenter.py#L319-L323) | Clearing the search leaves the whole tree expanded. Remember the expanded items when a search starts. | Low | S |
+| L12 | [transaction_table_form_presenter.py:41](../../../src/presenters/form/transaction_table_form_presenter.py#L41) | `presenters.dialog...` lacks `src.`. It works only because the lazy import is never used at runtime. | Low | S |
+| L13 | [net_worth_report_presenter.py:213-219](../../../src/presenters/reports/net_worth_report_presenter.py#L213-L219) | With a "discard" date filter, the end of the *discarded* range becomes the end of the chart. The cash flow report refuses this mode with a message. | Low | S |
 | L14 | [import_transactions_presenter.py:81](../../../src/presenters/dialog/import_transactions_presenter.py#L81) | The user guide calls the payee mapping optional, but the import fails if it is empty: `Path("")` is the current folder, which cannot be read as a file. Use `{}` if no file is selected. Found during step 2.2. | Low | S |
 | L15 | [security_transaction_dialog_presenter.py:347](../../../src/presenters/dialog/security_transaction_dialog_presenter.py#L347), [security_transfer_dialog_presenter.py:286](../../../src/presenters/dialog/security_transfer_dialog_presenter.py#L286) | The available shares ("/ 10") are too high after the date is moved *before* the original date. The edited shares are added although they were not yet gone on that day. Add them only if the new date is not earlier. Only the hint is wrong. | Low | S |
 | L16 | [security_transaction_dialog_presenter.py:84](../../../src/presenters/dialog/security_transaction_dialog_presenter.py#L84) | Duplicating a sale does not show the available shares until a field changes. Call `_update_shares_suffix(())` before the dialog opens, as the transfer presenter does. | Low | S |
@@ -242,13 +242,13 @@ Event handlers pile up in the same way:
 
 | Where | Problem |
 |---|---|
-| [attribute_report_presenter.py:311-313](../../../src/presenters/reports/attribute_report_presenter.py#L311-L313), [category_report_presenter.py:254-256](../../../src/presenters/reports/category_report_presenter.py#L254-L256) | A lambda is added each time transactions are shown and is never removed |
-| [cash_flow_report_presenter.py:332-343](../../../src/presenters/reports/cash_flow_report_presenter.py#L332-L343) | The close handler removes the data handler but not itself |
+| [attribute_report_presenter.py:301-303](../../../src/presenters/reports/attribute_report_presenter.py#L301-L303), [category_report_presenter.py:244-246](../../../src/presenters/reports/category_report_presenter.py#L244-L246) | A lambda is added each time transactions are shown and is never removed |
+| [cash_flow_report_presenter.py:312-323](../../../src/presenters/reports/cash_flow_report_presenter.py#L312-L323) | The close handler removes the data handler but not itself |
 
 **Fix, in this order.** Setting `WA_DeleteOnClose` alone would cause crashes:
 
 1. Remove both handlers when the table form closes. `TransactionTableFormPresenter` is the natural place: `show_data(..., on_data_changed=..., on_closed=...)` can store the callbacks and clear them itself. This also replaces the manual `append` and `remove` code in three forms.
-2. The shared transaction table form becomes a **child of the report** ([transaction_table_form_presenter.py:136](../../../src/presenters/form/transaction_table_form_presenter.py#L136)) and would be deleted with it. Set its parent back to `None` when it closes.
+2. The shared transaction table form becomes a **child of the report** ([transaction_table_form_presenter.py:130](../../../src/presenters/form/transaction_table_form_presenter.py#L130)) and would be deleted with it. Set its parent back to `None` when it closes.
 3. Then set `WA_DeleteOnClose` on the report windows.
 
 ### P3. Loading a file can filter twice
@@ -298,7 +298,7 @@ Risk: Low. Effort: M. This has the best ratio of gain to effort in this section.
 
 ### 5.3 Payee and tag forms
 
-The two presenters (247 lines each) differ mostly in names. Since phase 1, the tag form asks about a merge *before* it changes anything, while the payee form still merges inside an `except` block ([payee_form_presenter.py:154-172](../../../src/presenters/form/payee_form_presenter.py#L154-L172)). Keep the version of the tag form. One `AttributeFormPresenter` with the attribute type, a display name and the function that returns the relevant transactions would replace both. The views need common signal names first. Saves about 200 lines. Risk: Low. Effort: M.
+The two presenters (247 lines each) differ mostly in names. Since phase 1, the tag form asks about a merge *before* it changes anything, while the payee form still merges inside an `except` block ([payee_form_presenter.py:155-173](../../../src/presenters/form/payee_form_presenter.py#L155-L173)). Keep the version of the tag form. One `AttributeFormPresenter` with the attribute type, a display name and the function that returns the relevant transactions would replace both. The views need common signal names first. Saves about 200 lines. Risk: Low. Effort: M.
 
 ### 5.4 Account dialogs
 
@@ -310,7 +310,7 @@ The line `if ("[" in pattern and "]" not in pattern) or "[]" in pattern` occurs 
 
 ### 5.6 Cash flow report setup
 
-The total and periodic reports repeat about 50 lines that collect and check transactions, dates and accounts ([cash_flow_report_presenter.py:92-149](../../../src/presenters/reports/cash_flow_report_presenter.py#L92-L149), [L169-L228](../../../src/presenters/reports/cash_flow_report_presenter.py#L169-L228)). One method can return a small dataclass, or `None` if the report cannot run. Both copies also print the *date* filter's mode in the *account* filter's error message (L132, L211). Risk: Low. Effort: S.
+The total and periodic reports repeat about 50 lines that collect and check transactions, dates and accounts ([cash_flow_report_presenter.py:72-129](../../../src/presenters/reports/cash_flow_report_presenter.py#L72-L129), [L149-L208](../../../src/presenters/reports/cash_flow_report_presenter.py#L149-L208)). One method can return a small dataclass, or `None` if the report cannot run. Both copies also print the *date* filter's mode in the *account* filter's error message (L112, L191). Risk: Low. Effort: S.
 
 ### 5.7 Asking for a value through events
 

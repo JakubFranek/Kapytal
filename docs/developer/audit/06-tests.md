@@ -32,13 +32,13 @@ The suite now has about 940 test functions. Tests of bugs that are not fixed yet
 |---|---|---|---|---|
 | L1 | [conftest.py](../../../tests/conftest.py) | Three Hypothesis profiles are registered, but nothing loads or documents them. "default" equals the built-in value. They work only with `--hypothesis-profile=dev`. | Low | S |
 | L3 | [test_refund_transaction.py:131-139](../../../tests/models/model_objects/test_refund_transaction.py#L131-L139), [L148-L156](../../../tests/models/model_objects/test_refund_transaction.py#L148-L156), [L164-L172](../../../tests/models/model_objects/test_refund_transaction.py#L164-L172), [L185-L193](../../../tests/models/model_objects/test_refund_transaction.py#L185-L193), [L205-L213](../../../tests/models/model_objects/test_refund_transaction.py#L205-L213) | `payee` is passed last instead of fifth. The tests pass only because another check fails first. Use keyword arguments. | Low | S |
-| L4 | [test_exchange_rate.py:191-213](../../../tests/models/model_objects/test_exchange_rate.py#L191-L213) | Uses `datetime` objects where the app uses `date`. | Low | S |
-| L5 | [test_security_transaction.py:706](../../../tests/models/model_objects/test_security_transaction.py#L706) | Transactions are created when the file is imported and then changed by the test. Pass the functions and call them inside. | Low | S |
+| L4 | [test_exchange_rate.py:192-214](../../../tests/models/model_objects/test_exchange_rate.py#L192-L214) | Uses `datetime` objects where the app uses `date`. | Low | S |
+| L5 | [test_security_transaction.py:696](../../../tests/models/model_objects/test_security_transaction.py#L696) | Transactions are created when the file is imported and then changed by the test. Pass the functions and call them inside. | Low | S |
 | L6 | [test_calculations.py:22-32](../../../tests/models/utilities/test_calculations.py#L22-L32) | Both tests add transactions to the same module-level account. | Low | S |
 | L7 | [test_category_stats.py:26](../../../tests/models/statistics/test_category_stats.py#L26), [L332](../../../tests/models/statistics/test_category_stats.py#L332) | Named `test_calculate_attribute_stats...` but test category statistics. | Low | S |
-| L8 | [test_record_keeper_edit_objects.py:1159](../../../tests/models/test_record_keeper_edit_objects.py#L1159), [test_record_keeper_remove_objects.py:55](../../../tests/models/test_record_keeper_remove_objects.py#L55) | Misleading names: the first tests *transfers*; the second tests an account with *transactions*, not children. | Low | S |
-| L9 | [test_security.py:368-371](../../../tests/models/model_objects/test_security.py#L368-L371), [test_type_filter.py:199-204](../../../tests/models/transaction_filters/test_type_filter.py#L199-L204) | Code that cannot run (`min_size=1`), and a list that is built but not used. | Low | S |
-| L11 | [test_security_account.py:242-255](../../../tests/models/model_objects/test_security_account.py#L242-L255) | Both halves check the same thing, as there is only one currency. | Low | S |
+| L8 | [test_record_keeper_edit_objects.py:1197](../../../tests/models/test_record_keeper_edit_objects.py#L1197), [test_record_keeper_remove_objects.py:56](../../../tests/models/test_record_keeper_remove_objects.py#L56) | Misleading names: the first tests *transfers*; the second tests an account with *transactions*, not children. | Low | S |
+| L9 | [test_security.py:369-372](../../../tests/models/model_objects/test_security.py#L369-L372), [test_type_filter.py:213-218](../../../tests/models/transaction_filters/test_type_filter.py#L213-L218) | Code that cannot run (`min_size=1`), and a list that is built but not used. | Low | S |
+| L11 | [test_security_account.py:244-257](../../../tests/models/model_objects/test_security_account.py#L244-L257) | Both halves check the same thing, as there is only one currency. | Low | S |
 | L12 | [test_record_keeper.py:608](../../../tests/models/test_record_keeper.py#L608), [L625](../../../tests/models/test_record_keeper.py#L625), [L642](../../../tests/models/test_record_keeper.py#L642); [composites.py:630](../../../tests/models/test_assets/composites.py#L630) | Wrong return types: tests marked `-> RecordKeeper`, and `AccountFilter` instead of `UUIDFilter`. | Low | S |
 | L14 | `tests/models/` | No test asserts that `chronological_key` changes when the time changes, or that keys sort by time across time zones and consistently for equal times. | Low | S |
 
@@ -56,7 +56,7 @@ Only P5 was measured. First run `pytest --durations=30` to see where the time go
 
 **Risk:** none. **Effort:** S.
 
-`get_preloaded_record_keeper()` runs once per example. Several tests only check an error that does not need the data, for example [test_get_currency_invalid_code_type](../../../tests/models/test_record_keeper.py#L533-L537). Use an empty `RecordKeeper()` there.
+`get_preloaded_record_keeper()` runs once per example. Several tests only check an error that does not need the data, for example [test_get_currency_invalid_code_type](../../../tests/models/test_record_keeper.py#L527-L531). Use an empty `RecordKeeper()` there.
 
 ### P3. 100 examples for simple type checks
 

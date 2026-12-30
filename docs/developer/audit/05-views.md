@@ -93,7 +93,7 @@ self.line_edit.setText(f"{head}{separator} {text}".lstrip())
 
 **Confirmed. Risk:** Medium. **Effort:** S.
 
-The dialogs show a security as `Name [SYMBOL]` and recover the name by cutting the text at the **first** `[` ([security_transaction_dialog.py:332-334](../../../src/views/dialogs/security_transaction_dialog.py#L332-L334), [security_transfer_dialog.py:262-264](../../../src/views/dialogs/security_transfer_dialog.py#L262-L264)). `NameMixin` allows brackets, so "World ETF [Acc]" is read as "World ETF" and not found. The amount fields stay disabled, and existing transactions of that security cannot be edited.
+The dialogs show a security as `Name [SYMBOL]` and recover the name by cutting the text at the **first** `[` ([security_transaction_dialog.py:330-332](../../../src/views/dialogs/security_transaction_dialog.py#L330-L332), [security_transfer_dialog.py:259-261](../../../src/views/dialogs/security_transfer_dialog.py#L259-L261)). `NameMixin` allows brackets, so "World ETF [Acc]" is read as "World ETF" and not found. The amount fields stay disabled, and existing transactions of that security cannot be edited.
 
 **Fix:** build a `dict[str, Security]` from display text to security once, and use it in both directions. This also replaces the loops in `_get_security`.
 
@@ -101,12 +101,12 @@ The dialogs show a security as `Name [SYMBOL]` and recover the name by cutting t
 
 **Confirmed. Risk:** Medium (wrong numbers in a report). **Effort:** S.
 
-Both problems are in `_convert_category_stats_to_bar_data` ([category_report.py:259-320](../../../src/views/reports/category_report.py#L259-L320)):
+Both problems are in `_convert_category_stats_to_bar_data` ([category_report.py:249-310](../../../src/views/reports/category_report.py#L249-L310)):
 
-- **Wrong category:** the chart shows top-level categories, but L308-L312 searches *all* statistics by `category.name`, which is only the last part of the path. With both "Insurance" and "Car/Insurance", the bar takes whichever comes first. If "Insurance" has no transactions in a period, it always shows the amount of "Car/Insurance".
-- **Empty chart:** the currency is read from the first period (L265-L268). If that period has no income (or expenses), the function returns nothing and the whole chart is blank. This is likely when the first month is incomplete.
+- **Wrong category:** the chart shows top-level categories, but L298-L302 searches *all* statistics by `category.name`, which is only the last part of the path. With both "Insurance" and "Car/Insurance", the bar takes whichever comes first. If "Insurance" has no transactions in a period, it always shows the amount of "Car/Insurance".
+- **Empty chart:** the currency is read from the first period (L255-L258). If that period has no income (or expenses), the function returns nothing and the whole chart is blank. This is likely when the first month is incomplete.
 
-**Fix:** look only at statistics with `category.parent is None`, and read the currency from `stats["Total"]`, as the attribute report does ([attribute_report.py:250-253](../../../src/views/reports/attribute_report.py#L250-L253)). P3 replaces this code anyway.
+**Fix:** look only at statistics with `category.parent is None`, and read the currency from `stats["Total"]`, as the attribute report does ([attribute_report.py:241-244](../../../src/views/reports/attribute_report.py#L241-L244)). P3 replaces this code anyway.
 
 ### B11. Expand All in net worth reports does not show the native balance column
 
@@ -165,18 +165,18 @@ The price box always has the number of decimals from the settings, four by defau
 | ID | Where | Issue | Risk | Effort |
 |---|---|---|---|---|
 | L1 | [cash_transaction_dialog.py:602-608](../../../src/views/dialogs/cash_transaction_dialog.py#L602-L608) | Clicking Remove on the last split tag row keeps the tag, now with the full amount. If this is meant as "undo split", use a different icon or tooltip; otherwise clear the tag. | Low-Medium | S |
-| L2 | [cash_transaction_dialog.py:677-680](../../../src/views/dialogs/cash_transaction_dialog.py#L677-L680) | After a row is removed, the list of fixed rows can be full. The next edit may then drop the row being edited, and its new amount is overwritten. Move an edited row to the end of the list before shortening it. | Low-Medium | S |
+| L2 | [cash_transaction_dialog.py:700-703](../../../src/views/dialogs/cash_transaction_dialog.py#L700-L703) | After a row is removed, the list of fixed rows can be full. The next edit may then drop the row being edited, and its new amount is overwritten. Move an edited row to the end of the list before shortening it. | Low-Medium | S |
 | L3 | [cash_transaction_dialog.py:635-663](../../../src/views/dialogs/cash_transaction_dialog.py#L635-L663) | Rounding up can exceed a small total: 3 JPY in 5 rows gives 5 × 1, and the first row cannot go below 0. The rows then do not add up. Round down and give the rest to the first row. | Low | S |
 | L4 | [multiple_tags_selector_widget.py:45](../../../src/views/widgets/multiple_tags_selector_widget.py#L45) | Checks for empty names before stripping, so `Food; ` contains an empty tag and the transaction is rejected. Strip first, then filter. The special case for `("",)` at L62 can then go. | Low-Medium | S |
-| L5 | [security_transaction_dialog.py:416-427](../../../src/views/dialogs/security_transaction_dialog.py#L416-L427) | When focus leaves a box, the price is recalculated from the rounded total. Entering 3 shares at 1.2345 turns the price into 1.2333. If the total rounds to 0, the price becomes 0. **Please check the intent.** If the paid total is the reference, a short comment would help; if not, skip this when the user typed the price. | Medium | S |
-| L6 | [attribute_report.py:165](../../../src/views/reports/attribute_report.py#L165), [category_report.py:172](../../../src/views/reports/category_report.py#L172), [cashflow_periodic_report.py:118](../../../src/views/reports/cashflow_periodic_report.py#L118) | `setIcon(Qt.ToolButtonStyle...)` should be `setToolButtonStyle(...)` on the button. It would raise `TypeError`, but today nobody calls it with `enabled=False`. | Low | S |
+| L5 | [security_transaction_dialog.py:414-425](../../../src/views/dialogs/security_transaction_dialog.py#L414-L425) | When focus leaves a box, the price is recalculated from the rounded total. Entering 3 shares at 1.2345 turns the price into 1.2333. If the total rounds to 0, the price becomes 0. **Please check the intent.** If the paid total is the reference, a short comment would help; if not, skip this when the user typed the price. | Medium | S |
+| L6 | [attribute_report.py:165](../../../src/views/reports/attribute_report.py#L165), [category_report.py:171](../../../src/views/reports/category_report.py#L171), [cashflow_periodic_report.py:118](../../../src/views/reports/cashflow_periodic_report.py#L118) | `setIcon(Qt.ToolButtonStyle...)` should be `setToolButtonStyle(...)` on the button. It would raise `TypeError`, but today nobody calls it with `enabled=False`. | Low | S |
 | L7 | [import_transactions_dialog.py:74-76](../../../src/views/dialogs/import_transactions_dialog.py#L74-L76), [load_data_dialog.py:31-33](../../../src/views/dialogs/load_data_dialog.py#L31-L33) | Cancelling the file picker clears the path chosen earlier. | Low | S |
-| L9 | [transaction_table_widget.py:426-432](../../../src/views/widgets/transaction_table_widget.py#L426-L432) | Loading the saved column order also moves sections, so "Save Column Order" is enabled although nothing changed. Disable it at the end of `load_column_order`. | Low | S |
+| L9 | [transaction_table_widget.py:418-424](../../../src/views/widgets/transaction_table_widget.py#L418-L424) | Loading the saved column order also moves sections, so "Save Column Order" is enabled although nothing changed. Disable it at the end of `load_column_order`. | Low | S |
 | L10 | [pie_chart_view.py:57](../../../src/views/widgets/charts/pie_chart_view.py#L57), [L118-L121](../../../src/views/widgets/charts/pie_chart_view.py#L118-L121) | A click on "(others)" opens an empty transaction table, because L9 in [audit 4](04-presenters.md) does not stop it. Ignore that slice here, and add it only if it is not zero. | Low | S |
 | L11 | [pie_chart_view.py:68](../../../src/views/widgets/charts/pie_chart_view.py#L68) | `data_.index(...)` gives two equal entries the same colour and searches the list for every slice. Use `zip(data_, colors_)`. | Low | S |
 | L12 | [date_line_chart_view.py:190](../../../src/views/widgets/charts/date_line_chart_view.py#L190) | The distance mixes milliseconds with money, so the vertical distance has practically no effect. Divide each by its axis range. | Low | S |
 | L13 | [colors.py:106-117](../../../src/views/colors.py#L106-L117) | The Bezier formula uses `1 - x**2` instead of `(1 - x)**2`. Middle colours are brighter than intended. The colours will change visibly, so check the look after fixing. | Low | S |
-| L14 | [helper_functions.py:25-48](../../../src/views/utilities/helper_functions.py#L25-L48) | Codes such as `%I`, `%A` or `%j` are not converted and appear literally. The check at the end cannot detect this, because `toString` does not raise for unknown text. Raise if a `%` is left. | Low | S |
+| L14 | [helper_functions.py:34-57](../../../src/views/utilities/helper_functions.py#L34-L57) | Codes such as `%I`, `%A` or `%j` are not converted and appear literally. The check at the end cannot detect this, because `toString` does not raise for unknown text. Raise if a `%` is left. | Low | S |
 | L15 | [helper_functions.py:18-22](../../../src/views/utilities/helper_functions.py#L18-L22) | **Confirmed in step 3.3; quits the app.** Amounts are read by parsing the *displayed* text, which was written by `QLocale` and is read with Python's `locale`. With the number format `1234.5678` (no separator of thousands), the settings use the locale "C". Qt still writes `1,234.50`, because all amount boxes show the group separator, and Python then raises `InvalidOperation`. **To reach it:** choose this format, restart and type an amount of 1,000 or more. Section 5.3 removes the dependency. [test_read_amount_in_every_number_format](../../../tests/views/utilities/test_helper_functions.py) is marked as an expected failure. | High | S |
 
 ## 4. Performance
@@ -198,7 +198,7 @@ Nothing was measured. The gains are estimates from the code.
 | Created on | What stays in memory |
 |---|---|
 | Every add, edit or duplicate | The whole dialog, with several copies of all descriptions, payees, categories and tags |
-| Every security transaction dialog | Also a connection to `app.focusChanged` ([security_transaction_dialog.py:413-414](../../../src/views/dialogs/security_transaction_dialog.py#L413-L414)): each old dialog still runs code on each focus change |
+| Every security transaction dialog | Also a connection to `app.focusChanged` ([security_transaction_dialog.py:411-412](../../../src/views/dialogs/security_transaction_dialog.py#L411-L412)): each old dialog still runs code on each focus change |
 | Every sort | A `BusyDialog` ([transaction_table_widget.py:392](../../../src/views/widgets/transaction_table_widget.py#L392)), and the same in reports |
 | Every right click | A `QMenu`, in 8 classes |
 
@@ -224,7 +224,7 @@ The periodic chart also adds a new hidden callout to the same chart on every rel
 
 ### P3. Bar chart data is built with nested searches
 
-**Confirmed.** For every name and every period, both conversion functions search the period's list from the start ([attribute_report.py:288-302](../../../src/views/reports/attribute_report.py#L288-L302), [category_report.py:304-318](../../../src/views/reports/category_report.py#L304-L318)). The ranking before it also uses `list.index` for each pair. With 500 payees and 60 months this can mean millions of comparisons on the UI thread, each time the type is switched.
+**Confirmed.** For every name and every period, both conversion functions search the period's list from the start ([attribute_report.py:279-293](../../../src/views/reports/attribute_report.py#L279-L293), [category_report.py:294-308](../../../src/views/reports/category_report.py#L294-L308)). The ranking before it also uses `list.index` for each pair. With 500 payees and 60 months this can mean millions of comparisons on the UI thread, each time the type is switched.
 
 **Fix:** one shared function that builds a dictionary per period. It also fixes B10:
 
@@ -334,7 +334,7 @@ Risk: Low. Effort: M.
 
 ### 5.9 `EventFilter` in the transaction table
 
-To turn off keyboard search, the filter creates a hidden second table, copies each key event twice and compares the results ([transaction_table_widget.py:22-58](../../../src/views/widgets/transaction_table_widget.py#L22-L58)). `keyboardSearch` is a virtual method, so the project's usual override does the same in one line:
+To turn off keyboard search, the filter creates a hidden second table, copies each key event twice and compares the results ([transaction_table_widget.py:21-57](../../../src/views/widgets/transaction_table_widget.py#L21-L57)). `keyboardSearch` is a virtual method, so the project's usual override does the same in one line:
 
 ```python
 self.tableView.keyboardSearch = lambda _: None
@@ -348,7 +348,7 @@ All are low risk and effort S.
 
 | Where | Change |
 |---|---|
-| [transaction_table_widget.py:128](../../../src/views/widgets/transaction_table_widget.py#L128) | `active_filters` is a collection of strings, not `str` |
+| [transaction_table_widget.py:127](../../../src/views/widgets/transaction_table_widget.py#L127) | `active_filters` is a collection of strings, not `str` |
 | [main_view.py:209](../../../src/views/main_view.py#L209) | `reversed()` needs a `Sequence`, not a `Collection`; the same applies to the `pairs` setters in the cash dialog, which use indexes |
 | [main_view.py:158-159](../../../src/views/main_view.py#L158-L159) | `confirm_close` returns `bool`, never `None` |
 | [main_view.py:130-173](../../../src/views/main_view.py#L130-L173) | Both message boxes can use `ask_yes_no_question` and `ask_yes_no_cancel_question` |

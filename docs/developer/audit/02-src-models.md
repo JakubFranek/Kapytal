@@ -40,7 +40,7 @@ When there is no direct rate, the search takes the first route it finds ([curren
 
 **Confirmed. Risk:** Medium. **Effort:** M (file format).
 
-The history of an empty account starts at the current time ([cash_objects.py:116-119](../../../src/models/model_objects/cash_objects.py#L116-L119)), and this date is not saved. After each load, a savings account with only an initial balance seems to have been opened today. The net worth chart shows zero before today, and the cash flow report counts the balance as an inflow in the current month, every month.
+The history of an empty account starts at the current time ([cash_objects.py:117-120](../../../src/models/model_objects/cash_objects.py#L117-L120)), and this date is not saved. After each load, a savings account with only an initial balance seems to have been opened today. The net worth chart shows zero before today, and the cash flow report counts the balance as an inflow in the current month, every month.
 
 **Fix:** save an opening date as an optional field. If it is missing, use the date of the oldest transaction in the file.
 
@@ -123,15 +123,15 @@ All are Low risk and S effort unless noted.
 
 | # | Where | Issue |
 |---|---|---|
-| L4 | [cash_objects.py:988-996](../../../src/models/model_objects/cash_objects.py#L988-L996) | If a tag amount is `None`, the *old* total is used and not checked against the new one. Raising the amount in a bulk edit while leaving tags blank also turns full tags into split tags. |
+| L4 | [cash_objects.py:993-1001](../../../src/models/model_objects/cash_objects.py#L993-L1001) | If a tag amount is `None`, the *old* total is used and not checked against the new one. Raising the amount in a bulk edit while leaving tags blank also turns full tags into split tags. |
 | L5 | [type_filter.py:102-103](../../../src/models/transaction_filters/type_filter.py#L102-L103) | `DISCARD` with all types counts as "let everything through". The UI uses only `KEEP`. |
 | L6 | [currency_objects.py:512-521](../../../src/models/model_objects/currency_objects.py#L512-L521) | Zero amounts in different currencies are equal but have different hashes. Filters that are `OFF` have the same flaw ([base_transaction_filter.py:45-56](../../../src/models/transaction_filters/base_transaction_filter.py#L45-L56)). |
-| L8 | [security_objects.py:312-323](../../../src/models/model_objects/security_objects.py#L312-L323), [currency_objects.py:429-430](../../../src/models/model_objects/currency_objects.py#L429-L430) | The event fires before the history is marked as outdated. Harmless with the current listeners; swap the order. |
-| L9 | [security_objects.py:207-212](../../../src/models/model_objects/security_objects.py#L207-L212) | Before the first price, a security returns NaN, while an exchange rate returns its earliest value. NaN then makes the whole net worth NaN for those days. |
-| L10 | [security_objects.py:329-333](../../../src/models/model_objects/security_objects.py#L329-L333), [L1007](../../../src/models/model_objects/security_objects.py#L1007) | NaN and infinite prices and amounts are accepted. A zero start price makes `calculate_return` fail ([L253](../../../src/models/model_objects/security_objects.py#L253)). |
-| L11 | [record_keeper.py:1101-1125](../../../src/models/record_keeper.py#L1101-L1125), [L1627](../../../src/models/record_keeper.py#L1627) | `_cash_accounts` and `_security_accounts` are not re-sorted after a group rename. After loading, the order is case-sensitive. |
-| L12 | [cash_objects.py:223](../../../src/models/model_objects/cash_objects.py#L223) | The initial balance is saved rounded; every other amount is saved exactly. |
-| L13 | [cash_objects.py:589-590](../../../src/models/model_objects/cash_objects.py#L589-L590) and 4 copies | Old times without a zone are read in the *system* zone, not the zone in Settings. Use `.replace(tzinfo=...)` if the latter was intended. |
+| L8 | [security_objects.py:313-324](../../../src/models/model_objects/security_objects.py#L313-L324), [currency_objects.py:429-430](../../../src/models/model_objects/currency_objects.py#L429-L430) | The event fires before the history is marked as outdated. Harmless with the current listeners; swap the order. |
+| L9 | [security_objects.py:208-213](../../../src/models/model_objects/security_objects.py#L208-L213) | Before the first price, a security returns NaN, while an exchange rate returns its earliest value. NaN then makes the whole net worth NaN for those days. |
+| L10 | [security_objects.py:330-334](../../../src/models/model_objects/security_objects.py#L330-L334), [L1062](../../../src/models/model_objects/security_objects.py#L1062) | NaN and infinite prices and amounts are accepted. A zero start price makes `calculate_return` fail ([L254](../../../src/models/model_objects/security_objects.py#L254)). |
+| L11 | [record_keeper.py:1103-1127](../../../src/models/record_keeper.py#L1103-L1127), [L1650](../../../src/models/record_keeper.py#L1650) | `_cash_accounts` and `_security_accounts` are not re-sorted after a group rename. After loading, the order is case-sensitive. |
+| L12 | [cash_objects.py:228](../../../src/models/model_objects/cash_objects.py#L228) | The initial balance is saved rounded; every other amount is saved exactly. |
+| L13 | [cash_objects.py:594-595](../../../src/models/model_objects/cash_objects.py#L594-L595) and 4 copies | Old times without a zone are read in the *system* zone, not the zone in Settings. Use `.replace(tzinfo=...)` if the latter was intended. |
 | L14 | [user_settings_class.py:188-191](../../../src/models/user_settings/user_settings_class.py#L188-L191) | The log message names the wrong setting. |
 | L15 | [user_settings_class.py:351-361](../../../src/models/user_settings/user_settings_class.py#L351-L361) | Fallback decimals are 9, the defaults are 4. A removed or renamed table column makes the settings fail to load. |
 | L16 | [user_settings.py:17](../../../src/models/user_settings/user_settings.py#L17), [L26](../../../src/models/user_settings/user_settings.py#L26) | The encoder and decoder checks accept any class. Use `issubclass`. |
@@ -143,7 +143,7 @@ Measure both with a large file before and after. [generate.py](../../../tests/st
 
 | ID | Finding | Gain | Effort |
 |---|---|---|---|
-| P2 | **Net worth over time recalculates everything for each day** ([net_worth_stats.py:182-189](../../../src/models/statistics/net_worth_stats.py#L182-L189)), and each dated conversion repeats the route search (P5 in the map). Cache the *route* per currency pair, and the factor per `(currency, date)`. Clear both in `reset_cache`. | High | S-M |
+| P2 | **Net worth over time recalculates everything for each day** ([net_worth_stats.py:186-193](../../../src/models/statistics/net_worth_stats.py#L186-L193)), and each dated conversion repeats the route search (P5 in the map). Cache the *route* per currency pair, and the factor per `(currency, date)`. Clear both in `reset_cache`. | High | S-M |
 | P3 | **Bulk changes rebuild the account history once per transaction** (P1 in the map). CSV import and multi-edit are affected: 1,000 rows into an account with 10,000 transactions means about 10 million steps. Add a `with record_keeper.batch_update():` context manager that uses the existing `allow_update_balance` flag, then updates each affected account once. | High for import | M |
 
 **Not worth changing:** linear searches for currencies, accounts and categories. The lists are short, and dictionaries keyed by path would have to be kept in step with every rename.
@@ -158,39 +158,39 @@ Worth doing:
 
 | Change | Effort | Effect |
 |---|---|---|
-| Move `serialize`, `deserialize` and their helpers ([L1492-L1911](../../../src/models/record_keeper.py#L1492-L1911)) to a separate module. This is also the natural home for a schema version and migrations (A4 in the map). | M | -415 lines |
+| Move `serialize`, `deserialize` and their helpers ([L1515-L1934](../../../src/models/record_keeper.py#L1515-L1934)) to a separate module. This is also the natural home for a schema version and migrations (A4 in the map). | M | -415 lines |
 | Add one progress helper. The same counting code appears six times. For example: `for x in _with_progress(items, start=0, span=33, report=progress_callable)`. | S | -50 lines |
 | Add `_register(transaction, type_list)` for the four lines repeated in five `add_*` methods. | S | -15 lines |
 | Add `_get_tags(names)` for the lookup repeated seven times, and a method to replace a transaction's tags, for the block repeated three times. | S | -25 lines |
 | Use `x = self.get_...(name) if name is not None else None` in the `edit_*` methods. | S | -40 lines |
-| Build the five type-specific lists in `remove_transactions` with a loop over `(type, list)` ([L1211-L1240](../../../src/models/record_keeper.py#L1211-L1240)). | S | -20 lines |
-| Simplify `_make_category_leaf` ([L1432-L1468](../../../src/models/record_keeper.py#L1432-L1468)): walk the path from the root and create what is missing. The current `while ... else` is hard to follow. | S | -20 lines |
+| Build the five type-specific lists in `remove_transactions` with a loop over `(type, list)` ([L1234-L1263](../../../src/models/record_keeper.py#L1234-L1263)). | S | -20 lines |
+| Simplify `_make_category_leaf` ([L1455-L1491](../../../src/models/record_keeper.py#L1455-L1491)): walk the path from the root and create what is missing. The current `while ... else` is hard to follow. | S | -20 lines |
 
 This would leave about 1,550 lines of simple code, which is fine for a facade.
 
 A smaller smell:
 
-- `_perform_tag_operation` takes a method *name* and uses `getattr` ([L1145-L1159](../../../src/models/record_keeper.py#L1145-L1159)). Two short loops are clearer and can be type-checked.
+- `_perform_tag_operation` takes a method *name* and uses `getattr` ([L1147-L1170](../../../src/models/record_keeper.py#L1147-L1170)). Two short loops are clearer and can be type-checked.
 
 ### 5.3 Statistics
 
 - **`SecurityStats` and `SecurityAccountStats`** repeat about 100 lines of the same formulas, each written twice for native and base currency ([security_stats.py:153-246](../../../src/models/statistics/security_stats.py#L153-L246), [L322-L413](../../../src/models/statistics/security_stats.py#L322-L413)). A small frozen `PerformanceFigures` dataclass, computed from shares, prices and dividends, could be created once per currency. The view model reads the flat names, so keep those as properties or update it too. Do this with B21. Effort: M.
 - **Attributes addressed by string** in `_sum_attribute` and `_average_of_sum_of_attribute_products` cannot be type-checked. `PerformanceFigures` could support addition instead. Effort: S, after the above.
 - **`calculate_periodic_totals_and_averages`** returns tuples of 5 and 7 similar dictionaries, which are easy to mix up. Return a `NamedTuple` or dataclass, as your TODO at [category_stats.py:43](../../../src/models/statistics/category_stats.py#L43) already suggests. Effort: S.
-- **`CashFlowStats`** average and total are two hand-written lists of 13 fields ([cashflow_stats.py:278-340](../../../src/models/statistics/cashflow_stats.py#L278-L340)). Compute the total first, then divide it. Effort: S.
-- **`get_periods`** builds the first period separately and repeats the code for months and years ([L343-L393](../../../src/models/statistics/cashflow_stats.py#L343-L393)). One loop with an `_end_of_period(date, type)` helper covers all four cases. Effort: S.
+- **`CashFlowStats`** average and total are two hand-written lists of 13 fields ([cashflow_stats.py:265-332](../../../src/models/statistics/cashflow_stats.py#L265-L332)). Compute the total first, then divide it. Effort: S.
+- **`get_periods`** builds the first period separately and repeats the code for months and years ([L335-L385](../../../src/models/statistics/cashflow_stats.py#L335-L385)). One loop with an `_end_of_period(date, type)` helper covers all four cases. Effort: S.
 - **`Period`** defines `__eq__` and `__hash__` by hand. `@dataclass(frozen=True)` provides both. Effort: S.
 
 ### 5.4 Dead code and small clean-ups
 
 All S effort and Low risk.
 
-- Lines without effect: the bare annotations in `SecurityRelatedTransaction.__init__` ([security_objects.py:632-637](../../../src/models/model_objects/security_objects.py#L632-L637)) and `del variable` at the end of the `remove_*` methods.
+- Lines without effect: the bare annotations in `SecurityRelatedTransaction.__init__` ([security_objects.py:687-692](../../../src/models/model_objects/security_objects.py#L687-L692)) and `del variable` at the end of the `remove_*` methods.
 - `get_amount` in the base class checks `isinstance(self, CashTransfer)` ([cash_objects.py:66](../../../src/models/model_objects/cash_objects.py#L66)). Move this check into `CashTransfer`.
 - `clear_tags` on a `CashTransaction` would clear `_tags` but keep the tag amounts. It is not called that way today, but it should be overridden or raise an error.
 - `CashAmount` repeats `object.__new__` with two assignments in eight places. A private `_make(value, currency)` class method is clearer. It adds one call per operation, so check the timing first.
 - `Event` belongs in a neutral module, such as `src/utilities/` (A1 in the map).
-- `RecordKeeper.deserialize` sorts the transactions a second time, because account updates used to change their times ([record_keeper.py:1713-1717](../../../src/models/record_keeper.py#L1713-L1717)). They no longer do, so this sort and its comment can go.
+- `RecordKeeper.deserialize` sorts the transactions a second time, because account updates used to change their times ([record_keeper.py:1736-1740](../../../src/models/record_keeper.py#L1736-L1740)). They no longer do, so this sort and its comment can go.
 
 ## 6. Suggested order
 
