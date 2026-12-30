@@ -38,7 +38,8 @@ class TagFormPresenter:
 
         self._proxy = QSortFilterProxyModel(self._view.tableView)
         self._model = AttributeTableModel(self._view.tableView, self._proxy)
-        self._update_model_data_with_busy_dialog()
+        self._model.load_attribute_stats(self._calculate_stats())
+        self._recalculate_data = False
         self._proxy.setSourceModel(self._model)
         self._proxy.setSortRole(Qt.ItemDataRole.UserRole)
         self._proxy.setSortCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
@@ -63,10 +64,8 @@ class TagFormPresenter:
         self._recalculate_data = True
 
     def reset_model(self) -> None:
-        try:
-            stats = self._calculate_stats()
-        except Exception as exception:
-            handle_exception(exception)
+        stats = self._try_to_calculate_stats()
+        if stats is None:
             return
         self._model.pre_reset_model()
         self._model.load_attribute_stats(stats)
@@ -96,9 +95,26 @@ class TagFormPresenter:
                 self._record_keeper.tags,
             ).values()
 
-    def _update_model_data_with_busy_dialog(self) -> None:
-        self._model.load_attribute_stats(self._calculate_stats())
-        self._recalculate_data = False
+    def _try_to_calculate_stats(self) -> Collection[AttributeStats] | None:
+        """Shows a message and returns None if the stats cannot be calculated."""
+
+        try:
+            return self._calculate_stats()
+        except Exception as exception:
+            handle_exception(exception)
+            return None
+
+    def _calculate_stats_after_change(self) -> Collection[AttributeStats] | None:
+        """Must be called after the data was changed, but before the model starts to
+        add, move or remove a row, because it could not finish that without the stats.
+        If they cannot be calculated, the form is closed and None is returned."""
+
+        stats = self._try_to_calculate_stats()
+        if stats is None:
+            self._view.close()
+            self.event_data_changed()
+            self._recalculate_data = True
+        return stats
 
     def _run_tag_dialog(self, *, edit: bool) -> None:
         self._dialog = TagDialog(self._view, edit=edit)
@@ -126,10 +142,13 @@ class TagFormPresenter:
             handle_exception(exception)
             return
 
-        self._model.pre_add()
-        self._update_model_data_with_busy_dialog()
-        self._model.post_add()
         self._dialog.close()
+        stats = self._calculate_stats_after_change()
+        if stats is None:
+            return
+        self._model.pre_add()
+        self._model.load_attribute_stats(stats)
+        self._model.post_add()
         self.event_data_changed()
         self._recalculate_data = False
 
@@ -163,18 +182,21 @@ class TagFormPresenter:
             self._record_keeper.edit_attribute(
                 current_name, new_name, AttributeType.TAG, merge=merge
             )
-            if merge:
-                self._model.pre_remove_item(tag)
-                self._update_model_data_with_busy_dialog()
-                self._model.post_remove_item()
-            else:
-                self._update_model_data_with_busy_dialog()
-                self._model.item_changed(tag)
         except Exception as exception:
             handle_exception(exception)
             return
 
         self._dialog.close()
+        stats = self._calculate_stats_after_change()
+        if stats is None:
+            return
+        if merge:
+            self._model.pre_remove_item(tag)
+        self._model.load_attribute_stats(stats)
+        if merge:
+            self._model.post_remove_item()
+        else:
+            self._model.item_changed(tag)
         self.event_data_changed()
         self._recalculate_data = False
 
@@ -189,12 +211,16 @@ class TagFormPresenter:
         for tag in tags:
             try:
                 self._record_keeper.remove_tag(tag.name)
-                self._model.pre_remove_item(tag)
-                self._update_model_data_with_busy_dialog()
-                self._model.post_remove_item()
-                any_deleted = True
             except Exception as exception:
                 handle_exception(exception)
+                continue
+            stats = self._calculate_stats_after_change()
+            if stats is None:
+                return
+            self._model.pre_remove_item(tag)
+            self._model.load_attribute_stats(stats)
+            self._model.post_remove_item()
+            any_deleted = True
         if any_deleted:
             self.event_data_changed()
             self._recalculate_data = False

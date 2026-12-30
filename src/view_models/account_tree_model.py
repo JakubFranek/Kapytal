@@ -135,8 +135,12 @@ def sync_nodes(
     items: Sequence[Account | AccountGroup],
     nodes: dict[UUID, AccountTreeNode],
     base_currency: Currency | None,
+    *,
+    is_complete: bool = True,
 ) -> tuple[AccountTreeNode]:
-    """Accepts ordered sequence of items. Returns an ordered tuple of nodes."""
+    """Accepts ordered sequence of items. Returns an ordered tuple of nodes. If some
+    Accounts were left out, 'is_complete' must be False, so that the balance of
+    an AccountGroup does not include them."""
 
     new_nodes: list[AccountTreeNode] = []
 
@@ -172,8 +176,21 @@ def sync_nodes(
     for node in reversed(new_nodes):
         if node.children:
             node.check_state = node.get_check_state_of_children()
+            if not is_complete:
+                node.balance_base = _add_up([n.balance_base for n in node.children])
+                node.balance_native = _add_up([n.balance_native for n in node.children])
 
     return tuple(new_nodes)
+
+
+def _add_up(balances: Sequence[CashAmount | None]) -> CashAmount | None:
+    """Returns None if any balance is unknown or if their Currencies differ."""
+
+    known_balances = [balance for balance in balances if balance is not None]
+    currencies = {balance.currency for balance in known_balances}
+    if len(known_balances) < len(balances) or len(currencies) != 1:
+        return None
+    return sum(known_balances, start=currencies.pop().zero_amount)
 
 
 def _get_balances(
@@ -218,9 +235,15 @@ class AccountTreeModel(QAbstractItemModel):
         self._node_dict: dict[UUID, AccountTreeNode] = {}
 
     def load_data(
-        self, items: Sequence[Account | AccountGroup], base_currency: Currency | None
+        self,
+        items: Sequence[Account | AccountGroup],
+        base_currency: Currency | None,
+        *,
+        is_complete: bool = True,
     ) -> None:
-        nodes = sync_nodes(items, self._node_dict, base_currency)
+        nodes = sync_nodes(
+            items, self._node_dict, base_currency, is_complete=is_complete
+        )
         self._item_dict = {item.uuid: item for item in items}
         self._node_dict = {node.uuid: node for node in nodes}
         self._root_nodes = tuple(node for node in nodes if node.parent is None)

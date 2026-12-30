@@ -109,7 +109,7 @@ class NetWorthReportPresenter:
         self._proxy.setFilterRole(Qt.ItemDataRole.UserRole + 1)
         self._model = AccountTreeModel(self._report.treeView, self._proxy)
         self._model.pre_reset_model()
-        self._model.load_data(ordered_account_items, base_currency)
+        self._model.load_data(ordered_account_items, base_currency, is_complete=False)
         self._model.post_reset_model()
         self._proxy.setSourceModel(self._model)
         self._report.treeView.setModel(self._proxy)
