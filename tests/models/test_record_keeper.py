@@ -605,7 +605,7 @@ def test_get_attribute_invalid_type_type(type_: Any) -> None:
         record_keeper.get_or_make_attribute("test", type_)
 
 
-def test_add_refund() -> RecordKeeper:
+def test_add_refund() -> None:
     record_keeper = get_preloaded_record_keeper_with_expense()
     refunded_transaction: CashTransaction = record_keeper.transactions[0]
     record_keeper.add_refund(
@@ -622,7 +622,7 @@ def test_add_refund() -> RecordKeeper:
     assert refund in refunded_transaction.refunds
 
 
-def test_add_refund_invalid_uuid_type() -> RecordKeeper:
+def test_add_refund_invalid_uuid_type() -> None:
     record_keeper = get_preloaded_record_keeper_with_expense()
     refunded_transaction: CashTransaction = record_keeper.transactions[0]
     with pytest.raises(
@@ -639,7 +639,7 @@ def test_add_refund_invalid_uuid_type() -> RecordKeeper:
         )
 
 
-def test_add_refund_uuid_not_found() -> RecordKeeper:
+def test_add_refund_uuid_not_found() -> None:
     record_keeper = get_preloaded_record_keeper_with_expense()
     refunded_transaction: CashTransaction = record_keeper.transactions[0]
     with pytest.raises(ValueError, match=r"not exist"):

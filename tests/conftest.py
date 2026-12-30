@@ -6,8 +6,9 @@ from hypothesis import settings
 from src.utilities import constants
 lazy from PyQt6.QtCore import QLocale
 
+# Hypothesis tries 100 examples per test. Use "pytest --hypothesis-profile=dev" for a
+# quick run, or "thorough" to look for rare failures.
 settings.register_profile("dev", max_examples=10)
-settings.register_profile("default", max_examples=100)
 settings.register_profile("thorough", max_examples=1000)
 
 

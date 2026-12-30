@@ -240,19 +240,9 @@ def test_get_balance_same_currency_securities(
     d[security_b] += shares_b
     account._securities_history = [(datetime_, d)]
     account._update_balances()
-    balance_a = account.get_balance(currency)
-    balance_b = account.get_balance(currency)
-    expected_a = shares_a * security_a.price + shares_b * security_b.price.convert(
-        currency
-    )
-    expected_b = (
-        shares_a * security_a.price.convert(currency) + shares_b * security_b.price
-    )
-    assert round(balance_a.value_normalized, 10) == round(
-        expected_a.value_normalized, 10
-    )
-    assert round(balance_b.value_normalized, 10) == round(
-        expected_b.value_normalized, 10
+    expected = shares_a * security_a.price + shares_b * security_b.price
+    assert round(account.get_balance(currency).value_normalized, 10) == round(
+        expected.value_normalized, 10
     )
 
 

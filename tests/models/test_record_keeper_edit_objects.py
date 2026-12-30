@@ -1194,7 +1194,7 @@ def test_edit_security_transactions_tags() -> None:
         assert transaction.tags == tags
 
 
-def test_edit_security_transactions_change_security_accounts() -> None:
+def test_edit_security_transfers_change_security_accounts() -> None:
     edit_sender = "Security Accounts/Degiro"
     edit_recipient = "Security Accounts/Interactive Brokers"
     record_keeper = get_preloaded_record_keeper_with_security_transactions()

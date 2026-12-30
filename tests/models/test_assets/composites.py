@@ -627,7 +627,7 @@ def valid_decimals(
 @st.composite
 def uuid_filters(
     draw: st.DrawFn, uuids_to_draw_from: Collection[UUID] | None = None
-) -> AccountFilter:
+) -> UUIDFilter:
     mode = draw(st.sampled_from(FilterMode))
     if uuids_to_draw_from is not None and len(uuids_to_draw_from) > 0:
         uuids = draw(
