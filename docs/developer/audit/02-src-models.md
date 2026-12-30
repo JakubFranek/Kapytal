@@ -108,10 +108,10 @@ The average sell price and the average dividend per share describe past events a
 
 **Decisions to make before coding** (with a recommendation):
 
-1. **Same time.** The order now changes the result, and dialogs default to midnight. Recommended: buys, then transfers, then sells. The catch: selling everything and buying again at the same time does not reset the average, unless the times are edited.
-2. **Nothing held.** Recommended: show no average buy price, as there is nothing it would describe. The alternative is to show the last one.
-3. **Selling or transferring more than is held.** This is possible today. Recommended: the cost never goes below zero, and the part of a later buy which covers the shortfall counts as realized cost. Total gain then stays correct.
-4. **FIFO instead.** Only needed if the figures are used for taxes. It has to track each purchase separately and is more work.
+1. **Same time.** The order now changes the result, and dialogs default to midnight. Recommended: buys, then transfers, then sells. The catch: selling everything and buying again at the same time does not reset the average, unless the times are edited. (Agree with recommended; buy/sell at the same time is very unrealistic anyway)
+2. **Nothing held.** Recommended: show no average buy price, as there is nothing it would describe. The alternative is to show the last one. (Jakub: agree with recommended)
+3. **Selling or transferring more than is held.** This is possible today. Recommended: the cost never goes below zero, and the part of a later buy which covers the shortfall counts as realized cost. Total gain then stays correct. (Jakub: I don't know, really, but lets go with your recommendation)
+4. **FIFO instead.** Only needed if the figures are used for taxes. It has to track each purchase separately and is more work. (Jakub: not used for taxes, we don't need to do this. Keep it simple).
 
 A missing exchange rate keeps the base currency figures NaN only until the holding reaches zero, but the realized cost stays NaN.
 

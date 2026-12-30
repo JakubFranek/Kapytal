@@ -221,3 +221,11 @@ Other clean-ups are best done when you are already working in that file. Not eve
 | 3.6 | Permission to run the tests with coverage | [CLAUDE.md](../../../.claude/CLAUDE.md) allows it only if you ask for it |
 | 4.8 | 05-L1: does Remove on the last split tag mean "undo split"? | Both are plausible |
 | 4.8 | 05-L5: is the price or the total the reference? | Both are plausible |
+
+Jakub's comments:
+
+- for 2.13: I did this for you. The response is at aux_stuff/curl_yahoo_query.txt
+- for 3.6: permission granted and CLAUDE.md updated
+- for 2.16: I put my notes into the 02 file into B21
+- for 4.8 05-L1: it means undo split, maybe the icon is not great but the way it works now is as intended
+- for 4.8 05-L5: I added my note into the 05 file into L5
