@@ -1,4 +1,4 @@
-import shutil
+import locale
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
@@ -15,6 +15,7 @@ from src.models.user_settings.user_settings_class import (
 )
 from src.views.constants import TransactionTableColumn
 from tests.models.test_assets.composites import everything_except
+from tests.set_locale import set_locale
 from tzlocal import get_localzone_name
 
 available_time_zone_keys = tuple(available_timezones())
@@ -106,14 +107,11 @@ def test_backups_max_size_bytes_invalid_value(max_size: int) -> None:
         settings.backups_max_size_bytes = max_size
 
 
-def test_backup_paths() -> None:
-    this_dir = Path(__file__).resolve().parent
-    test_dir = this_dir / "Test Directory"
-    test_dir.mkdir()
-    test_dir_a = test_dir / "A"
-    test_dir_b = test_dir / "B"
-    test_dir_c = test_dir / "C"
-    test_dir_d = test_dir / "D"
+def test_backup_paths(tmp_path: Path) -> None:
+    test_dir_a = tmp_path / "A"
+    test_dir_b = tmp_path / "B"
+    test_dir_c = tmp_path / "C"
+    test_dir_d = tmp_path / "D"
     test_dir_a.mkdir()
     test_dir_b.mkdir()
     test_dir_c.mkdir()
@@ -130,8 +128,6 @@ def test_backup_paths() -> None:
 
     assert settings.backup_paths == tuple(paths)
 
-    shutil.rmtree(test_dir)
-
 
 @given(paths=st.lists(everything_except(Path), min_size=1, max_size=5))
 def test_backup_paths_invalid_type(paths: Any) -> None:
@@ -140,19 +136,11 @@ def test_backup_paths_invalid_type(paths: Any) -> None:
         settings.backup_paths = paths
 
 
-def test_backup_paths_duplicates() -> None:
-    this_dir = Path(__file__).resolve().parent
-    test_dir = this_dir / "Test Directory"
-    test_dir.mkdir()
-    test_dir_a = test_dir / "A"
-    test_dir_a.mkdir()
-
-    paths = [test_dir_a, test_dir_a]
+def test_backup_paths_duplicates(tmp_path: Path) -> None:
+    paths = [tmp_path, tmp_path]
     settings = UserSettings()
     with pytest.raises(ValueError, match=r"duplicate"):
         settings.backup_paths = paths
-
-    shutil.rmtree(test_dir)
 
 
 def test_backup_paths_not_directory() -> None:
@@ -368,31 +356,22 @@ locale_data_set = {
 
 @pytest.mark.parametrize("test_data", locale_data_set.items())
 def test_get_number_format_for_locale(test_data: tuple[str, NumberFormat]) -> None:
-    import locale
-
-    locale_name = test_data[0]
-
-    # Try different locale name formats (Windows vs Linux)
-    for suffix in ["", ".UTF-8", ".utf8"]:
-        try:
-            locale.setlocale(locale.LC_NUMERIC, locale_name + suffix)
-            break
-        except locale.Error:
-            continue
-    else:
-        pytest.skip(f"Locale {locale_name} not available on this system")
+    set_locale(test_data[0])
 
     assert _get_number_format_for_locale() == test_data[1]
 
 
-def test_get_number_format_for_locale_no_locale_set() -> None:
-    assert _get_number_format_for_locale() == NumberFormat.SEP_NONE_DECIMAL_POINT
+def test_get_number_format_for_locale_unsupported(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Swiss numbers use apostrophes, which no number format supports."""
 
+    conventions = {
+        "decimal_point": ".",
+        "thousands_sep": "\N{RIGHT SINGLE QUOTATION MARK}",
+    }
+    monkeypatch.setattr(locale, "localeconv", lambda: conventions)
 
-def test_get_number_format_for_locale_unsupported() -> None:
-    import locale
-
-    locale.setlocale(locale.LC_NUMERIC, "C")
     assert _get_number_format_for_locale() == NumberFormat.SEP_NONE_DECIMAL_POINT
 
 

@@ -15,6 +15,7 @@ from src.models.model_objects.security_objects import InvalidCharacterError, Sec
 from src.models.user_settings import user_settings
 from tests.models.test_assets.composites import (
     currencies,
+    dates,
     everything_except,
     names,
     securities,
@@ -246,7 +247,7 @@ def test_set_get_price(
 
     currency = security.currency
     price = CashAmount(data.draw(valid_decimals()), currency)
-    date_ = data.draw(st.dates())
+    date_ = data.draw(dates())
     security.set_price(date_, price)
 
     assert security.price.value_normalized == price.value_normalized
@@ -258,7 +259,7 @@ def test_set_get_price(
     assert security.get_price(date_ - timedelta(days=1)).is_nan()
 
     price_2 = CashAmount(data.draw(valid_decimals()), currency)
-    date_2 = data.draw(st.dates())
+    date_2 = data.draw(dates())
     security.set_price(date_2, price_2)
 
     assert security.price_history[date_2].value_normalized == price_2.value_normalized
@@ -276,7 +277,7 @@ def test_set_and_delete_price(
     security = get_security()
     currency = security.currency
     price = CashAmount(data.draw(valid_decimals()), currency)
-    date_ = data.draw(st.dates())
+    date_ = data.draw(dates())
     security.set_price(date_, price)
     assert security.price.value_normalized == price.value_normalized
     assert security.price_history[date_].value_normalized == price.value_normalized
@@ -300,7 +301,7 @@ def test_set_price_invalid_date_type(date_: Any, price: Decimal) -> None:
         security.set_price(date_, price)
 
 
-@given(date_=st.dates(), price=everything_except(CashAmount))
+@given(date_=dates(), price=everything_except(CashAmount))
 def test_set_price_invalid_price_type(date_: date, price: Any) -> None:
     security = get_security()
     with pytest.raises(TypeError, match=r"Parameter 'price' must be a CashAmount."):
@@ -308,7 +309,7 @@ def test_set_price_invalid_price_type(date_: date, price: Any) -> None:
 
 
 @given(
-    date_=st.dates(),
+    date_=dates(),
     value=valid_decimals(),
     currency=currencies(),
 )
@@ -335,7 +336,7 @@ def test_set_prices(currency: Currency, data: st.DataObject) -> None:
     data = data.draw(
         st.lists(
             st.tuples(
-                st.dates(),
+                dates(),
                 st.decimals(
                     min_value=Decimal("0.01"),
                     max_value=1e15,

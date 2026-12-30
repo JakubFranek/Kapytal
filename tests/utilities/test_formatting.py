@@ -4,6 +4,7 @@ import pytest
 from src.utilities.formatting import (
     convert_decimal_to_string,
 )
+from tests.set_locale import set_locale
 
 test_data = {
     Decimal("97.100000"): "97.1",
@@ -94,18 +95,15 @@ test_data_2_decimals = {
 
 @pytest.mark.parametrize("test_data", test_data.items())
 def test_convert_decimal_to_string(test_data: tuple[Decimal, str]) -> None:
-    import locale
-
-    locale.setlocale(locale.LC_ALL, "en_US.UTF-8")
+    set_locale("en_US")
 
     assert convert_decimal_to_string(test_data[0]) == test_data[1]
 
 
 @pytest.mark.parametrize("test_data", test_data_2_decimals.items())
 def test_convert_decimal_to_string_two_decimals(test_data: tuple[Decimal, str]) -> None:
-    import locale
+    set_locale("en_US")
 
-    locale.setlocale(locale.LC_ALL, "en_US.UTF-8")
     assert convert_decimal_to_string(test_data[0], min_decimals=2) == test_data[1]
 
 
@@ -114,16 +112,7 @@ def test_convert_decimal_to_string_twelve_decimals() -> None:
 
 
 def test_convert_decimal_to_string_czech_locale() -> None:
-    import locale
-
-    for locale_name in ["cs_CZ.UTF-8", "cs_CZ"]:
-        try:
-            locale.setlocale(locale.LC_ALL, locale_name)
-            break
-        except locale.Error:
-            pass
-    else:
-        pytest.skip("Czech locale not available")
+    set_locale("cs_CZ")
 
     result = convert_decimal_to_string(
         Decimal("1234567.891234"), significant_digits=2, min_decimals=2

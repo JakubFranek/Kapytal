@@ -77,7 +77,7 @@ def test_add_transaction_balance(data: st.DataObject) -> None:
     prev_transactions = item.transactions
 
     balance = data.draw(cash_amounts(currency=item.balance.currency))
-    _transactions = data.draw(st.lists(transactions()))
+    _transactions = frozenset(data.draw(transactions()))
 
     item.add_transaction_balance(_transactions, balance)
 

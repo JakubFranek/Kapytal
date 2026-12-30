@@ -25,6 +25,7 @@ from src.utilities.number_utils import get_decimal_exponent
 from tests.models.test_assets.composites import (
     cash_accounts,
     cash_amounts,
+    datetimes,
     everything_except,
     securities,
     security_accounts,
@@ -52,11 +53,7 @@ def test_buy(
     )
     security = data.draw(securities(cash_account.currency))
     shares = data.draw(share_decimals(decimals=security.shares_decimals))
-    datetime_ = data.draw(
-        st.datetimes(
-            timezones=st.just(user_settings.settings.time_zone),
-        )
-    )
+    datetime_ = data.draw(datetimes())
     transaction = SecurityTransaction(
         description,
         datetime_,
@@ -154,7 +151,7 @@ def test_sell(data: st.DataObject) -> None:
     security=securities(),
     security_account=security_accounts(),
     cash_account=cash_accounts(),
-    datetime_=st.datetimes(timezones=st.just(user_settings.settings.time_zone)),
+    datetime_=datetimes(),
     data=st.data(),
 )
 def test_invalid_type_type(
@@ -187,7 +184,7 @@ def test_invalid_type_type(
     security=everything_except((Security, NoneType)),
     security_account=security_accounts(),
     cash_account=cash_accounts(),
-    datetime_=st.datetimes(timezones=st.just(user_settings.settings.time_zone)),
+    datetime_=datetimes(),
 )
 def test_invalid_security_type(
     type_: SecurityTransactionType,
@@ -217,7 +214,7 @@ def test_invalid_security_type(
     shares=everything_except((Decimal, str, int, NoneType)),
     security_account=security_accounts(),
     cash_account=cash_accounts(),
-    datetime_=st.datetimes(timezones=st.just(user_settings.settings.time_zone)),
+    datetime_=datetimes(),
 )
 def test_invalid_shares_type(
     type_: SecurityTransactionType,
@@ -248,7 +245,7 @@ def test_invalid_shares_type(
     shares=st.text(),
     security_account=security_accounts(),
     cash_account=cash_accounts(),
-    datetime_=st.datetimes(timezones=st.just(user_settings.settings.time_zone)),
+    datetime_=datetimes(),
 )
 def test_invalid_shares_str_value(
     type_: SecurityTransactionType,
@@ -280,7 +277,7 @@ def test_invalid_shares_str_value(
     shares=st.decimals(max_value=0),
     security_account=security_accounts(),
     cash_account=cash_accounts(),
-    datetime_=st.datetimes(timezones=st.just(user_settings.settings.time_zone)),
+    datetime_=datetimes(),
 )
 def test_invalid_shares_value(
     type_: SecurityTransactionType,
@@ -310,7 +307,7 @@ def test_invalid_shares_value(
     type_=st.sampled_from(SecurityTransactionType),
     security=securities(),
     security_account=security_accounts(),
-    datetime_=st.datetimes(timezones=st.just(user_settings.settings.time_zone)),
+    datetime_=datetimes(),
     data=st.data(),
 )
 def test_invalid_shares_decimals(
@@ -346,10 +343,7 @@ def test_invalid_shares_decimals(
     type_=st.sampled_from(SecurityTransactionType),
     security=securities(),
     security_account=security_accounts(),
-    datetime_=st.datetimes(
-        min_value=datetime(1900, 1, 1),
-        timezones=st.just(user_settings.settings.time_zone),
-    ),
+    datetime_=datetimes(),
     data=st.data(),
 )
 def test_valid_shares_unit_str(
@@ -377,7 +371,7 @@ def test_valid_shares_unit_str(
     type_=st.sampled_from(SecurityTransactionType),
     security_account=everything_except((SecurityAccount, NoneType)),
     cash_account=cash_accounts(),
-    datetime_=st.datetimes(timezones=st.just(user_settings.settings.time_zone)),
+    datetime_=datetimes(),
     data=st.data(),
 )
 def test_invalid_security_account_type(
@@ -407,7 +401,7 @@ def test_invalid_security_account_type(
 
 
 @given(
-    datetime_=st.datetimes(),
+    datetime_=datetimes(),
     type_=st.sampled_from(SecurityTransactionType),
     security=securities(),
     security_account=security_accounts(),
@@ -441,7 +435,7 @@ def test_invalid_cash_account_type(
 
 
 @given(
-    datetime_=st.datetimes(),
+    datetime_=datetimes(),
     type_=st.sampled_from(SecurityTransactionType),
     security=securities(),
     security_account=security_accounts(),
@@ -476,7 +470,7 @@ def test_invalid_amount_per_share_type(
 
 
 @given(
-    datetime_=st.datetimes(),
+    datetime_=datetimes(),
     type_=st.sampled_from(SecurityTransactionType),
     security_account=security_accounts(),
     cash_account=cash_accounts(),

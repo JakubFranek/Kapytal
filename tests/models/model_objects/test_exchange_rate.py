@@ -13,6 +13,7 @@ from src.models.model_objects.currency_objects import (
 from src.models.user_settings import user_settings
 from tests.models.test_assets.composites import (
     currencies,
+    dates,
     everything_except,
     valid_decimals,
 )
@@ -45,7 +46,7 @@ def test_creation(primary: Currency, secondary: Currency) -> None:
     secondary=currencies(),
     rate=valid_decimals(min_value=Decimal("0.01"))
     | st.integers(min_value=1, max_value=1e6),
-    date_=st.dates(),
+    date_=dates(),
 )
 def test_set_rate(
     primary: Currency, secondary: Currency, rate: Decimal, date_: date
@@ -62,7 +63,7 @@ def test_set_rate(
     secondary=currencies(),
     rate=valid_decimals(min_value=Decimal("0.01"))
     | st.integers(min_value=1, max_value=1e6),
-    date_=st.dates(),
+    date_=dates(),
 )
 def test_set_and_delete_rate(
     primary: Currency, secondary: Currency, rate: Decimal, date_: date
@@ -89,7 +90,7 @@ def test_set_and_delete_rate(
         allow_nan=False,
         allow_subnormal=False,
     ),
-    date_=st.dates(),
+    date_=dates(),
 )
 def test_set_rate_from_str(
     primary: Currency, secondary: Currency, rate: Decimal, date_: date
@@ -151,7 +152,7 @@ def test_set_rate_invalid_date_type(
     primary=currencies(),
     secondary=currencies(),
     rate=everything_except((Decimal, int, str)),
-    date_=st.dates(),
+    date_=dates(),
 )
 def test_set_rate_invalid_rate_type(
     primary: Currency, secondary: Currency, rate: Any, date_: date
@@ -166,7 +167,7 @@ def test_set_rate_invalid_rate_type(
     primary=currencies(),
     secondary=currencies(),
     rate=st.decimals(max_value=0),
-    date_=st.dates(),
+    date_=dates(),
 )
 def test_set_rate_invalid_rate_value(
     primary: Currency, secondary: Currency, rate: Any, date_: date
@@ -224,7 +225,7 @@ def test_set_rates(primary: Currency, secondary: Currency, data: st.DataObject) 
     data_: list[tuple[date, Decimal]] = data.draw(
         st.lists(
             st.tuples(
-                st.dates(),
+                dates(),
                 st.decimals(
                     min_value="0.01",
                     max_value=1_000_000,

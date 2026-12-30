@@ -1,10 +1,10 @@
 import re
 import string
-from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any
 lazy import numbers
 lazy from collections.abc import Collection
+lazy from datetime import date, datetime
 lazy from uuid import UUID
 
 from hypothesis import assume
@@ -51,7 +51,11 @@ from src.models.transaction_filters.tagless_filter import TaglessFilter
 from src.models.transaction_filters.transaction_filter import FilterMode, TypeFilter
 from src.models.transaction_filters.uuid_filter import UUIDFilter
 from src.models.user_settings import user_settings
-from tests.models.test_assets.constants import MIN_DATETIME
+from tests.models.test_assets.constants import (
+    COMMON_DATETIMES,
+    MAX_DATETIME,
+    MIN_DATETIME,
+)
 lazy from src.models.base_classes.transaction import Transaction
 
 
@@ -94,10 +98,15 @@ def account_groups(draw: st.DrawFn) -> AccountGroup:
 
 @st.composite
 def attributes(draw: st.DrawFn, type_: AttributeType | None = None) -> Attribute:
-    name = draw(names())
-    assume(name.lower() != "total")
+    name = draw(attribute_names())
     attr_type = draw(st.sampled_from(AttributeType)) if type_ is None else type_
     return Attribute(name, attr_type)
+
+
+def attribute_names() -> st.SearchStrategy[str]:
+    """Names of payees, tags and categories. Reports use the name Total."""
+
+    return names().filter(lambda name: name.lower() != "total")
 
 
 @st.composite
@@ -142,7 +151,8 @@ def cash_accounts(
     if currency is None:
         currency = draw(currencies())
     initial_amount = draw(cash_amounts(currency=currency, min_value=0))
-    return CashAccount(name, currency, initial_amount)
+    parent = draw(st.none() | account_groups())
+    return CashAccount(name, currency, initial_amount, parent=parent)
 
 
 @st.composite
@@ -150,7 +160,7 @@ def cash_transactions(
     draw: st.DrawFn,
     currency: Currency | None = None,
     min_datetime: datetime = MIN_DATETIME,
-    max_datetime: datetime = datetime.max,
+    max_datetime: datetime = MAX_DATETIME,
     account: CashAccount | None = None,
     type_: CashTransactionType | None = None,
 ) -> CashTransaction:
@@ -160,14 +170,7 @@ def cash_transactions(
     if account is None:
         account = draw(cash_accounts(currency=currency))
     currency = account.currency
-    datetime_ = draw(
-        st.datetimes(
-            min_value=min_datetime,
-            max_value=max_datetime,
-            timezones=st.just(user_settings.settings.time_zone),
-            allow_imaginary=False,
-        )
-    )
+    datetime_ = draw(datetimes(min_datetime, max_datetime))
     category_amount_pairs_list: list[tuple[Category, CashAmount]] = draw(
         st.lists(
             category_amount_pairs(
@@ -212,7 +215,7 @@ def cash_transactions(
 def cash_transfers(
     draw: st.DrawFn,
     min_datetime: datetime = MIN_DATETIME,
-    max_datetime: datetime = datetime.max,
+    max_datetime: datetime = MAX_DATETIME,
     currency_sender: Currency | None = None,
     currency_recipient: Currency | None = None,
 ) -> CashTransfer:
@@ -220,13 +223,7 @@ def cash_transfers(
     account_sender: CashAccount = draw(cash_accounts(currency=currency_sender))
     account_recipient: CashAccount = draw(cash_accounts(currency=currency_recipient))
     assume(account_sender.path != account_recipient.path)
-    datetime_ = draw(
-        st.datetimes(
-            min_value=min_datetime,
-            max_value=max_datetime,
-            timezones=st.just(user_settings.settings.time_zone),
-        )
-    )
+    datetime_ = draw(datetimes(min_datetime, max_datetime))
     amount_sent = draw(cash_amounts(account_sender.currency, min_value="0.01"))
     amount_received = draw(cash_amounts(account_recipient.currency, min_value="0.01"))
     return CashTransfer(
@@ -245,8 +242,7 @@ def categories(
     transaction_type: CashTransactionType | None = None,
     category_type: CategoryType | None = None,
 ) -> Category:
-    name = draw(names())
-    assume(name.lower() != "total")
+    name = draw(attribute_names())
 
     if transaction_type is None:
         if category_type is None:
@@ -280,7 +276,7 @@ def category_amount_pairs(
 
 @st.composite
 def currencies(
-    draw: st.DrawFn, min_decimals: int = 2, max_decimals: int = 8
+    draw: st.DrawFn, min_decimals: int = 0, max_decimals: int = 8
 ) -> Currency:
     code = draw(st.text(alphabet=string.ascii_letters, min_size=3, max_size=3))
     decimals = draw(st.integers(min_value=min_decimals, max_value=max_decimals))
@@ -294,17 +290,34 @@ def currency_filters(draw: st.DrawFn) -> CurrencyFilter:
     return CurrencyFilter(currencies_, mode)
 
 
+def dates() -> st.SearchStrategy[date]:
+    return st.dates(MIN_DATETIME.date(), MAX_DATETIME.date())
+
+
 @st.composite
 def datetime_filters(draw: st.DrawFn) -> DatetimeFilter:
     mode = draw(st.sampled_from(FilterMode))
-    start = draw(st.datetimes(timezones=st.just(user_settings.settings.time_zone)))
-    end = draw(
-        st.datetimes(
-            min_value=start.replace(tzinfo=None),
-            timezones=st.just(user_settings.settings.time_zone),
-        )
-    )
+    start = draw(datetimes())
+    end = draw(datetimes(min_value=start))
     return DatetimeFilter(start, end, mode)
+
+
+def datetimes(
+    min_value: datetime = MIN_DATETIME, max_value: datetime = MAX_DATETIME
+) -> st.SearchStrategy[datetime]:
+    """Times in the time zone of the settings, without the hour skipped in spring.
+
+    Half of them come from a short list, so that some transactions share a day or even
+    the time."""
+
+    any_datetimes = st.datetimes(
+        min_value.replace(tzinfo=None),
+        max_value.replace(tzinfo=None),
+        timezones=st.just(user_settings.settings.time_zone),
+        allow_imaginary=False,
+    )
+    common = [d for d in COMMON_DATETIMES if min_value <= d <= max_value]
+    return any_datetimes | st.sampled_from(common) if common else any_datetimes
 
 
 @st.composite
@@ -359,12 +372,7 @@ def refunds(
         raise ValueError("Can only refund expense CashTransactions.")
 
     description = draw(st.text(min_size=0, max_size=256))
-    datetime_ = draw(
-        st.datetimes(
-            min_value=refunded_transaction.datetime_.replace(tzinfo=None)
-            + timedelta(days=1)
-        )
-    ).replace(tzinfo=user_settings.settings.time_zone)
+    datetime_ = draw(datetimes(min_value=refunded_transaction.datetime_))
     account = draw(cash_accounts(currency=refunded_transaction.account.currency))
     payee = draw(attributes(AttributeType.PAYEE))
     category_amount_pairs_ = refunded_transaction.category_amount_pairs
@@ -417,7 +425,7 @@ def security_accounts(draw: st.DrawFn) -> SecurityAccount:
 def security_transactions(
     draw: st.DrawFn,
     min_datetime: datetime = MIN_DATETIME,
-    max_datetime: datetime = datetime.max,
+    max_datetime: datetime = MAX_DATETIME,
     security_account: SecurityAccount | None = None,
     cash_account: CashAccount | None = None,
     security: Security | None = None,
@@ -435,13 +443,7 @@ def security_transactions(
         security = draw(securities(currency=cash_account.currency))
 
     description = draw(st.text(min_size=1, max_size=256))
-    datetime_ = draw(
-        st.datetimes(
-            min_value=min_datetime,
-            max_value=max_datetime,
-            timezones=st.just(user_settings.settings.time_zone),
-        )
-    )
+    datetime_ = draw(datetimes(min_datetime, max_datetime))
     type_ = draw(st.sampled_from(SecurityTransactionType))
 
     if amount_per_share.value_normalized != 0:
@@ -473,7 +475,7 @@ def security_transfers(draw: st.DrawFn) -> SecurityTransfer:
     assume(account_sender.path != account_recipient.path)
 
     description = draw(st.text(min_size=1, max_size=256))
-    datetime_ = draw(st.datetimes(timezones=st.just(user_settings.settings.time_zone)))
+    datetime_ = draw(datetimes())
     security = draw(securities())
     shares = draw(share_decimals(security.shares_decimals))
 
@@ -540,7 +542,7 @@ def tagless_filters(draw: st.DrawFn) -> TaglessFilter:
 
 
 @st.composite
-def transactions(draw: st.DrawFn) -> tuple[Transaction]:
+def transactions(draw: st.DrawFn) -> tuple[Transaction, ...]:
     transactions = draw(
         st.lists(
             st.one_of(
@@ -575,8 +577,7 @@ def transaction_balances(
     draw: st.DrawFn, currency: Currency | None = None
 ) -> TransactionBalance:
     balance = draw(cash_amounts(currency=currency))
-    _transactions = draw(st.lists(transactions()))
-    return TransactionBalance(balance, _transactions)
+    return TransactionBalance(balance, draw(transactions()))
 
 
 @st.composite

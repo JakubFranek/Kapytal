@@ -19,6 +19,7 @@ from tests.models.test_assets.composites import (
     everything_except,
     valid_decimals,
 )
+from tests.set_locale import set_locale
 
 
 @given(
@@ -482,9 +483,7 @@ def test_nan() -> None:
 
 
 def test_round() -> None:
-    import locale
-
-    locale.setlocale(locale.LC_ALL, "en_US.UTF-8")
+    set_locale("en_US")
 
     amount = CashAmount(Decimal("1.23456789"), Currency("EUR", 2))
 
@@ -509,9 +508,7 @@ def test_round() -> None:
 
 
 def test_round_quantization() -> None:
-    import locale
-
-    locale.setlocale(locale.LC_ALL, "en_US.UTF-8")
+    set_locale("en_US")
 
     amount = CashAmount(Decimal("1.0000"), Currency("EUR", 2))
 

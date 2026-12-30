@@ -1,16 +1,20 @@
 from typing import Any
 
 import pytest
-from hypothesis import assume, given
+from hypothesis import given
 from hypothesis import strategies as st
 from src.models.mixins.name_mixin import NameLengthError
 from src.models.model_objects.attributes import Attribute, AttributeType
-from tests.models.test_assets.composites import attributes, everything_except, names
+from tests.models.test_assets.composites import (
+    attribute_names,
+    attributes,
+    everything_except,
+    names,
+)
 
 
-@given(name=names(), type_=st.sampled_from(AttributeType))
+@given(name=attribute_names(), type_=st.sampled_from(AttributeType))
 def test_creation(name: str, type_: AttributeType) -> None:
-    assume(name.lower() != "total")
     attribute = Attribute(name, type_)
 
     assert attribute.name == name
@@ -37,11 +41,9 @@ def test_name_invalid_type(name: Any, type_: AttributeType) -> None:
         Attribute(name, type_)
 
 
-@given(
-    type_=st.sampled_from(AttributeType),
-)
-def test_name_invalid_value(type_: AttributeType) -> None:
-    name = "Total"
+@pytest.mark.parametrize("name", ["Total", "total", "TOTAL"])
+@pytest.mark.parametrize("type_", AttributeType)
+def test_name_invalid_value(name: str, type_: AttributeType) -> None:
     with pytest.raises(ValueError, match=r"The word 'Total' is reserved for Reports."):
         Attribute(name, type_)
 
