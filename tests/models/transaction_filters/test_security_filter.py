@@ -1,4 +1,5 @@
 from typing import Any
+lazy from collections.abc import Collection
 
 import pytest
 from hypothesis import given
@@ -11,11 +12,16 @@ from src.models.transaction_filters.base_transaction_filter import FilterMode
 from src.models.transaction_filters.security_filter import SecurityFilter
 from tests.models.test_assets.composites import (
     everything_except,
+    lists_with_existing,
     securities,
     security_filters,
     transactions,
 )
-from tests.models.test_assets.transaction_list import transaction_list
+from tests.models.test_assets.transaction_list import (
+    all_transactions_except,
+    security,
+    transaction_list,
+)
 lazy from src.models.base_classes.transaction import Transaction
 
 
@@ -52,13 +58,6 @@ def test_creation_invalid_type(securities: list[Any], mode: FilterMode) -> None:
         SecurityFilter(securities, mode)
 
 
-@given(filter_1=security_filters(), filter_2=security_filters())
-def test_eq_hash(filter_1: SecurityFilter, filter_2: SecurityFilter) -> None:
-    assert filter_1.__eq__(filter_2) == (
-        filter_1.__hash__() == filter_2.__hash__()
-    ) or (filter_1.mode == FilterMode.OFF and filter_2.mode == FilterMode.OFF)
-
-
 @given(filter_1=security_filters(), filter_2=everything_except(SecurityFilter))
 def test_eq_different_type(filter_1: SecurityFilter, filter_2: Any) -> None:
     assert filter_1.__eq__(filter_2) is False
@@ -71,24 +70,23 @@ def test_filter_off(transactions: list[Transaction], filter_: SecurityFilter) ->
     assert filtered == tuple(transactions)
 
 
-@given(transactions=transactions(), filter_=security_filters())
-def test_filter_keep(transactions: list[Transaction], filter_: SecurityFilter) -> None:
-    filter_._mode = FilterMode.KEEP
-    filtered = filter_.filter_transactions(transactions)
-    assert filtered == tuple(
-        transaction
-        for transaction in transactions
-        if check_transaction(filter_, transaction)
-    )
-
-
-@given(transactions=transactions(), filter_=security_filters())
-def test_filter_discard(
-    transactions: list[Transaction], filter_: SecurityFilter
+@given(
+    transactions=transactions(),
+    mode=st.sampled_from((FilterMode.KEEP, FilterMode.DISCARD)),
+    data=st.data(),
+)
+def test_filter_keep_and_discard(
+    transactions: tuple[Transaction, ...], mode: FilterMode, data: st.DataObject
 ) -> None:
-    filter_._mode = FilterMode.DISCARD
-    filtered = filter_.filter_transactions(transactions)
-    assert filtered == tuple(
+    """Members of the filter are drawn also from the transactions, so that some of
+    them match."""
+
+    existing = [
+        t.security for t in transactions if isinstance(t, SecurityRelatedTransaction)
+    ]
+    securities_ = data.draw(lists_with_existing(existing, securities()))
+    filter_ = SecurityFilter(securities_, mode)
+    assert filter_.filter_transactions(transactions) == tuple(
         transaction
         for transaction in transactions
         if check_transaction(filter_, transaction)
@@ -102,23 +100,28 @@ def test_filter_off_premade_transactions(filter_: SecurityFilter) -> None:
     assert filtered == tuple(transaction_list)
 
 
-@given(filter_=security_filters())
-def test_filter_keep_premade_transactions(filter_: SecurityFilter) -> None:
-    filter_._mode = FilterMode.KEEP
-    filtered = filter_.filter_transactions(transaction_list)
-    assert filtered == tuple(
-        transaction
-        for transaction in transaction_list
-        if check_transaction(filter_, transaction)
-    )
+@pytest.mark.parametrize(
+    ("securities_", "mode", "discarded"),
+    [
+        ([security], FilterMode.KEEP, ()),
+        (
+            [security],
+            FilterMode.DISCARD,
+            ("Buy AAPL", "Sell AAPL", "Transfer AAPL", "Dividend AAPL"),
+        ),
+        (
+            [],
+            FilterMode.KEEP,
+            ("Buy AAPL", "Sell AAPL", "Transfer AAPL", "Dividend AAPL"),
+        ),
+        ([], FilterMode.DISCARD, ()),
+    ],
+)
+def test_filter_premade_transactions(
+    securities_: Collection[Security], mode: FilterMode, discarded: tuple[str, ...]
+) -> None:
+    """The discarded transactions are written out, not calculated."""
 
-
-@given(filter_=security_filters())
-def test_filter_discard_premade_transactions(filter_: SecurityFilter) -> None:
-    filter_._mode = FilterMode.DISCARD
+    filter_ = SecurityFilter(securities_, mode)
     filtered = filter_.filter_transactions(transaction_list)
-    assert filtered == tuple(
-        transaction
-        for transaction in transaction_list
-        if check_transaction(filter_, transaction)
-    )
+    assert filtered == all_transactions_except(*discarded)

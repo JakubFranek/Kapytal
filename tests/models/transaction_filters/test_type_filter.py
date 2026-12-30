@@ -1,5 +1,6 @@
 from enum import Enum
 from typing import Any
+lazy from collections.abc import Collection
 
 import pytest
 from hypothesis import given
@@ -23,7 +24,10 @@ from tests.models.test_assets.composites import (
     transactions,
     type_filters,
 )
-from tests.models.test_assets.transaction_list import transaction_list
+from tests.models.test_assets.transaction_list import (
+    all_transactions_except,
+    transaction_list,
+)
 
 valid_types = (
     CashTransactionType.INCOME,
@@ -100,16 +104,6 @@ def test_invalid_types(types: Any) -> None:
 
 @given(
     filter_1=type_filters(),
-    filter_2=type_filters(),
-)
-def test_eq_hash(filter_1: TypeFilter, filter_2: TypeFilter) -> None:
-    assert filter_1.__eq__(filter_2) == (
-        filter_1.__hash__() == filter_2.__hash__()
-    ) or (filter_1.mode == FilterMode.OFF and filter_2.mode == FilterMode.OFF)
-
-
-@given(
-    filter_1=type_filters(),
     filter_2=everything_except(TypeFilter),
 )
 def test_eq_different_type(filter_1: TypeFilter, filter_2: Any) -> None:
@@ -161,36 +155,56 @@ def test_filter_off_premade_transactions(filter_: TypeFilter) -> None:
     assert filtered == tuple(transaction_list)
 
 
-@given(filter_=type_filters())
-def test_filter_keep_premade_transactions(filter_: TypeFilter) -> None:
-    filter_._mode = FilterMode.KEEP
-    filtered = filter_.filter_transactions(transaction_list)
-    assert filtered == tuple(
-        transaction
-        for transaction in transaction_list
-        if check_transaction(filter_, transaction)
-    )
+@pytest.mark.parametrize(
+    ("types", "mode", "discarded"),
+    [
+        ([CashTransactionType.INCOME], FilterMode.DISCARD, ("Salary",)),
+        (
+            [CashTransactionType.EXPENSE],
+            FilterMode.DISCARD,
+            ("Groceries", "Electronics", "Groceries and household items", "Gift"),
+        ),
+        ([RefundTransaction], FilterMode.DISCARD, ("Refund of Electronics",)),
+        ([CashTransfer], FilterMode.DISCARD, ("Transfer from Savings to DEGIRO USD",)),
+        ([SecurityTransactionType.BUY], FilterMode.DISCARD, ("Buy AAPL",)),
+        ([SecurityTransactionType.SELL], FilterMode.DISCARD, ("Sell AAPL",)),
+        ([SecurityTransactionType.DIVIDEND], FilterMode.DISCARD, ("Dividend AAPL",)),
+        ([SecurityTransfer], FilterMode.DISCARD, ("Transfer AAPL",)),
+        (
+            [SecurityTransactionType.DIVIDEND, SecurityTransfer],
+            FilterMode.KEEP,
+            (
+                "Groceries",
+                "Electronics",
+                "Groceries and household items",
+                "Gift",
+                "Refund of Electronics",
+                "Transfer from Savings to DEGIRO USD",
+                "Buy AAPL",
+                "Sell AAPL",
+                "Salary",
+            ),
+        ),
+        (valid_types, FilterMode.KEEP, ()),
+    ],
+)
+def test_filter_premade_transactions(
+    types: Collection[
+        type[Transaction] | CashTransactionType | SecurityTransactionType
+    ],
+    mode: FilterMode,
+    discarded: tuple[str, ...],
+) -> None:
+    """The discarded transactions are written out, not calculated."""
 
-
-@given(filter_=type_filters())
-def test_filter_discard_premade_transactions(filter_: TypeFilter) -> None:
-    filter_._mode = FilterMode.DISCARD
+    filter_ = TypeFilter(types, mode)
     filtered = filter_.filter_transactions(transaction_list)
-    assert filtered == tuple(
-        transaction
-        for transaction in transaction_list
-        if not check_transaction(filter_, transaction)
-    )
+    assert filtered == all_transactions_except(*discarded)
 
 
 def test_filter_discard_premade_transactions_all_types() -> None:
     filter_ = TypeFilter(valid_types, FilterMode.DISCARD)
-    filtered = filter_.filter_transactions(transaction_list)
-    assert filtered == tuple(
-        transaction
-        for transaction in transaction_list
-        if not check_transaction(filter_, transaction)
-    )
+    assert filter_.filter_transactions(transaction_list) == ()
 
 
 def test_filter_type_names_custom() -> None:

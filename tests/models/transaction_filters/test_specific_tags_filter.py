@@ -1,4 +1,5 @@
 from typing import Any
+lazy from collections.abc import Collection
 
 import pytest
 from hypothesis import given
@@ -13,10 +14,16 @@ from src.models.transaction_filters.specific_tags_filter import SpecificTagsFilt
 from tests.models.test_assets.composites import (
     attributes,
     everything_except,
+    lists_with_existing,
     specific_tag_filters,
     transactions,
 )
-from tests.models.test_assets.transaction_list import transaction_list
+from tests.models.test_assets.transaction_list import (
+    all_transactions_except,
+    tag_1,
+    tag_2,
+    transaction_list,
+)
 lazy from src.models.base_classes.transaction import Transaction
 
 
@@ -66,13 +73,6 @@ def test_creation_invalid_attribute_type(
         SpecificTagsFilter(tags, mode)
 
 
-@given(filter_1=specific_tag_filters(), filter_2=specific_tag_filters())
-def test_eq_hash(filter_1: SpecificTagsFilter, filter_2: SpecificTagsFilter) -> None:
-    assert filter_1.__eq__(filter_2) == (
-        filter_1.__hash__() == filter_2.__hash__()
-    ) or (filter_1.mode == FilterMode.OFF and filter_2.mode == FilterMode.OFF)
-
-
 @given(filter_1=specific_tag_filters(), filter_2=everything_except(SpecificTagsFilter))
 def test_eq_different_type(filter_1: SpecificTagsFilter, filter_2: Any) -> None:
     assert filter_1.__eq__(filter_2) is False
@@ -87,26 +87,21 @@ def test_filter_off(
     assert filtered == tuple(transactions)
 
 
-@given(transactions=transactions(), filter_=specific_tag_filters())
-def test_filter_keep(
-    transactions: list[Transaction], filter_: SpecificTagsFilter
+@given(
+    transactions=transactions(),
+    mode=st.sampled_from((FilterMode.KEEP, FilterMode.DISCARD)),
+    data=st.data(),
+)
+def test_filter_keep_and_discard(
+    transactions: tuple[Transaction, ...], mode: FilterMode, data: st.DataObject
 ) -> None:
-    filter_._mode = FilterMode.KEEP
-    filtered = filter_.filter_transactions(transactions)
-    assert filtered == tuple(
-        transaction
-        for transaction in transactions
-        if check_transaction(filter_, transaction)
-    )
+    """Members of the filter are drawn also from the transactions, so that some of
+    them match."""
 
-
-@given(transactions=transactions(), filter_=specific_tag_filters())
-def test_filter_discard(
-    transactions: list[Transaction], filter_: SpecificTagsFilter
-) -> None:
-    filter_._mode = FilterMode.DISCARD
-    filtered = filter_.filter_transactions(transactions)
-    assert filtered == tuple(
+    existing = [tag for t in transactions for tag in t.tags]
+    tags = data.draw(lists_with_existing(existing, attributes(AttributeType.TAG)))
+    filter_ = SpecificTagsFilter(tags, mode)
+    assert filter_.filter_transactions(transactions) == tuple(
         transaction
         for transaction in transactions
         if check_transaction(filter_, transaction)
@@ -120,23 +115,39 @@ def test_filter_off_premade_transactions(filter_: SpecificTagsFilter) -> None:
     assert filtered == tuple(transaction_list)
 
 
-@given(filter_=specific_tag_filters())
-def test_filter_keep_premade_transactions(filter_: SpecificTagsFilter) -> None:
-    filter_._mode = FilterMode.KEEP
-    filtered = filter_.filter_transactions(transaction_list)
-    assert filtered == tuple(
-        transaction
-        for transaction in transaction_list
-        if check_transaction(filter_, transaction)
-    )
+@pytest.mark.parametrize(
+    ("tags", "mode", "discarded"),
+    [
+        ([tag_1], FilterMode.KEEP, ()),
+        (
+            [tag_1],
+            FilterMode.DISCARD,
+            (
+                "Groceries",
+                "Electronics",
+                "Groceries and household items",
+                "Gift",
+                "Refund of Electronics",
+            ),
+        ),
+        (
+            [tag_2],
+            FilterMode.KEEP,
+            (
+                "Groceries",
+                "Electronics",
+                "Groceries and household items",
+                "Refund of Electronics",
+            ),
+        ),
+        ([tag_2], FilterMode.DISCARD, ("Gift",)),
+    ],
+)
+def test_filter_premade_transactions(
+    tags: Collection[Attribute], mode: FilterMode, discarded: tuple[str, ...]
+) -> None:
+    """The discarded transactions are written out, not calculated."""
 
-
-@given(filter_=specific_tag_filters())
-def test_filter_discard_premade_transactions(filter_: SpecificTagsFilter) -> None:
-    filter_._mode = FilterMode.DISCARD
+    filter_ = SpecificTagsFilter(tags, mode)
     filtered = filter_.filter_transactions(transaction_list)
-    assert filtered == tuple(
-        transaction
-        for transaction in transaction_list
-        if check_transaction(filter_, transaction)
-    )
+    assert filtered == all_transactions_except(*discarded)

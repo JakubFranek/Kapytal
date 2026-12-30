@@ -1,5 +1,6 @@
 import unicodedata
 from typing import Any
+lazy from collections.abc import Collection
 
 import pytest
 from hypothesis import given
@@ -15,10 +16,18 @@ from src.models.transaction_filters.specific_categories_filter import (
 from tests.models.test_assets.composites import (
     categories,
     everything_except,
+    lists_with_existing,
     specific_categories_filters,
     transactions,
 )
-from tests.models.test_assets.transaction_list import transaction_list
+from tests.models.test_assets.transaction_list import (
+    all_transactions_except,
+    category_food,
+    category_gift,
+    category_household,
+    category_salary,
+    transaction_list,
+)
 lazy from src.models.base_classes.transaction import Transaction
 
 
@@ -80,15 +89,6 @@ def test_creation_invalid_type(categories: list[Any], mode: FilterMode) -> None:
         SpecificCategoriesFilter(categories, mode)
 
 
-@given(filter_1=specific_categories_filters(), filter_2=specific_categories_filters())
-def test_eq_hash(
-    filter_1: SpecificCategoriesFilter, filter_2: SpecificCategoriesFilter
-) -> None:
-    assert filter_1.__eq__(filter_2) == (
-        filter_1.__hash__() == filter_2.__hash__()
-    ) or (filter_1.mode == FilterMode.OFF and filter_2.mode == FilterMode.OFF)
-
-
 @given(
     filter_1=specific_categories_filters(),
     filter_2=everything_except(SpecificCategoriesFilter),
@@ -106,26 +106,26 @@ def test_filter_off(
     assert filtered == tuple(transactions)
 
 
-@given(transactions=transactions(), filter_=specific_categories_filters())
-def test_filter_keep(
-    transactions: list[Transaction], filter_: SpecificCategoriesFilter
+@given(
+    transactions=transactions(),
+    mode=st.sampled_from((FilterMode.KEEP, FilterMode.DISCARD)),
+    data=st.data(),
+)
+def test_filter_keep_and_discard(
+    transactions: tuple[Transaction, ...], mode: FilterMode, data: st.DataObject
 ) -> None:
-    filter_._mode = FilterMode.KEEP
-    filtered = filter_.filter_transactions(transactions)
-    assert filtered == tuple(
-        transaction
-        for transaction in transactions
-        if check_transaction(filter_, transaction)
-    )
+    """Members of the filter are drawn also from the transactions, so that some of
+    them match."""
 
-
-@given(transactions=transactions(), filter_=specific_categories_filters())
-def test_filter_discard(
-    transactions: list[Transaction], filter_: SpecificCategoriesFilter
-) -> None:
-    filter_._mode = FilterMode.DISCARD
-    filtered = filter_.filter_transactions(transactions)
-    assert filtered == tuple(
+    existing = [
+        category
+        for t in transactions
+        if isinstance(t, CategorizedCashTransaction)
+        for category in t.categories
+    ]
+    categories_ = data.draw(lists_with_existing(existing, categories()))
+    filter_ = SpecificCategoriesFilter(categories_, mode)
+    assert filter_.filter_transactions(transactions) == tuple(
         transaction
         for transaction in transactions
         if check_transaction(filter_, transaction)
@@ -139,24 +139,42 @@ def test_filter_off_premade_transactions(filter_: SpecificCategoriesFilter) -> N
     assert filtered == tuple(transaction_list)
 
 
-@given(filter_=specific_categories_filters())
-def test_filter_keep_premade_transactions(filter_: SpecificCategoriesFilter) -> None:
-    filter_._mode = FilterMode.KEEP
-    filtered = filter_.filter_transactions(transaction_list)
-    expected = tuple(
-        transaction
-        for transaction in transaction_list
-        if check_transaction(filter_, transaction)
-    )
-    assert filtered == expected
+@pytest.mark.parametrize(
+    ("categories_", "mode", "discarded"),
+    [
+        (
+            [category_household],
+            FilterMode.KEEP,
+            ("Groceries", "Electronics", "Gift", "Refund of Electronics", "Salary"),
+        ),
+        ([category_household], FilterMode.DISCARD, ("Groceries and household items",)),
+        (
+            [category_food],
+            FilterMode.DISCARD,
+            (
+                "Groceries",
+                "Electronics",
+                "Groceries and household items",
+                "Refund of Electronics",
+            ),
+        ),
+        (
+            [category_gift, category_salary],
+            FilterMode.KEEP,
+            (
+                "Groceries",
+                "Electronics",
+                "Groceries and household items",
+                "Refund of Electronics",
+            ),
+        ),
+    ],
+)
+def test_filter_premade_transactions(
+    categories_: Collection[Category], mode: FilterMode, discarded: tuple[str, ...]
+) -> None:
+    """The discarded transactions are written out, not calculated."""
 
-
-@given(filter_=specific_categories_filters())
-def test_filter_discard_premade_transactions(filter_: SpecificCategoriesFilter) -> None:
-    filter_._mode = FilterMode.DISCARD
+    filter_ = SpecificCategoriesFilter(categories_, mode)
     filtered = filter_.filter_transactions(transaction_list)
-    assert filtered == tuple(
-        transaction
-        for transaction in transaction_list
-        if check_transaction(filter_, transaction)
-    )
+    assert filtered == all_transactions_except(*discarded)

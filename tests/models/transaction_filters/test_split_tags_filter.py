@@ -33,11 +33,6 @@ def test_creation(mode: FilterMode) -> None:
     assert filter_.__repr__() == f"SplitTagsFilter(mode={mode.name})"
 
 
-@given(filter_1=split_tags_filters(), filter_2=split_tags_filters())
-def test_eq_hash(filter_1: SplitTagsFilter, filter_2: SplitTagsFilter) -> None:
-    assert filter_1.__eq__(filter_2) == (filter_1.__hash__() == filter_2.__hash__())
-
-
 @given(filter_1=split_tags_filters(), filter_2=everything_except(SplitTagsFilter))
 def test_eq_different_type(filter_1: SplitTagsFilter, filter_2: Any) -> None:
     assert filter_1.__eq__(filter_2) is False

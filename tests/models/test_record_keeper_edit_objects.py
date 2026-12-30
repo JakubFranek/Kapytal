@@ -36,6 +36,7 @@ from src.models.transaction_filters.base_transaction_filter import FilterMode
 from src.models.transaction_filters.payee_filter import PayeeFilter
 from src.models.transaction_filters.specific_tags_filter import SpecificTagsFilter
 from src.models.user_settings import user_settings
+from tests.models.test_assets.changes_nothing import changes_nothing
 from tests.models.test_assets.composites import attributes
 from tests.models.test_record_keeper import (
     get_preloaded_record_keeper_with_cash_transactions,
@@ -98,14 +99,14 @@ def test_edit_category_already_exists() -> None:
     record_keeper = RecordKeeper()
     record_keeper.add_category("TEST", CategoryType.EXPENSE)
     record_keeper.add_category("TEST 2", CategoryType.EXPENSE)
-    with pytest.raises(AlreadyExistsError):
+    with changes_nothing(record_keeper), pytest.raises(AlreadyExistsError):
         record_keeper.edit_category("TEST", "TEST 2")
 
 
 def test_edit_category_its_own_parent() -> None:
     record_keeper = RecordKeeper()
     record_keeper.add_category("TEST", CategoryType.EXPENSE)
-    with pytest.raises(InvalidOperationError):
+    with changes_nothing(record_keeper), pytest.raises(InvalidOperationError):
         record_keeper.edit_category("TEST", "TEST/TEST")
 
 
@@ -116,7 +117,10 @@ def test_edit_category_reserved_name(path: str) -> None:
     record_keeper = RecordKeeper()
     record_keeper.add_category("PARENT", CategoryType.EXPENSE)
     record_keeper.add_category("TEST", CategoryType.EXPENSE)
-    with pytest.raises(ValueError, match=r"The word 'Total' is reserved for Reports."):
+    with (
+        changes_nothing(record_keeper),
+        pytest.raises(ValueError, match=r"The word 'Total' is reserved for Reports."),
+    ):
         record_keeper.edit_category("TEST", path)
     assert [category.path for category in record_keeper.categories] == [
         "PARENT",
@@ -126,7 +130,7 @@ def test_edit_category_reserved_name(path: str) -> None:
 
 def test_edit_category_does_not_exist() -> None:
     record_keeper = RecordKeeper()
-    with pytest.raises(NotFoundError):
+    with changes_nothing(record_keeper), pytest.raises(NotFoundError):
         record_keeper.edit_category("abc", "def")
 
 
@@ -148,7 +152,7 @@ def test_edit_tag() -> None:
 
 def test_edit_attribute_does_not_exist() -> None:
     record_keeper = RecordKeeper()
-    with pytest.raises(NotFoundError):
+    with changes_nothing(record_keeper), pytest.raises(NotFoundError):
         record_keeper.edit_attribute("abc", "def", AttributeType.PAYEE)
 
 
@@ -156,7 +160,7 @@ def test_edit_attribute_already_exists() -> None:
     record_keeper = RecordKeeper()
     record_keeper.add_tag("ABC")
     record_keeper.add_tag("DEF")
-    with pytest.raises(AlreadyExistsError):
+    with changes_nothing(record_keeper), pytest.raises(AlreadyExistsError):
         record_keeper.edit_attribute("ABC", "DEF", AttributeType.TAG)
 
 
@@ -168,7 +172,10 @@ def test_edit_attribute_reserved_name(name: str, type_: AttributeType) -> None:
     record_keeper = RecordKeeper()
     record_keeper.add_payee("ABC")
     record_keeper.add_tag("ABC")
-    with pytest.raises(ValueError, match=r"The word 'Total' is reserved for Reports."):
+    with (
+        changes_nothing(record_keeper),
+        pytest.raises(ValueError, match=r"The word 'Total' is reserved for Reports."),
+    ):
         record_keeper.edit_attribute("ABC", name, type_)
     assert record_keeper.payees[0].name == "ABC"
     assert record_keeper.tags[0].name == "ABC"
@@ -202,7 +209,10 @@ def test_remove_renamed_tag_in_use() -> None:
     """A renamed tag is still recognized as used by transactions."""
 
     record_keeper = _get_record_keeper_with_renamed_tag()
-    with pytest.raises(InvalidOperationError, match="Cannot delete a tag"):
+    with (
+        changes_nothing(record_keeper),
+        pytest.raises(InvalidOperationError, match="Cannot delete a tag"),
+    ):
         record_keeper.remove_tag("NEW")
 
 
@@ -372,10 +382,17 @@ def test_edit_attribute_merge_payees() -> None:
     record_keeper = get_preloaded_record_keeper_with_various_transactions()
     payee_1 = record_keeper.payees[0]
     payee_2 = record_keeper.payees[1]
+    transactions = [
+        t
+        for t in (*record_keeper.cash_transactions, *record_keeper.refund_transactions)
+        if t.payee == payee_1
+    ]
+    assert transactions
     record_keeper.edit_attribute(
         payee_1.name, payee_2.name, AttributeType.PAYEE, merge=True
     )
     assert payee_1 not in record_keeper.payees
+    assert all(t.payee == payee_2 for t in transactions)
 
 
 def test_edit_security() -> None:
@@ -394,7 +411,7 @@ def test_edit_security() -> None:
 
 def test_edit_security_does_not_exist() -> None:
     record_keeper = RecordKeeper()
-    with pytest.raises(NotFoundError):
+    with changes_nothing(record_keeper), pytest.raises(NotFoundError):
         record_keeper.edit_security(uuid4(), "SMBL", "SYMB", "NEW NAME")
 
 
@@ -411,7 +428,7 @@ def test_edit_security_account() -> None:
 
 def test_edit_security_account_does_not_exist() -> None:
     record_keeper = RecordKeeper()
-    with pytest.raises(NotFoundError):
+    with changes_nothing(record_keeper), pytest.raises(NotFoundError):
         record_keeper.edit_security_account("ABC", "DEF")
 
 
@@ -419,7 +436,7 @@ def test_edit_security_account_already_exists() -> None:
     record_keeper = RecordKeeper()
     record_keeper.add_security_account("TEST")
     record_keeper.add_security_account("DUMMY")
-    with pytest.raises(AlreadyExistsError):
+    with changes_nothing(record_keeper), pytest.raises(AlreadyExistsError):
         record_keeper.edit_security_account("TEST", "DUMMY")
 
 
@@ -483,20 +500,20 @@ def test_edit_security_account_group_already_exists() -> None:
     record_keeper = RecordKeeper()
     record_keeper.add_account_group("TEST")
     record_keeper.add_account_group("DUMMY")
-    with pytest.raises(AlreadyExistsError):
+    with changes_nothing(record_keeper), pytest.raises(AlreadyExistsError):
         record_keeper.edit_account_group("TEST", "DUMMY")
 
 
 def test_edit_security_account_group_does_not_exist() -> None:
     record_keeper = RecordKeeper()
-    with pytest.raises(NotFoundError):
+    with changes_nothing(record_keeper), pytest.raises(NotFoundError):
         record_keeper.edit_account_group("ABC", "GHI/DEF")
 
 
 def test_edit_security_account_group_invalid_parent() -> None:
     record_keeper = RecordKeeper()
     record_keeper.add_account_group("TEST")
-    with pytest.raises(InvalidOperationError):
+    with changes_nothing(record_keeper), pytest.raises(InvalidOperationError):
         record_keeper.edit_account_group("TEST", "TEST/XXX")
 
 
@@ -545,9 +562,7 @@ def test_edit_cash_transactions_datetimes() -> None:
     edit_datetime = datetime.now(user_settings.settings.time_zone)
     record_keeper.edit_cash_transactions(uuids, datetime_=edit_datetime)
     for transaction in cash_transactions:
-        assert transaction.datetime_.replace(second=0) == edit_datetime.replace(
-            second=0
-        )
+        assert transaction.datetime_ == edit_datetime
 
 
 def test_edit_cash_transactions_payees() -> None:
@@ -643,7 +658,10 @@ def test_edit_cash_transactions_invalid_indexes() -> None:
     )
     transactions = list(record_keeper.transactions)
     uuids = [transaction.uuid for transaction in transactions]
-    with pytest.raises(TypeError, match=r"Type of Transaction"):
+    with (
+        changes_nothing(record_keeper),
+        pytest.raises(TypeError, match=r"Type of Transaction"),
+    ):
         record_keeper.edit_cash_transactions(uuids)
 
 
@@ -673,12 +691,7 @@ def test_edit_cash_transactions_multiple_currencies() -> None:
     for transaction in cash_transactions:
         assert transaction.description == edit_description
         assert transaction.payee.name == edit_payee
-
-        # this second replace is here because CashAccount update_balance shifts
-        # identical transaction datetimes by 1 second
-        assert transaction.datetime_.replace(second=0) == edit_datetime.replace(
-            second=0
-        )
+        assert transaction.datetime_ == edit_datetime
         assert record_keeper.categories[0] in transaction.categories
         assert record_keeper.tags[1] in transaction.tags
 
@@ -692,7 +705,10 @@ def test_edit_cash_transactions_multiple_currencies_invalid_account() -> None:
         and transaction.type_ == CashTransactionType.EXPENSE
     ]
     uuids = [transaction.uuid for transaction in cash_transactions]
-    with pytest.raises(ValueError, match=r"'account_path' must be None"):
+    with (
+        changes_nothing(record_keeper),
+        pytest.raises(ValueError, match=r"'account_path' must be None"),
+    ):
         record_keeper.edit_cash_transactions(
             uuids, account_path=cash_transactions[0].account.path
         )
@@ -707,7 +723,10 @@ def test_edit_cash_transactions_multiple_currencies_invalid_category_amounts() -
         and transaction.type_ == CashTransactionType.EXPENSE
     ]
     uuids = [transaction.uuid for transaction in cash_transactions]
-    with pytest.raises(ValueError, match=r"Category amounts must be None"):
+    with (
+        changes_nothing(record_keeper),
+        pytest.raises(ValueError, match=r"Category amounts must be None"),
+    ):
         record_keeper.edit_cash_transactions(
             uuids, category_path_amount_pairs=cash_transactions[0].category_amount_pairs
         )
@@ -722,7 +741,10 @@ def test_edit_cash_transactions_multiple_currencies_invalid_tag_amounts() -> Non
         and transaction.type_ == CashTransactionType.EXPENSE
     ]
     uuids = [transaction.uuid for transaction in cash_transactions]
-    with pytest.raises(ValueError, match=r"Tag amounts must be None"):
+    with (
+        changes_nothing(record_keeper),
+        pytest.raises(ValueError, match=r"Tag amounts must be None"),
+    ):
         record_keeper.edit_cash_transactions(
             uuids, tag_name_amount_pairs=cash_transactions[0].tag_amount_pairs
         )
@@ -736,7 +758,7 @@ def test_edit_cash_transactions_multiple_types() -> None:
         if isinstance(transaction, CashTransaction)
     ]
     uuids = [transaction.uuid for transaction in cash_transactions]
-    with pytest.raises(InvalidOperationError):
+    with changes_nothing(record_keeper), pytest.raises(InvalidOperationError):
         record_keeper.edit_cash_transactions(
             uuids, transaction_type=CashTransactionType.INCOME
         )
@@ -750,7 +772,10 @@ def test_edit_cash_transfer_invalid_types() -> None:
         if not isinstance(transaction, CashTransfer)
     ]
     uuids = [transfer.uuid for transfer in transactions]
-    with pytest.raises(TypeError, match=r"Type of Transaction"):
+    with (
+        changes_nothing(record_keeper),
+        pytest.raises(TypeError, match=r"Type of Transaction"),
+    ):
         record_keeper.edit_cash_transfers(uuids)
 
 
@@ -779,7 +804,7 @@ def test_edit_cash_transfer_datetime() -> None:
     edit_datetime = datetime.now(user_settings.settings.time_zone)
     record_keeper.edit_cash_transfers(uuids, datetime_=edit_datetime)
     for transfer in transfers:
-        assert transfer.datetime_.replace(second=0) == edit_datetime.replace(second=0)
+        assert transfer.datetime_ == edit_datetime
 
 
 def test_edit_cash_transfer_sender() -> None:
@@ -853,7 +878,7 @@ def test_edit_cash_transfer_amount_sent_currency_not_same() -> None:
         if isinstance(transaction, CashTransfer)
     ]
     uuids = [transfer.uuid for transfer in transfers]
-    with pytest.raises(CurrencyError):
+    with changes_nothing(record_keeper), pytest.raises(CurrencyError):
         record_keeper.edit_cash_transfers(uuids, amount_sent=edit_amount_sent)
 
 
@@ -892,7 +917,7 @@ def test_edit_cash_transfer_amount_received_currency_not_same() -> None:
         if isinstance(transaction, CashTransfer)
     ]
     uuids = [transfer.uuid for transfer in transfers]
-    with pytest.raises(CurrencyError):
+    with changes_nothing(record_keeper), pytest.raises(CurrencyError):
         record_keeper.edit_cash_transfers(uuids, amount_received=edit_amount_received)
 
 
@@ -922,14 +947,19 @@ def test_edit_refunds_same_values() -> None:
         and transaction.currency.code == "CZK"
     ]
     uuids = [refund.uuid for refund in refunds]
-    record_keeper.edit_refunds(uuids)
+    assert uuids
+    with changes_nothing(record_keeper):
+        record_keeper.edit_refunds(uuids)
 
 
 def test_edit_refunds_invalid_transaction_types() -> None:
     record_keeper = get_preloaded_record_keeper_with_cash_transactions()
     transactions = record_keeper.transactions
     uuids = [transfer.uuid for transfer in transactions]
-    with pytest.raises(TypeError, match=r"Type of Transaction"):
+    with (
+        changes_nothing(record_keeper),
+        pytest.raises(TypeError, match=r"Type of Transaction"),
+    ):
         record_keeper.edit_refunds(uuids)
 
 
@@ -941,7 +971,7 @@ def test_edit_refunds_currency_not_same() -> None:
         if isinstance(transaction, RefundTransaction)
     ]
     uuids = [transaction.uuid for transaction in transactions]
-    with pytest.raises(CurrencyError):
+    with changes_nothing(record_keeper), pytest.raises(CurrencyError):
         record_keeper.edit_refunds(uuids)
 
 
@@ -992,14 +1022,11 @@ def test_edit_refunds_change_tag_amounts() -> None:
         tag_name_amount_pairs=edit_tag_amount_pairs,
     )
     for transaction in transactions:
-        assert transaction.tag_amount_pairs == (
-            (
-                (
-                    transaction.tag_amount_pairs[0][0],
-                    CashAmount(250, transaction.currency),
-                )
-            ),
-        )
+        amount = CashAmount(250, transaction.currency)
+        category = record_keeper.get_category("Food and Drink/Groceries")
+        (tag,) = (tag for tag in record_keeper.tags if tag.name == "Test Tag")
+        assert transaction.category_amount_pairs == ((category, amount),)
+        assert transaction.tag_amount_pairs == ((tag, amount),)
 
 
 def test_edit_security_transactions_same_values() -> None:
@@ -1011,14 +1038,19 @@ def test_edit_security_transactions_same_values() -> None:
         and transaction.currency.code == "EUR"
     ]
     uuids = [transfer.uuid for transfer in transactions]
-    record_keeper.edit_security_transactions(uuids)
+    assert uuids
+    with changes_nothing(record_keeper):
+        record_keeper.edit_security_transactions(uuids)
 
 
 def test_edit_security_transactions_invalid_transaction_types() -> None:
     record_keeper = get_preloaded_record_keeper_with_cash_transactions()
     transactions = record_keeper.transactions
     uuids = [transfer.uuid for transfer in transactions]
-    with pytest.raises(TypeError, match=r"Type of Transaction"):
+    with (
+        changes_nothing(record_keeper),
+        pytest.raises(TypeError, match=r"Type of Transaction"),
+    ):
         record_keeper.edit_security_transactions(uuids)
 
 
@@ -1032,9 +1064,12 @@ def test_edit_security_transactions_mixed_currency_keep_security_invalid_args() 
     uuids = [transfer.uuid for transfer in transactions]
     cash_account_path = "test"
     amount_per_share = "test"
-    with pytest.raises(
-        ValueError,
-        match=r"security_name is None",
+    with (
+        changes_nothing(record_keeper),
+        pytest.raises(
+            ValueError,
+            match=r"security_name is None",
+        ),
     ):
         record_keeper.edit_security_transactions(
             uuids,
@@ -1054,9 +1089,12 @@ def test_edit_security_transactions_mixed_currency_change_security_invalid_args(
     ]
     uuids = [transfer.uuid for transfer in transactions]
     security_name = "test"
-    with pytest.raises(
-        ValueError,
-        match=r"security_name is not None",
+    with (
+        changes_nothing(record_keeper),
+        pytest.raises(
+            ValueError,
+            match=r"security_name is not None",
+        ),
     ):
         record_keeper.edit_security_transactions(uuids, security_name=security_name)
 
@@ -1183,14 +1221,19 @@ def test_edit_security_transfers_same_values() -> None:
         if isinstance(transaction, SecurityTransfer)
     ]
     uuids = [transfer.uuid for transfer in tansfers]
-    record_keeper.edit_security_transfers(uuids)
+    assert uuids
+    with changes_nothing(record_keeper):
+        record_keeper.edit_security_transfers(uuids)
 
 
 def test_edit_security_transfers_invalid_transaction_types() -> None:
     record_keeper = get_preloaded_record_keeper_with_cash_transactions()
     transactions = record_keeper.transactions
     uuids = [transfer.uuid for transfer in transactions]
-    with pytest.raises(TypeError, match=r"Type of Transaction"):
+    with (
+        changes_nothing(record_keeper),
+        pytest.raises(TypeError, match=r"Type of Transaction"),
+    ):
         record_keeper.edit_security_transfers(uuids)
 
 
@@ -1260,7 +1303,8 @@ def test_add_and_remove_tags_empty_uuid(tags: list[Attribute]) -> None:
     for tag in tags:
         record_keeper._tags.append(tag)
     tag_names = [tag.name for tag in tags]
-    record_keeper.add_tags_to_transactions([], tag_names)
+    with changes_nothing(record_keeper):
+        record_keeper.add_tags_to_transactions([], tag_names)
 
 
 @pytest.mark.parametrize(
@@ -1294,7 +1338,7 @@ def test_edit_with_invalid_tag_changes_nothing(
     previous_tags = transaction.tags
     edit_method = getattr(record_keeper, edit_method_name)
 
-    with pytest.raises(InvalidCharacterError):
+    with changes_nothing(record_keeper), pytest.raises(InvalidCharacterError):
         edit_method(
             [transaction.uuid], description="New description", tag_names=["a:b"]
         )

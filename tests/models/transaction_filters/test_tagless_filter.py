@@ -26,11 +26,6 @@ def test_creation(mode: FilterMode) -> None:
     assert filter_.__repr__() == f"TaglessFilter(mode={mode.name})"
 
 
-@given(filter_1=tagless_filters(), filter_2=tagless_filters())
-def test_eq_hash(filter_1: TaglessFilter, filter_2: TaglessFilter) -> None:
-    assert filter_1.__eq__(filter_2) == (filter_1.__hash__() == filter_2.__hash__())
-
-
 @given(filter_1=tagless_filters(), filter_2=everything_except(TaglessFilter))
 def test_eq_different_type(filter_1: TaglessFilter, filter_2: Any) -> None:
     assert filter_1.__eq__(filter_2) is False

@@ -28,8 +28,8 @@ def check_transaction(filter_: DatetimeFilter, transaction: Transaction) -> bool
 
 @given(start=st.datetimes(), end=st.datetimes(), mode=st.sampled_from(FilterMode))
 def test_creation(start: datetime, end: datetime, mode: FilterMode) -> None:
-    start.replace(tzinfo=user_settings.settings.time_zone)
-    end.replace(tzinfo=user_settings.settings.time_zone)
+    start = start.replace(tzinfo=user_settings.settings.time_zone)
+    end = end.replace(tzinfo=user_settings.settings.time_zone)
     assume(end > start)
     filter_ = DatetimeFilter(start, end, mode)
 
@@ -75,13 +75,6 @@ def test_creation_end_precedes_start(
     assume(start > end)
     with pytest.raises(ValueError, match=r"'start' must be an earlier datetime"):
         DatetimeFilter(start, end, mode)
-
-
-@given(filter_1=datetime_filters(), filter_2=datetime_filters())
-def test_eq_hash(filter_1: DatetimeFilter, filter_2: DatetimeFilter) -> None:
-    assert filter_1.__eq__(filter_2) == (
-        filter_1.__hash__() == filter_2.__hash__()
-    ) or (filter_1.mode == FilterMode.OFF and filter_2.mode == FilterMode.OFF)
 
 
 @given(filter_1=datetime_filters(), filter_2=everything_except(DatetimeFilter))

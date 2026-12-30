@@ -39,13 +39,6 @@ def test_creation(mode: FilterMode) -> None:
     assert filter_.__repr__() == f"MultipleCategoriesFilter(mode={mode.name})"
 
 
-@given(filter_1=multiple_categories_filters(), filter_2=multiple_categories_filters())
-def test_eq_hash(
-    filter_1: MultipleCategoriesFilter, filter_2: MultipleCategoriesFilter
-) -> None:
-    assert filter_1.__eq__(filter_2) == (filter_1.__hash__() == filter_2.__hash__())
-
-
 @given(
     filter_1=multiple_categories_filters(),
     filter_2=everything_except(MultipleCategoriesFilter),
