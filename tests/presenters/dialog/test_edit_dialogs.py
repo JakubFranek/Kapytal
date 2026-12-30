@@ -13,14 +13,16 @@ from src.models.user_settings import user_settings
 from src.presenters.dialog import (
     cash_transaction_dialog_presenter,
     cash_transfer_dialog_presenter,
+    refund_transaction_dialog_presenter,
     security_transaction_dialog_presenter,
     security_transfer_dialog_presenter,
 )
 from src.views.base_classes.custom_dialog import CustomDialog
 lazy from pytestqt.qtbot import QtBot
+lazy from src.models.base_classes.transaction import Transaction
 
 DATETIME = datetime(2024, 1, 1, tzinfo=user_settings.settings.time_zone)
-PRESENTERS = {
+PRESENTERS: dict[str, tuple[Any, Any]] = {
     "cash_transactions": (
         cash_transaction_dialog_presenter,
         cash_transaction_dialog_presenter.CashTransactionDialogPresenter,
@@ -37,7 +39,32 @@ PRESENTERS = {
         security_transfer_dialog_presenter,
         security_transfer_dialog_presenter.SecurityTransferDialogPresenter,
     ),
+    "refund_transactions": (
+        refund_transaction_dialog_presenter,
+        refund_transaction_dialog_presenter.RefundTransactionDialogPresenter,
+    ),
 }
+
+# selections of transactions which have different fields in common
+SEVERAL = [
+    pytest.param("cash_transactions", (0, 1), id="cash-same_account"),
+    pytest.param("cash_transactions", (0, 2), id="cash-other_account"),
+    pytest.param("cash_transactions", (0, 3), id="cash-other_currency"),
+    pytest.param("cash_transfers", (0, 2), id="transfer-same_amounts"),
+    pytest.param("cash_transfers", (0, 1), id="transfer-other_amounts"),
+    pytest.param("cash_transfers", (0, 3), id="transfer-swapped"),
+    pytest.param("cash_transfers", (0, 4), id="transfer-other_recipient"),
+    pytest.param("cash_transfers", (3, 5), id="transfer-other_sender"),
+    pytest.param("cash_transfers", (0, 5), id="transfer-other_currencies"),
+    pytest.param("security_transactions", (0, 1), id="trade-other_shares"),
+    pytest.param("security_transactions", (0, 2), id="trade-other_account"),
+    pytest.param("security_transactions", (0, 3), id="trade-other_cash_account"),
+    pytest.param("security_transactions", (0, 4), id="trade-other_security"),
+    pytest.param("security_transactions", (0, 5), id="trade-other_currency"),
+    pytest.param("security_transfers", (0, 1), id="shares-same_accounts"),
+    pytest.param("security_transfers", (0, 2), id="shares-other_accounts"),
+    pytest.param("security_transfers", (0, 3), id="shares-other_security"),
+]
 
 
 @pytest.fixture
@@ -124,6 +151,7 @@ class Editor:
         self, parent: QWidget, record_keeper: RecordKeeper, monkeypatch: Any
     ) -> None:
         self.errors: list[object] = []
+        self._presenter: Any = None
         self.record_keeper = record_keeper
         self._parent = parent
         monkeypatch.setattr(CustomDialog, "exec", lambda _: None, raising=False)
@@ -138,6 +166,15 @@ class Editor:
         self._presenter = PRESENTERS[kind][1](self._parent, self.record_keeper)
         self._presenter.run_edit_dialog(transactions)
         return self._presenter._dialog
+
+    def add(self, kind: str, *args: Any) -> Any:
+        self._presenter = PRESENTERS[kind][1](self._parent, self.record_keeper)
+        self._presenter.run_add_dialog(*args)
+        return self._presenter._dialog
+
+    def duplicate(self, kind: str, transaction: Transaction) -> None:
+        self._presenter = PRESENTERS[kind][1](self._parent, self.record_keeper)
+        self._presenter.run_duplicate_dialog(transaction)
 
     def click_ok(self) -> None:
         box = self._presenter._dialog.buttonBox
@@ -161,28 +198,7 @@ def _serialize(record_keeper: RecordKeeper) -> list[dict[str, Any]]:
     return sorted(transactions, key=lambda transaction: transaction["uuid"])
 
 
-@pytest.mark.parametrize(
-    ("kind", "indices"),
-    [
-        pytest.param("cash_transactions", (0, 1), id="cash-same_account"),
-        pytest.param("cash_transactions", (0, 2), id="cash-other_account"),
-        pytest.param("cash_transactions", (0, 3), id="cash-other_currency"),
-        pytest.param("cash_transfers", (0, 2), id="transfer-same_amounts"),
-        pytest.param("cash_transfers", (0, 1), id="transfer-other_amounts"),
-        pytest.param("cash_transfers", (0, 3), id="transfer-swapped"),
-        pytest.param("cash_transfers", (0, 4), id="transfer-other_recipient"),
-        pytest.param("cash_transfers", (3, 5), id="transfer-other_sender"),
-        pytest.param("cash_transfers", (0, 5), id="transfer-other_currencies"),
-        pytest.param("security_transactions", (0, 1), id="trade-other_shares"),
-        pytest.param("security_transactions", (0, 2), id="trade-other_account"),
-        pytest.param("security_transactions", (0, 3), id="trade-other_cash_account"),
-        pytest.param("security_transactions", (0, 4), id="trade-other_security"),
-        pytest.param("security_transactions", (0, 5), id="trade-other_currency"),
-        pytest.param("security_transfers", (0, 1), id="shares-same_accounts"),
-        pytest.param("security_transfers", (0, 2), id="shares-other_accounts"),
-        pytest.param("security_transfers", (0, 3), id="shares-other_security"),
-    ],
-)
+@pytest.mark.parametrize(("kind", "indices"), SEVERAL)
 def test_edit_description_of_several(
     editor: Editor, kind: str, indices: tuple[int, ...]
 ) -> None:
@@ -200,6 +216,290 @@ def test_edit_description_of_several(
 
     assert editor.errors == []
     assert _serialize(editor.record_keeper) == expected
+
+
+@pytest.fixture
+def _more_transactions(record_keeper: RecordKeeper) -> None:
+    """Adds transactions which use all fields of the dialogs."""
+
+    date = DATETIME + timedelta(days=100)
+    record_keeper.add_category("Food/Out")
+    record_keeper.add_category("Fun", CategoryType.EXPENSE)
+    categories = ("Food", "Food/Out", "Fun")
+
+    def get_pairs(names: Sequence[str], *amounts: str) -> list[tuple[str, Decimal]]:
+        return list(zip(names, map(Decimal, amounts), strict=True))
+
+    for description in ("refunded", "split", "split"):
+        record_keeper.add_cash_transaction(
+            description,
+            date,
+            CashTransactionType.EXPENSE,
+            "A",
+            "Shop",
+            get_pairs(categories, "60.10", "39.90", "50"),
+            get_pairs(("All", "Part"), "150", "12.34"),
+        )
+    record_keeper.add_cash_transaction(
+        "no decimals",
+        date,
+        CashTransactionType.EXPENSE,
+        "J",
+        "Shop",
+        get_pairs(("Food",), "1234"),
+        [],
+    )
+    refunded = next(
+        transaction
+        for transaction in record_keeper.cash_transactions
+        if transaction.description == "refunded"
+    )
+    for days, account, payee, amounts, tag_amounts in (
+        (1, "B", "Bank", ("10.10", "0", "50"), ("60.10", "5")),
+        (2, "A", "Shop", ("1.10", "39.90", "0"), ("41", "1.34")),
+    ):
+        record_keeper.add_refund(
+            "refund",
+            date + timedelta(days=days),
+            refunded.uuid,
+            account,
+            payee,
+            get_pairs(categories, *amounts),
+            get_pairs(("All", "Part"), *tag_amounts),
+        )
+    record_keeper.add_cash_transfer("", date, "A", "J", "12.34", 56, ["All"])
+    for type_, price in (
+        (SecurityTransactionType.BUY, "0.1234"),
+        (SecurityTransactionType.SELL, "7"),
+        (SecurityTransactionType.DIVIDEND, "0.05"),
+    ):
+        record_keeper.add_security_transaction(
+            type_.name, date, type_, "One", "1.25", Decimal(price), "X", "A", ["All"]
+        )
+    record_keeper.add_security_transfer("", date, "One", "1.25", "X", "Y", ["Part"])
+
+
+@pytest.mark.parametrize(
+    ("kind", "indices"),
+    [
+        *SEVERAL,
+        pytest.param("cash_transactions", (0, 6), id="cash-split"),
+        pytest.param("cash_transactions", (5, 6), id="cash-same_split"),
+    ],
+)
+@pytest.mark.usefixtures("_more_transactions")
+def test_save_several_without_change(
+    editor: Editor, kind: str, indices: tuple[int, ...]
+) -> None:
+    """OK changes nothing if the user changed nothing."""
+
+    expected = _serialize(editor.record_keeper)
+
+    editor.open(kind, indices)
+    editor.click_ok()
+
+    assert editor.errors == []
+    assert _serialize(editor.record_keeper) == expected
+
+
+@pytest.mark.parametrize("kind", PRESENTERS)
+@pytest.mark.usefixtures("_more_transactions")
+def test_save_one_without_change(editor: Editor, kind: str) -> None:
+    """OK changes nothing if the user changed nothing. A refunded transaction can be
+    only viewed."""
+
+    expected = _serialize(editor.record_keeper)
+
+    for index, transaction in enumerate(getattr(editor.record_keeper, kind)):
+        editor.errors.clear()
+        editor.open(kind, (index,))
+        if transaction.description == "refunded":
+            [error] = editor.errors
+            assert "have been refunded" in str(error)
+        else:
+            assert editor.errors == []
+            editor.click_ok()
+            assert editor.errors == []
+        assert _serialize(editor.record_keeper) == expected
+
+
+@pytest.mark.parametrize("kind", [kind for kind in PRESENTERS if "refund" not in kind])
+def test_all_edit_modes_are_tested(editor: Editor, kind: str) -> None:
+    """If an EditMode is added, SEVERAL needs a selection which leads to it."""
+
+    several: list[Any] = [param.values for param in SEVERAL]
+    selections = [(0,)] + [indices for kind_, indices in several if kind_ == kind]
+    dialogs = [editor.open(kind, indices) for indices in selections]
+    name = "edit_mode" if "security" in kind else "_edit_mode"
+    modes = {getattr(dialog, name) for dialog in dialogs}
+
+    edit_mode = type(getattr(dialogs[0], name))
+    assert modes == set(edit_mode) - {edit_mode.ADD}
+
+
+@pytest.mark.parametrize("kind", [kind for kind in PRESENTERS if "refund" not in kind])
+@pytest.mark.usefixtures("_more_transactions")
+def test_duplicate_without_change(editor: Editor, kind: str) -> None:
+    """The dialog copies all fields."""
+
+    def serialize(transaction: Transaction) -> dict[str, Any]:
+        ignored = ("uuid", "datetime_created")
+        data = transaction.serialize().items()
+        return {key: value for key, value in data if key not in ignored}
+
+    record_keeper = editor.record_keeper
+    for transaction in getattr(record_keeper, kind):
+        uuids = set(record_keeper.transaction_uuid_dict)
+
+        editor.duplicate(kind, transaction)
+        editor.click_ok()
+
+        assert editor.errors == []
+        [uuid] = set(record_keeper.transaction_uuid_dict) - uuids
+        duplicate = record_keeper.transaction_uuid_dict[uuid]
+        assert serialize(duplicate) == serialize(transaction)
+
+
+@pytest.mark.parametrize(
+    ("kind", "arguments"),
+    [
+        ("cash_transactions", (CashTransactionType.EXPENSE, ())),
+        ("cash_transfers", ((),)),
+        ("security_transactions", (SecurityTransactionType.BUY,)),
+        ("security_transfers", ((),)),
+    ],
+)
+def test_add_without_change(
+    editor: Editor, kind: str, arguments: tuple[Any, ...]
+) -> None:
+    """An empty transaction is refused with a message."""
+
+    expected = _serialize(editor.record_keeper)
+
+    editor.add(kind, *arguments)
+    editor.click_ok()
+
+    assert len(editor.errors) == 1
+    assert _serialize(editor.record_keeper) == expected
+
+
+@pytest.mark.usefixtures("_more_transactions")
+def test_add_refund_without_change(editor: Editor) -> None:
+    """The whole remaining amount is refunded by default."""
+
+    refunded = editor.record_keeper.cash_transactions[4]
+    assert refunded.description == "refunded"
+
+    editor.add("refund_transactions", (refunded,))
+    editor.click_ok()
+
+    assert editor.errors == []
+    refund = editor.record_keeper.refund_transactions[-1]
+    amounts = [amount.value_rounded for _, amount in refund.category_amount_pairs]
+    assert amounts == [Decimal("48.90"), 0, 0]
+    amounts = [amount.value_rounded for _, amount in refund.tag_amount_pairs]
+    assert amounts == [Decimal("48.90"), Decimal("6.00")]
+
+
+@pytest.mark.xfail(strict=True, reason="05-B14")
+@pytest.mark.parametrize("kind", ["security_transactions", "security_transfers"])
+def test_save_equal_shares_of_two_securities(editor: Editor, kind: str) -> None:
+    """The number of shares is not rounded."""
+
+    record_keeper = editor.record_keeper
+    for security in ("One", "Two"):
+        if kind == "security_transactions":
+            buy = SecurityTransactionType.BUY
+            record_keeper.add_security_transaction(
+                "", DATETIME, buy, security, "1.25", 1, "X", "A"
+            )
+        else:
+            record_keeper.add_security_transfer(
+                "", DATETIME, security, "1.25", "X", "Y"
+            )
+    expected = _serialize(record_keeper)
+
+    editor.open(kind, (-2, -1))
+    editor.click_ok()
+
+    assert editor.errors == []
+    assert _serialize(record_keeper) == expected
+
+
+@pytest.mark.xfail(strict=True, reason="05-B14")
+@pytest.mark.parametrize(
+    ("accounts", "amounts", "tags"),
+    [
+        pytest.param(("A", "E"), (70, 70), [], id="currencies"),
+        pytest.param(("A", "A"), (70, 80), [("Tag", Decimal(50))], id="tag_amounts"),
+    ],
+)
+def test_save_cash_transactions_with_equal_numbers(
+    editor: Editor,
+    accounts: tuple[str, str],
+    amounts: tuple[int, int],
+    tags: list[tuple[str, Decimal]],
+) -> None:
+    """Numbers are equal, but currencies or totals are not."""
+
+    record_keeper = editor.record_keeper
+    for account, amount in zip(accounts, amounts, strict=True):
+        record_keeper.add_cash_transaction(
+            "",
+            DATETIME,
+            CashTransactionType.EXPENSE,
+            account,
+            "Shop",
+            [("Food", Decimal(amount))],
+            tags,
+        )
+    expected = _serialize(record_keeper)
+
+    editor.open("cash_transactions", (-2, -1))
+    editor.click_ok()
+
+    assert editor.errors == []
+    assert _serialize(record_keeper) == expected
+
+
+@pytest.mark.xfail(strict=True, reason="05-B6")
+def test_save_refund_with_many_decimals(editor: Editor) -> None:
+    """The amount is not rounded to two decimals."""
+
+    record_keeper = editor.record_keeper
+    record_keeper.add_currency("BTC", 8)
+    record_keeper.add_cash_account("Coins", "BTC", 1, "")
+    pairs = [("Food", Decimal("0.12345678"))]
+    record_keeper.add_cash_transaction(
+        "", DATETIME, CashTransactionType.EXPENSE, "Coins", "Shop", pairs, []
+    )
+    refunded = record_keeper.cash_transactions[-1]
+    date = DATETIME + timedelta(days=1)
+    record_keeper.add_refund("", date, refunded.uuid, "Coins", "Shop", pairs, [])
+    expected = _serialize(record_keeper)
+
+    editor.open("refund_transactions", (-1,))
+    editor.click_ok()
+
+    assert editor.errors == []
+    assert _serialize(record_keeper) == expected
+
+
+@pytest.mark.xfail(strict=True, reason="05-B15")
+def test_save_price_with_many_decimals(editor: Editor) -> None:
+    """The price keeps its decimals, although the settings now allow fewer of them."""
+
+    record_keeper = editor.record_keeper
+    price = Decimal("0.123456789")
+    buy = SecurityTransactionType.BUY
+    record_keeper.add_security_transaction("", DATETIME, buy, "One", 1, price, "X", "A")
+    expected = _serialize(record_keeper)
+
+    editor.open("security_transactions", (-1,))
+    editor.click_ok()
+
+    assert editor.errors == []
+    assert _serialize(record_keeper) == expected
 
 
 def test_edit_description_of_transfers_with_many_decimals(editor: Editor) -> None:
