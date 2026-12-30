@@ -2,7 +2,8 @@ lazy from collections.abc import Collection
 
 from PyQt6.QtCore import QAbstractTableModel, QModelIndex, QSortFilterProxyModel, Qt
 from src.views import icons
-from src.views.constants import CurrencyTableColumn, monospace_font
+from src.views.constants import CurrencyTableColumn
+from src.views.fonts import get_monospace_font
 lazy from PyQt6.QtGui import QIcon
 lazy from PyQt6.QtWidgets import QTableView
 lazy from src.models.model_objects.currency_objects import Currency
@@ -74,7 +75,7 @@ class CurrencyTableModel(QAbstractTableModel):
         if role == Qt.ItemDataRole.TextAlignmentRole:
             return ALIGN_RIGHT
         if role == Qt.ItemDataRole.FontRole and column == CurrencyTableColumn.CODE:
-            return monospace_font
+            return get_monospace_font()
         return None
 
     def pre_add(self) -> None:

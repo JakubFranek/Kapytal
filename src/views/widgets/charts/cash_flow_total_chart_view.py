@@ -8,7 +8,7 @@ from PyQt6.QtCharts import (
     QStackedBarSeries,
     QValueAxis,
 )
-from PyQt6.QtCore import QMargins, QPointF, Qt, pyqtSignal
+from PyQt6.QtCore import QMargins, QPointF, Qt
 from PyQt6.QtGui import QColor, QCursor, QFont, QMouseEvent, QPainter
 from PyQt6.QtWidgets import QGraphicsScene, QWidget
 from src.utilities.formatting import format_real
@@ -17,8 +17,6 @@ lazy from src.models.statistics.cashflow_stats import CashFlowStats
 
 
 class CashFlowTotalChartView(QChartView):
-    signal_mouse_move = pyqtSignal()
-
     def __init__(self, parent: QWidget | None) -> None:
         super().__init__(parent)
 
@@ -36,6 +34,8 @@ class CashFlowTotalChartView(QChartView):
         self._font_bold = QFont()
         self._font_bold.setPointSize(10)
         self._font_bold.setBold(True)
+
+        self._tooltip = GeneralChartCallout()  # replaced when data is loaded
 
     def load_data(self, stats: CashFlowStats) -> None:
         self._currency_code = stats.incomes.balance.currency.code
@@ -119,8 +119,6 @@ class CashFlowTotalChartView(QChartView):
         self._chart.addAxis(self.axis_y, Qt.AlignmentFlag.AlignLeft)
         series.attachAxis(self.axis_y)
 
-        self.signal_mouse_move.connect(self.update_callout)
-
         self.setScene(QGraphicsScene(self))
         self.setChart(self._chart)
         self.scene().addItem(self._chart)
@@ -162,5 +160,5 @@ class CashFlowTotalChartView(QChartView):
             self._tooltip.update_geometry()
 
     def mouseMoveEvent(self, event: QMouseEvent | None) -> None:
-        self.signal_mouse_move.emit()
+        self.update_callout()
         return super().mouseMoveEvent(event)

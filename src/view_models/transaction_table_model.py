@@ -30,8 +30,8 @@ from src.views import colors, icons
 from src.views.constants import (
     TRANSACTION_TABLE_COLUMN_HEADERS,
     TransactionTableColumn,
-    monospace_font,
 )
+from src.views.fonts import get_monospace_font
 lazy from PyQt6.QtGui import QBrush, QFont, QIcon
 lazy from PyQt6.QtWidgets import QTableView
 lazy from src.models.base_classes.account import Account
@@ -154,7 +154,7 @@ class TransactionTableModel(QAbstractTableModel):
             role == Qt.ItemDataRole.FontRole
             and index.column() == TransactionTableColumn.UUID
         ):
-            return monospace_font
+            return get_monospace_font()
         if role == Qt.ItemDataRole.ToolTipRole:
             return self._get_tooltip_role_data(
                 self._transactions[index.row()], index.column()

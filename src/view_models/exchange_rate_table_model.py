@@ -5,7 +5,8 @@ from PyQt6.QtCore import QAbstractTableModel, QModelIndex, QSortFilterProxyModel
 from src.models.user_settings import user_settings
 from src.utilities.formatting import format_percentage, format_real
 from src.views import colors
-from src.views.constants import ExchangeRateTableColumn, monospace_font
+from src.views.constants import ExchangeRateTableColumn
+from src.views.fonts import get_monospace_font
 lazy from PyQt6.QtGui import QBrush
 lazy from PyQt6.QtWidgets import QTableView
 lazy from src.models.model_objects.currency_objects import ExchangeRate
@@ -110,7 +111,7 @@ class ExchangeRateTableModel(QAbstractTableModel):
         ):
             return ALIGNMENT_RIGHT
         if role == Qt.ItemDataRole.FontRole and column == ExchangeRateTableColumn.CODE:
-            return monospace_font
+            return get_monospace_font()
         if role == Qt.ItemDataRole.ForegroundRole:
             return self._get_foreground_role_data(column, exchange_rate)
         return None

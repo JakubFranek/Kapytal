@@ -3,7 +3,6 @@ import unicodedata
 lazy from decimal import Decimal
 
 from PyQt6.QtCore import QAbstractItemModel, QModelIndex, QSortFilterProxyModel, Qt
-from PyQt6.QtGui import QBrush, QFont, QIcon
 from src.models.model_objects.currency_objects import CashAmount
 from src.models.statistics.security_stats import (
     SecurityAccountStats,
@@ -15,6 +14,8 @@ from src.models.statistics.security_stats import (
 from src.utilities.formatting import format_percentage
 from src.views import colors, icons
 from src.views.constants import SecuritiesOverviewTreeColumn
+from src.views.fonts import get_font
+lazy from PyQt6.QtGui import QBrush, QFont, QIcon
 lazy from PyQt6.QtWidgets import QTreeView
 
 ALIGNMENT_FLAGS_AMOUNTS = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
@@ -335,10 +336,6 @@ COLUMNS_DETAILED = {
 }
 
 
-bold_font = QFont()
-bold_font.setBold(True)
-
-
 class SecuritiesOverviewTreeModel(QAbstractItemModel):
     def __init__(
         self,
@@ -538,7 +535,7 @@ class SecuritiesOverviewTreeModel(QAbstractItemModel):
 
     def _get_font_role_data(self, item: SecurityStatsItem) -> QFont | None:
         if isinstance(item, TotalSecurityStats) and item.name == "Total":
-            return bold_font
+            return get_font(bold=True)
         return None
 
     def _get_tooltip_role_header_data(

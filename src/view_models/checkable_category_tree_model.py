@@ -4,12 +4,9 @@ from typing import Self
 lazy from collections.abc import Collection, Sequence
 
 from PyQt6.QtCore import QAbstractItemModel, QModelIndex, Qt
-from PyQt6.QtGui import QFont
 from src.presenters.utilities.event import Event
+from src.views.fonts import get_font
 lazy from src.models.model_objects.attributes import Category
-
-bold_font = QFont()
-bold_font.setBold(True)
 
 FLAGS_CHECKABLE = (
     Qt.ItemFlag.ItemIsSelectable
@@ -250,7 +247,7 @@ class CheckableCategoryTreeModel(QAbstractItemModel):
         if role == Qt.ItemDataRole.CheckStateRole:
             return node.check_state
         if role == Qt.ItemDataRole.FontRole and node.are_children_check_states_mixed:
-            return bold_font
+            return get_font(bold=True)
         if role == Qt.ItemDataRole.UserRole:
             return node.item.path
         return None

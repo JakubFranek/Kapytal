@@ -15,7 +15,6 @@ SMALL_SLICE_RATIO = 0.012
 
 
 class PieChartView(QChartView):
-    signal_mouse_move = pyqtSignal()
     signal_slice_clicked = pyqtSignal(str)
 
     def __init__(
@@ -33,6 +32,8 @@ class PieChartView(QChartView):
 
         self._font = QFont()
         self._font.setPointSize(10)
+
+        self._callout = GeneralChartCallout()  # replaced when data is loaded
 
     def load_data(
         self,
@@ -54,18 +55,22 @@ class PieChartView(QChartView):
                 data_.append((size, label))
             else:
                 others += size
-        data_.append((others, SMALL_SLICE_LABEL))
+        if others > 0:
+            data_.append((others, SMALL_SLICE_LABEL))
 
         colors_ = colors.get_color_range(color, len(data_))
 
         series = QPieSeries()
         series.setPieSize(0.6)
-        for data_point in data_:
-            _slice = series.append(data_point[1], data_point[0])
-            _slice.setLabelVisible(data_point[0] > total * SMALL_SLICE_RATIO)
+        for (size, label), slice_color in zip(data_, colors_, strict=True):
+            # A slice created by QPieSeries.append(label, value) would lose its
+            # connections when Python collects garbage
+            _slice = QPieSlice(label, size)
+            series.append(_slice)
+            _slice.setLabelVisible(size > total * SMALL_SLICE_RATIO)
             _slice.setLabelPosition(QPieSlice.LabelPosition.LabelOutside)
             _slice.setLabelFont(self._font)
-            _slice.setColor(colors_[data_.index(data_point)])
+            _slice.setColor(slice_color)
 
             _slice.hovered[bool].connect(partial(self.slice_hovered, slice_=_slice))
             _slice.clicked.connect(partial(self.slice_clicked, slice_=_slice))
@@ -79,7 +84,6 @@ class PieChartView(QChartView):
         self.setRenderHint(QPainter.RenderHint.Antialiasing)
 
         self._callout = GeneralChartCallout(chart, QPointF(0, 0))
-        self.signal_mouse_move.connect(self.update_callout)
 
     def slice_hovered(self, state: bool, slice_: QPieSlice) -> None:
         label = slice_.label()
@@ -116,10 +120,10 @@ class PieChartView(QChartView):
         self._callout.update_geometry()
 
     def slice_clicked(self, slice_: QPieSlice) -> None:
-        if not self._clickable_slices:
+        if not self._clickable_slices or slice_.label() == SMALL_SLICE_LABEL:
             return
         self.signal_slice_clicked.emit(slice_.label())
 
     def mouseMoveEvent(self, event: QMouseEvent | None) -> None:
-        self.signal_mouse_move.emit()
+        self.update_callout()
         return super().mouseMoveEvent(event)

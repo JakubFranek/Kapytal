@@ -102,15 +102,15 @@ def get_bezier_color_sequence(
     for i in range(length):
         x = i * step
         red = int(
-            (1 - x**2) * start_red + 2 * (1 - x) * x * control_red + x**2 * end_red
+            (1 - x) ** 2 * start_red + 2 * (1 - x) * x * control_red + x**2 * end_red
         )
         green = int(
-            (1 - x**2) * start_green
+            (1 - x) ** 2 * start_green
             + 2 * (1 - x) * x * control_green
             + x**2 * end_green
         )
         blue = int(
-            (1 - x**2) * start_blue + 2 * (1 - x) * x * control_blue + x**2 * end_blue
+            (1 - x) ** 2 * start_blue + 2 * (1 - x) * x * control_blue + x**2 * end_blue
         )
         colors.append(QColor(red, green, blue))
 

@@ -40,8 +40,8 @@ class TreeAndSunburstReport(CustomWidget, Ui_TreeAndSunburstReport):
 
         self.actionExpand_All.setIcon(icons.expand)
         self.actionCollapse_All.setIcon(icons.collapse)
-        self.actionExpand_All.triggered.connect(self.treeView.expandAll)
-        self.actionCollapse_All.triggered.connect(self.treeView.collapseAll)
+        self.actionExpand_All.triggered.connect(self.expand_all)
+        self.actionCollapse_All.triggered.connect(self.collapse_all)
         self.expandAllToolButton.setDefaultAction(self.actionExpand_All)
         self.collapseAllToolButton.setDefaultAction(self.actionCollapse_All)
 

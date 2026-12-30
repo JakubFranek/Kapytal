@@ -12,10 +12,10 @@ from PyQt6.QtCharts import (
 )
 from PyQt6.QtCore import QMargins, QPointF, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QCursor, QFont, QMouseEvent, QPainter, QPen
-from PyQt6.QtWidgets import QGraphicsScene, QWidget
 from src.utilities.formatting import format_real
 from src.views import colors
 from src.views.widgets.charts.general_chart_callout import GeneralChartCallout
+lazy from PyQt6.QtWidgets import QWidget
 lazy from src.models.model_objects.currency_objects import CashAmount, Currency
 
 
@@ -52,7 +52,6 @@ def create_data_series(
 
 
 class StackedBarChartView(QChartView):
-    signal_mouse_move = pyqtSignal()
     signal_bar_clicked = pyqtSignal(str, str)
 
     def __init__(
@@ -77,6 +76,8 @@ class StackedBarChartView(QChartView):
         self._font_bold = QFont()
         self._font_bold.setPointSize(10)
         self._font_bold.setBold(True)
+
+        self._tooltip = GeneralChartCallout()  # replaced when data is loaded
 
     def load_data(
         self, data: Sequence[DataSeries], period_names: Sequence[str]
@@ -124,11 +125,9 @@ class StackedBarChartView(QChartView):
         self._chart.addAxis(self.axis_y, Qt.AlignmentFlag.AlignLeft)
         series.attachAxis(self.axis_y)
 
-        self.signal_mouse_move.connect(self.update_callout)
-
-        self.setScene(QGraphicsScene(self))
+        previous_chart = self.chart()
         self.setChart(self._chart)
-        self.scene().addItem(self._chart)
+        previous_chart.deleteLater()
 
         self._tooltip = GeneralChartCallout(self._chart, QPointF(0, 0))
 
@@ -177,7 +176,7 @@ class StackedBarChartView(QChartView):
         self._tooltip.update_geometry()
 
     def mouseMoveEvent(self, event: QMouseEvent | None) -> None:
-        self.signal_mouse_move.emit()
+        self.update_callout()
         return super().mouseMoveEvent(event)
 
     def _bar_clicked(self, index: int, bar_set: QBarSet) -> None:
