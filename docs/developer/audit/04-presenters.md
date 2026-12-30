@@ -30,7 +30,6 @@ Effort: S = under half a day, M = 1-2 days, L = longer.
 | B7 | Net worth reports use account ticks that were never applied | Confirmed | Medium | S |
 | B8 | The net worth chart leaves out accounts in partly checked groups | Confirmed | Medium | S |
 | B9 | The transaction filter of the previous file stays active for the next one | Confirmed | Medium | S |
-| B11 | An account with a negative initial balance is deleted without a warning | Confirmed | Medium | S |
 | B14 | Deleting an expense together with its refund can fail | Confirmed | Low | S |
 | B15 | Changing an open payee, tag or category form after an exchange rate went missing quits the app | Confirmed | Medium | S-M |
 | B16 | An exchange rate or security without data stops the payee, category and asset type reports | Confirmed | Medium | S |
@@ -100,14 +99,6 @@ Accounts are compared by UUID. If the old filter kept selected accounts, **no tr
 `reset_filter_to_default` ([L257](../../../src/presenters/form/transaction_filter/transaction_filter_form_presenter.py#L257)) does what is needed but is never called.
 
 **Fix:** call it when a file is loaded or created. It must run after `_record_keeper` is replaced, and it must also set the account filter mode back to the account tree. `load_record_keeper` is also called after every edit (P1), so the reset needs its own call from `TransactionsPresenter.load_record_keeper`.
-
-### B11. A negative initial balance is deleted without a warning
-
-**Confirmed. Risk:** Medium. **Effort:** S.
-
-The log and the question both say "non-zero", but the test is `> 0` ([account_tree_presenter.py:127](../../../src/presenters/widget/account_tree_presenter.py#L127)). Loans and credit cards with a negative initial balance are deleted at once, and there is no undo.
-
-**Fix:** use `!= 0`. Consider asking before every account deletion, as is done for transactions, securities and exchange rates. Payees, tags, categories and currencies are also removed without a question.
 
 ### B14. Deleting an expense together with its refund can fail
 
