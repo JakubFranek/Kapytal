@@ -40,9 +40,7 @@ class MultipleTagsSelectorWidget(QWidget):
 
     @property
     def tag_names(self) -> tuple[str, ...]:
-        text = self.line_edit.text()
-        tag_names = text.split(";")
-        return tuple(tag_name.strip() for tag_name in tag_names if tag_name)
+        return _split_tag_names(self.line_edit.text())
 
     @tag_names.setter
     def tag_names(self, values: Collection[str]) -> None:
@@ -59,11 +57,8 @@ class MultipleTagsSelectorWidget(QWidget):
             "Select Tag",
             icons.tag,
         )
-        if tag and self.tag_names != ("",):
-            if tag not in self.tag_names:
-                self.tag_names = [*self.tag_names, tag]
-        elif tag:
-            self.tag_names = [tag]
+        if tag and tag not in self.tag_names:
+            self.tag_names = [*self.tag_names, tag]
 
     def _initialize_tags_completer(self) -> None:
         self._tags_completer = SmartCompleter(self._tag_names, self)
@@ -76,17 +71,18 @@ class MultipleTagsSelectorWidget(QWidget):
     def _handle_tags_text_changed(self, text: str) -> None:
         prefix = text.rpartition(";")[-1].strip()
         if len(prefix) > 0 and self.line_edit.hasFocus():
-            self._prefix = prefix
             self._tags_completer.popup_from_text(prefix)
         else:
             self._tags_completer.popup().hide()
 
     def _handle_tags_completion(self, text: str) -> None:
+        """Replaces everything typed after the last semicolon."""
+
+        finished_text = self.line_edit.text().rpartition(";")[0]
         with QSignalBlocker(self.line_edit):
-            prefix = self._prefix
-            current_text = self.line_edit.text()
-            completed_text = current_text[: -len(prefix)] + text
-            tag_names = completed_text.split(";")
-            tag_names = [tag_name.strip() for tag_name in tag_names]
-            final_text = "; ".join(tag_names)
-            self.line_edit.setText(final_text)
+            self.tag_names = [*_split_tag_names(finished_text), text]
+
+
+def _split_tag_names(text: str) -> tuple[str, ...]:
+    tag_names = (tag_name.strip() for tag_name in text.split(";"))
+    return tuple(tag_name for tag_name in tag_names if tag_name)

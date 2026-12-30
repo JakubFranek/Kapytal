@@ -57,6 +57,8 @@ class RefundTransactionDialog(CustomDialog, Ui_RefundTransactionDialog):
         self._initialize_accounts_combobox(accounts)
         self._initialize_payees_combobox(payees)
 
+        self._decimals = refunded_transaction.currency.decimals
+        self.amountDoubleSpinBox.setDecimals(self._decimals)
         self.amountDoubleSpinBox.setSuffix(" " + refunded_transaction.currency.code)
 
         self.descriptionPlainTextEdit = DescriptionPlainTextEdit(descriptions)
@@ -147,10 +149,6 @@ class RefundTransactionDialog(CustomDialog, Ui_RefundTransactionDialog):
         return self._refunded_transaction.currency.code
 
     @property
-    def amount_decimals(self) -> int:
-        self.amountDoubleSpinBox.decimals()
-
-    @property
     def category_amount_pairs(self) -> tuple[tuple[str, Decimal], ...]:
         return tuple((row.text, row.amount) for row in self._category_rows)
 
@@ -211,7 +209,7 @@ class RefundTransactionDialog(CustomDialog, Ui_RefundTransactionDialog):
 
         for category, amount in self._refunded_transaction.category_amount_pairs:
             row = RefundRowWidget(
-                self, category.path, self.currency_code, icons.category
+                self, category.path, self.currency_code, self._decimals, icons.category
             )
             row.set_min(0)
             max_amount = self._refunded_transaction.get_max_refundable_for_category(
@@ -233,7 +231,9 @@ class RefundTransactionDialog(CustomDialog, Ui_RefundTransactionDialog):
         self._tag_rows: list[RefundRowWidget] = []
 
         for tag, amount in self._refunded_transaction.tag_amount_pairs:
-            row = RefundRowWidget(self, tag.name, self.currency_code, icons.tag)
+            row = RefundRowWidget(
+                self, tag.name, self.currency_code, self._decimals, icons.tag
+            )
             row.amount = amount.value_rounded
             self._tag_rows.append(row)
             self.tag_rows_vertical_layout.addWidget(row)

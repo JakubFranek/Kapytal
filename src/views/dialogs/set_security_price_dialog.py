@@ -13,6 +13,7 @@ from src.views.ui_files.dialogs.Ui_set_security_price_dialog import (
 from src.views.utilities.helper_functions import (
     convert_datetime_format_to_qt,
     get_spinbox_value_as_decimal,
+    set_spinbox_value,
 )
 
 
@@ -42,8 +43,8 @@ class SetSecurityPriceDialog(CustomDialog, Ui_SetSecurityPriceDialog):
             self.setWindowTitle(f"Add {security_name} price")
 
         self.priceDoubleSpinBox.setMaximum(1_000_000_000_000)
-        self.priceDoubleSpinBox.setValue(value)
-        self.priceDoubleSpinBox.setDecimals(9)
+        decimals = max(9, user_settings.settings.amount_per_share_decimals)
+        set_spinbox_value(self.priceDoubleSpinBox, value, decimals)
         self.priceDoubleSpinBox.setSuffix(" " + currency_code)
         self.dateEdit.setDate(date_)
         self.dateEdit.setMaximumDate(max_date)

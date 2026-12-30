@@ -13,6 +13,7 @@ from src.views.ui_files.dialogs.Ui_set_exchange_rate_dialog import (
 from src.views.utilities.helper_functions import (
     convert_datetime_format_to_qt,
     get_spinbox_value_as_decimal,
+    set_spinbox_value,
 )
 
 
@@ -45,10 +46,12 @@ class SetExchangeRateDialog(CustomDialog, Ui_SetExchangeRateDialog):
 
         self.exchangeRateLabel.setText(f"1 {primary_code} =")
         self.exchangeRateDoubleSpinBox.setMaximum(1_000_000_000_000)
-        self.exchangeRateDoubleSpinBox.setValue(value)
-        self.exchangeRateDoubleSpinBox.setDecimals(
-            user_settings.settings.exchange_rate_decimals
-        )
+        decimals = user_settings.settings.exchange_rate_decimals
+        if edit:
+            set_spinbox_value(self.exchangeRateDoubleSpinBox, value, decimals)
+        else:  # the value is only a suggestion
+            self.exchangeRateDoubleSpinBox.setDecimals(decimals)
+            self.exchangeRateDoubleSpinBox.setValue(value)
         self.exchangeRateDoubleSpinBox.setSuffix(f" {secondary_code}")
         self.dateEdit.setDate(date_)
         self.dateEdit.setMaximumDate(max_date)

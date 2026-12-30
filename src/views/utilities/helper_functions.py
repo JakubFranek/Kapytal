@@ -4,6 +4,7 @@ from decimal import Decimal
 from PyQt6.QtCore import QDateTime, Qt
 from PyQt6.QtWidgets import QDateTimeEdit, QDoubleSpinBox, QTableView
 from src.models.user_settings import user_settings
+from src.utilities.number_utils import get_decimal_exponent
 lazy from PyQt6.QtGui import QKeyEvent, QWheelEvent
 
 _qdatetimeedit_original_key_press_event = QDateTimeEdit.keyPressEvent
@@ -16,9 +17,20 @@ def calculate_table_width(table: QTableView) -> int:
 
 def get_spinbox_value_as_decimal(spinbox: QDoubleSpinBox) -> Decimal:
     """Returns the number shown in the box, whatever the number format is. Does not call
-    interpretText(), as this would disturb a user who is still typing."""
+    interpretText(), as this would disturb a user who is still typing.
 
-    return Decimal(f"{spinbox.value():.{spinbox.decimals()}f}")
+    The box stores a float. repr() gives the shortest number which leads to this float,
+    so 1.1 with 18 decimals is not read as 1.100000000000000089."""
+
+    return Decimal(f"{Decimal(repr(spinbox.value())):.{spinbox.decimals()}f}")
+
+
+def set_spinbox_value(spinbox: QDoubleSpinBox, value: Decimal, decimals: int) -> None:
+    """Shows at least this number of decimals, and more if the value has more of them.
+    It would be rounded otherwise."""
+
+    spinbox.setDecimals(max(decimals, get_decimal_exponent(value.normalize())))
+    spinbox.setValue(value)
 
 
 def get_optional_decimal(spinbox: QDoubleSpinBox) -> Decimal | None:

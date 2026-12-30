@@ -501,7 +501,6 @@ def test_save_cash_transactions_with_equal_numbers(
     assert _serialize(record_keeper) == expected
 
 
-@pytest.mark.xfail(strict=True, reason="05-B6")
 def test_save_refund_with_many_decimals(editor: Editor) -> None:
     """The amount is not rounded to two decimals."""
 
@@ -524,7 +523,6 @@ def test_save_refund_with_many_decimals(editor: Editor) -> None:
     assert _serialize(record_keeper) == expected
 
 
-@pytest.mark.xfail(strict=True, reason="05-B15")
 def test_save_price_with_many_decimals(editor: Editor) -> None:
     """The price keeps its decimals, although the settings now allow fewer of them."""
 

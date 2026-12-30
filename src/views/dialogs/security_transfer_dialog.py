@@ -58,6 +58,9 @@ class SecurityTransferDialog(CustomDialog, Ui_SecurityTransferDialog):
 
         self._security_accounts = security_accounts
         self._securities = securities
+        self._security_names = {
+            self._get_security_text(security): security.name for security in securities
+        }
 
         self.tags_widget = MultipleTagsSelectorWidget(self, tag_names)
         self.gridLayout.addWidget(self.tags_widget, 6, 1, 1, -1)
@@ -88,7 +91,7 @@ class SecurityTransferDialog(CustomDialog, Ui_SecurityTransferDialog):
         text = self.securityComboBox.currentText()
         if not text or text == self.KEEP_CURRENT_VALUES:
             return None
-        return SecurityTransferDialog._get_security_name_from_security_text(text)
+        return self._security_names.get(text, text.strip())  # symbol may be missing
 
     @security_name.setter
     def security_name(self, value: str) -> None:
@@ -259,11 +262,6 @@ class SecurityTransferDialog(CustomDialog, Ui_SecurityTransferDialog):
         return (
             f"{security.name} [{security.symbol}]" if security.symbol else security.name
         )
-
-    @staticmethod
-    def _get_security_name_from_security_text(text: str) -> str:
-        # return the string without the square brackets and its contents
-        return text.split("[", maxsplit=1)[0].strip()
 
     def _initialize_security_account_comboboxes(
         self,

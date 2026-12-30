@@ -95,6 +95,13 @@ class CashTransferDialogPresenter(TransactionDialogPresenter):
 
         self._prepare_dialog(edit_mode=edit_mode)
 
+        # an amount which is shared by various accounts fits all of them
+        self._dialog.set_decimals(
+            sent=min(transfer.sender.currency.decimals for transfer in transfers),
+            received=min(
+                transfer.recipient.currency.decimals for transfer in transfers
+            ),
+        )
         self._dialog.sender_path = sender_paths.pop() if len(sender_paths) == 1 else ""
         self._dialog.recipient_path = (
             recipient_paths.pop() if len(recipient_paths) == 1 else ""

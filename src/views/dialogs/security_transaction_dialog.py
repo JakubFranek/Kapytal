@@ -28,6 +28,7 @@ from src.views.ui_files.dialogs.Ui_security_transaction_dialog import (
 from src.views.utilities.helper_functions import (
     convert_datetime_format_to_qt,
     get_optional_decimal,
+    set_spinbox_value,
 )
 from src.views.widgets.description_plain_text_edit import DescriptionPlainTextEdit
 from src.views.widgets.multiple_tags_selector_widget import MultipleTagsSelectorWidget
@@ -74,6 +75,9 @@ class SecurityTransactionDialog(CustomDialog, Ui_SecurityTransactionDialog):
         self._cash_accounts = cash_accounts
         self._security_accounts = security_accounts
         self._securities = securities
+        self._security_names = {
+            self._get_security_text(security): security.name for security in securities
+        }
 
         self.tags_widget = MultipleTagsSelectorWidget(self, tag_names)
         self.tags_label = QLabel("Tags", self)
@@ -135,7 +139,7 @@ class SecurityTransactionDialog(CustomDialog, Ui_SecurityTransactionDialog):
         text = self.securityComboBox.currentText()
         if not text or text == self.KEEP_CURRENT_VALUES:
             return None
-        return SecurityTransactionDialog._get_security_name_from_security_text(text)
+        return self._security_names.get(text, text.strip())  # symbol may be missing
 
     @security_name.setter
     def security_name(self, value: str) -> None:
@@ -224,7 +228,11 @@ class SecurityTransactionDialog(CustomDialog, Ui_SecurityTransactionDialog):
 
     @amount_per_share.setter
     def amount_per_share(self, amount_per_share: Decimal) -> None:
-        self.priceDoubleSpinBox.setValue(amount_per_share)
+        set_spinbox_value(
+            self.priceDoubleSpinBox,
+            amount_per_share,
+            user_settings.settings.amount_per_share_decimals,
+        )
         self._fixed_spinboxes = []
 
     @property
@@ -328,11 +336,6 @@ class SecurityTransactionDialog(CustomDialog, Ui_SecurityTransactionDialog):
         return (
             f"{security.name} [{security.symbol}]" if security.symbol else security.name
         )
-
-    @staticmethod
-    def _get_security_name_from_security_text(text: str) -> str:
-        # return the string without the square brackets and its contents
-        return text.split("[", maxsplit=1)[0].strip()
 
     def _initialize_description_plain_text_edit(
         self, descriptions: Collection[str]
