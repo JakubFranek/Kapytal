@@ -88,8 +88,9 @@ def test_no_route() -> None:
     record_keeper.add_currency("CCC", 2)
     for factor in _get_factors(record_keeper, "AAA", "ZZZ"):
         assert factor.is_nan()
-    with pytest.raises(ConversionFactorNotFoundError):
-        _get_factors(record_keeper, "AAA", "CCC")
+    for start, end in (("AAA", "CCC"), ("CCC", "AAA")):
+        with pytest.raises(ConversionFactorNotFoundError, match=f"{start} to {end}"):
+            _get_factors(record_keeper, start, end)
 
 
 def test_changed_exchange_rates() -> None:
