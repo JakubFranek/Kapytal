@@ -1,10 +1,13 @@
+from datetime import datetime
 from typing import Any
 from unittest.mock import Mock
 
 import pytest
 from PyQt6.QtCore import QModelIndex, QSortFilterProxyModel, Qt
 from PyQt6.QtWidgets import QTreeView, QWidget
+from src.models.model_objects.security_objects import SecurityTransactionType
 from src.models.statistics.security_stats import SecurityStatsData
+from src.models.user_settings import user_settings
 from src.view_models.securities_overview_tree_model import SecuritiesOverviewTreeModel
 from tests.models.test_record_keeper import (
     get_preloaded_record_keeper_with_various_transactions,
@@ -124,6 +127,28 @@ def test_contents(record_keeper: RecordKeeper) -> None:
     lowest = float("-inf")
     assert columns["Shares Owned"] == [lowest, 8.0, 5.0, 3.0, lowest]
     assert columns["Base Amount"] == [2496.0, 2496.0, 1560.0, 936.0, 2496.0]
+
+
+def test_average_buy_price_of_sold_shares(record_keeper: RecordKeeper) -> None:
+    """The cell is empty, as there are no shares which it could describe."""
+
+    record_keeper.add_security_transaction(
+        "Sell",
+        datetime(2024, 3, 1, tzinfo=user_settings.settings.time_zone),
+        SecurityTransactionType.SELL,
+        "World",
+        3,
+        11,
+        "Broker 2",
+        "Bank/Euros",
+    )
+    model = _get_model(record_keeper)
+
+    averages = [None, "10.00 EUR", "10.00 EUR", None, None]
+    assert _get_columns(model)["Avg. Buy Price"] == averages
+    lowest = float("-inf")
+    sort_data = _get_columns(model, SORT_ROLE)["Avg. Buy Price"]
+    assert sort_data == [lowest, 10.0, 10.0, lowest, lowest]
 
 
 @pytest.mark.xfail(strict=True, reason="02-B20")
