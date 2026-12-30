@@ -108,6 +108,8 @@ class AccountTreePresenter:
     def _model_data_updated(self) -> None:
         """Must be called after the post_... method of the model."""
 
+        if self._proxy.sortColumn() >= 0:
+            self._proxy.invalidate()  # balances changed without any signal
         self._set_native_balance_column_visibility()
         self._check_state_changed()
 

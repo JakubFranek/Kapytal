@@ -131,6 +131,10 @@ class TransactionTableFormPresenter:
             self._form.table_view.resizeColumnsToContents()
             self._form.show_form()
 
+    def sort_again_if_needed(self) -> None:
+        if self._form.isVisible():  # otherwise show_data will load the current data
+            self._model.sort_again_if_needed()
+
     def _update_table_columns(self) -> None:
         visible_transactions = self._model.get_visible_items()
 

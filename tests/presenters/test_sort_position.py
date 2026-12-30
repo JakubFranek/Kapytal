@@ -9,7 +9,6 @@ import pytest
 from PyQt6.QtCore import QModelIndex, Qt
 from PyQt6.QtWidgets import QApplication, QDoubleSpinBox
 from src.models.model_objects.cash_objects import (
-    CashAccount,
     CashTransaction,
     CashTransactionType,
 )
@@ -99,6 +98,17 @@ def _sort(presenter: MainPresenter, column: TransactionTableColumn) -> Any:
     return table
 
 
+def _show_only(presenter: MainPresenter, name: str) -> None:
+    """Checks only this account in the account tree."""
+
+    tree = presenter._view.account_tree_widget.treeView
+    model = tree.model()
+    assert model is not None
+    (index,) = model.match(model.index(0, 0), Qt.ItemDataRole.DisplayRole, name)
+    tree.setCurrentIndex(index)
+    presenter._account_tree_presenter._set_check_state_only()
+
+
 def _get_sort_values(view: Any, column: int) -> list[Any]:
     model = view.model()
     root = QModelIndex()
@@ -154,8 +164,7 @@ def test_balance_after_edit_of_other_transaction(presenter: MainPresenter) -> No
     record_keeper = presenter._record_keeper
     _add_transfer(record_keeper, 6, "Euros", "Cash", 45)
     presenter._load_record_keeper(record_keeper)
-    account = record_keeper.get_account("Cash", CashAccount)
-    presenter._transactions_presenter.load_account_tree_checked_items([account])
+    _show_only(presenter, "Cash")
     column = TransactionTableColumn.BALANCE
     table = _sort(presenter, column)
     assert _get_sort_values(table, column) == [850, 860, 880, 895, 910, 950]
@@ -175,8 +184,7 @@ def test_balance_of_other_account(presenter: MainPresenter) -> None:
     column = TransactionTableColumn.BALANCE
     table = _sort(presenter, column)
     for path in ("Cash", "Euros", "Cash"):
-        account = record_keeper.get_account(path, CashAccount)
-        presenter._transactions_presenter.load_account_tree_checked_items([account])
+        _show_only(presenter, path)
         _assert_sorted(table, column)
 
 
@@ -231,15 +239,17 @@ def test_balance_in_account_tree(presenter: MainPresenter) -> None:
     """A transaction changes the balance of its account."""
 
     tree = presenter._view.account_tree_widget.treeView
+    model = tree.model()
+    assert model is not None
     column = AccountTreeColumn.BALANCE_BASE
     tree.sortByColumn(column, ASCENDING)
     _assert_sorted(tree, column)
-    assert tree.model().index(0, 0).data() == "Cash"
+    assert model.index(0, 0).data() == "Cash"
 
     _set_amount(presenter, "Rent", 500)
     _set_amount(presenter, "Trip", 40)
     _assert_sorted(tree, column)
-    assert tree.model().index(0, 0).data() == "Euros"
+    assert model.index(0, 0).data() == "Euros"
 
 
 def test_edited_exchange_rate_and_price(
