@@ -98,6 +98,14 @@ def _exchange_rate_without_data() -> RecordKeeper:
     return record_keeper
 
 
+def _round_exchange_rates() -> RecordKeeper:
+    record_keeper = create_example_record_keeper()
+    exchange_rate = record_keeper.get_exchange_rate("EUR/CZK")
+    for date in tuple(exchange_rate.rate_history):
+        exchange_rate.set_rate(date, 20)
+    return record_keeper
+
+
 def _security_without_price() -> RecordKeeper:
     record_keeper = create_example_record_keeper()
     security = record_keeper.get_security_by_name("World")
@@ -113,6 +121,7 @@ FILES = {
     "normal": create_example_record_keeper,
     "missing exchange rate": _missing_exchange_rate,
     "exchange rate without data": _exchange_rate_without_data,
+    "round exchange rates": _round_exchange_rates,
     "security without price": _security_without_price,
 }
 # The other forms and reports open

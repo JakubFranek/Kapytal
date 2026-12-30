@@ -58,6 +58,22 @@ def test_set_rate(
     assert exchange_rate.rate_history[date_] == rate
 
 
+@pytest.mark.parametrize(
+    ("rates", "decimals"),
+    [((20,), 0), ((100, 3000), 0), ((20, 25), 0), ((20, "0.050"), 2)],
+)
+def test_rate_decimals(rates: tuple[int | str, ...], decimals: int) -> None:
+    """A multiple of ten must not have a negative number of decimals, because numbers
+    cannot be formatted with it."""
+
+    exchange_rate = ExchangeRate(Currency("EUR", 2), Currency("CZK", 2))
+    for day, rate in enumerate(rates, start=1):
+        exchange_rate.set_rate(date(2024, 1, day), rate)
+
+    assert exchange_rate.rate_decimals == decimals
+    assert exchange_rate.latest_rate == Decimal(rates[-1])
+
+
 @given(
     primary=currencies(),
     secondary=currencies(),
