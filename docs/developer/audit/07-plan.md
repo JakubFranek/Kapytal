@@ -22,7 +22,7 @@ So for bugs, each fix brings its own test. Before refactoring, broad tests do co
 |---|---|---|---:|---|
 | [x] | 0 | Green, safe baseline | 3 | Test results can be trusted |
 | [x] | 1 | No lost or unloadable files | 9 | **Your data is safe** |
-| [ ] | 2 | No crashes or silently wrong numbers | 15 | **All Critical and High bugs are fixed** |
+| [ ] | 2 | No crashes or silently wrong numbers | 16 | **All Critical and High bugs are fixed** |
 | [ ] | 3 | Broad test coverage | 5 | Refactoring is safe |
 | [ ] | 4 | Remaining bugs | 8 | All known bugs are fixed |
 | [ ] | 5 | ty and ruff | about 7 | New errors stand out |
@@ -112,6 +112,7 @@ Presenter tests can use the fixtures in [tests/presenters/conftest.py](../../../
 | [ ] | **2.13** Check the currency of downloaded quotes (found during 2.10) | 08-B1 | [quotes_update_form_presenter.py:116](../../../src/presenters/form/quotes_update_form_presenter.py#L116) | High | S |
 | [ ] | **2.14** Exchange rates that are multiples of ten (found during 2.11) | 02-B19 | [currency_objects.py:421](../../../src/models/model_objects/currency_objects.py#L421) | High | S |
 | [ ] | **2.15** Read amounts without a locale (found during 3.3) | 05-L15, 5.3 | [helper_functions.py:18](../../../src/views/utilities/helper_functions.py#L18) | High | S |
+| [ ] | **2.17** Close the main window before the app exits (from a crash report; 2.16 is used in `tests/stress-data`) | 04-B17 | [main_view.py:232](../../../src/views/main_view.py#L232), [main_presenter.py:115](../../../src/presenters/main_presenter.py#L115) | Medium | S |
 
 ## 6. Phase 3: broad test coverage
 

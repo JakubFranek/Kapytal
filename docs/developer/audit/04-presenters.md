@@ -38,6 +38,7 @@ Effort: S = under half a day, M = 1-2 days, L = longer.
 | B14 | Deleting an expense together with its refund can fail | Confirmed | Low | S |
 | B15 | Changing an open payee, tag or category form after an exchange rate went missing quits the app | Confirmed | Medium | S-M |
 | B16 | An exchange rate or security without data stops the payee, category and asset type reports | Confirmed | Medium | S |
+| B17 | Quitting leaves the main window open, so the app often crashes while it exits | Confirmed (reproduced) | Medium | S |
 
 Section 3 lists smaller bugs, section 4 performance and section 5 elegance.
 
@@ -218,6 +219,44 @@ The other reports open, but pass NaN to their charts. Qt then ignores these poin
 
 **Fix:** handle NaN in these places as [account_tree_model.py:425](../../../src/view_models/account_tree_model.py#L425) does: a neutral color, last when sorting, and left out of the charts. Then remove `UNKNOWN_AMOUNT_BUGS` from [test_forms_and_reports.py](../../../tests/presenters/test_forms_and_reports.py).
 
+### B17. The app often crashes while it exits
+
+**Confirmed, reproduced. Risk:** Medium (a crash on almost every second exit, but nothing is lost: saving is finished or was declined by then). **Effort:** S. Found from a crash report on 2026-12-30. Line numbers in this finding refer to `baa5eb1`.
+
+The main window never closes when the user quits. The X button and File > Quit ([main_view.py:329](../../../src/views/main_view.py#L329)) both call `close()`, and then:
+
+1. `closeEvent` emits `signal_exit` and waits for `_quit` to finish ([main_view.py:232-237](../../../src/views/main_view.py#L232-L237)).
+2. `_quit` allows closing and calls `QApplication.quit()` ([main_presenter.py:113-117](../../../src/presenters/main_presenter.py#L113-L117)), which asks all windows to close.
+3. The main window is already handling a close event, so Qt skips it and reports success. The event loop ends.
+4. Back in `closeEvent`, `event.ignore()` keeps the window open.
+
+`main()` then returns with a visible window. When Python exits, PyQt deletes the remaining objects in no fixed order. `AccountTreeModel` has no parent ([account_tree_presenter.py:164](../../../src/presenters/widget/account_tree_presenter.py#L164)), so it can be deleted before the window. Deleting a visible window hides it first, which makes the account tree measure its columns through a proxy whose source model is gone: segmentation fault in `QSortFilterProxyModel::mapToSource`.
+
+Measured by running the real `main()` with the basic demo file (offscreen, PyQt 6.12.1), with the dialogs answered automatically:
+
+| Case | Window visible after `exec()` | Crashes |
+|---|---|---:|
+| Closed with X, unsaved changes, answer No | Yes | 12 of 25 |
+| File > Quit, unsaved changes, answer No | Yes | 8 of 15 |
+| Closed with X, no changes | Yes | 4 of 10 |
+| `signal_exit` emitted outside `closeEvent` | No | 0 of 25 |
+| Closed with X, with the fix below | No | 0 of 25 |
+| Model deleted before the window, on purpose | Yes | 5 of 5 |
+| Window deleted before the model, on purpose | Yes | 0 of 5 |
+
+- **Not a regression of phase 1 or 2.** The commit before `73f15e1`, which last changed quitting, crashed in 6 of 15 runs. Editing or moving accounts beforehand is not needed.
+- **Not affected:** Quit in the welcome dialog and "save, then quit" call `_quit` outside `closeEvent` (by reading).
+- **Why no test found it:** [test_main_window_closes_only_when_confirmed](../../../tests/presenters/test_main_presenter.py#L122) emits `signal_exit` directly instead of closing the window.
+
+**Fix:** let `closeEvent` finish before quitting starts:
+
+```python
+event.ignore()
+QTimer.singleShot(0, self.signal_exit.emit)
+```
+
+`_quit` can then close the window normally. `test_quit_refused_by_another_window` expects the question immediately after `close()`, so it has to wait for the event loop. Giving the model a parent would not be enough, because the window would still be open at exit.
+
 ## 3. Smaller issues
 
 | ID | Where | Issue | Risk | Effort |
@@ -387,7 +426,7 @@ Risk: Low. Effort: S.
 | 1 | Busy dialog helper with error handling in all reports; calculate before the reset in forms | B1, 5.1 | S |
 | 2 | Parse the CSV first; reject transfers between currencies; report row numbers | B2, B3, B10, L4 | S-M |
 | 4 | Read account state from the filter, not the form; reset the filter on load | B6-B9, P3 | M |
-| 6 | Independent small fixes | B11, B14, B16, L1-L3, L5-L13 | S |
+| 6 | Independent small fixes | B11, B14, B16, B17, L1-L3, L5-L13 | S |
 | 7 | Refresh hidden forms only when opened; remove double refreshes | P1, P4 | S-M |
 | 8 | Share the transaction table logic; add callbacks to `show_data`; free closed reports | 5.2, P2 | M |
 | 9 | Remaining clean-ups | 5.3-5.10, P5 | M |
@@ -402,3 +441,4 @@ The fixtures in [tests/presenters/conftest.py](../../../tests/presenters/conftes
 4. The net worth chart total equals the sum of the checked accounts when a group is partly checked.
 5. Each report and form opens, or shows a message, when an exchange rate is missing.
 6. Deleting an expense and its refund works in either order.
+7. The main window is hidden after `close()` is confirmed, with `quit` replaced by a function that calls `view.close()` (B17).
