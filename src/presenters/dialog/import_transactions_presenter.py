@@ -67,7 +67,7 @@ class ImportTransactionsDialogPresenter(TransactionDialogPresenter):
 
         path_transaction_data = Path(self._dialog.path_transaction_data)
         path_import_profile = Path(self._dialog.path_import_profile)
-        path_payee_map = Path(self._dialog.path_payee_mapping)
+        path_payee_map = self._dialog.path_payee_mapping
 
         if not path_transaction_data.exists():
             display_error_message(
@@ -78,7 +78,7 @@ class ImportTransactionsDialogPresenter(TransactionDialogPresenter):
 
         try:
             profile_dict = _read_json(path_import_profile)
-            payee_map = _read_json(path_payee_map)
+            payee_map = _read_json(Path(path_payee_map)) if path_payee_map else {}
             column_dict = profile_dict["columns"]
             csv_rows = _read_csv(path_transaction_data, profile_dict)
         except Exception as exception:
@@ -156,41 +156,47 @@ class ImportTransactionsDialogPresenter(TransactionDialogPresenter):
     ) -> bool:
         """Adds all rows, or none of them if any row is refused."""
 
-        n_before = len(self._record_keeper.transactions)
-        for line, row in rows:
-            try:
-                if row.iban_account_path:
-                    # IBAN account found, this is going to be a Cash Transfer
-                    self._add_cash_transfer(
-                        description=row.description,
-                        datetime_=row.datetime_,
-                        amount=row.amount,
-                        currency=currency,
-                        cash_account_path=account_path,
-                        iban_account_path=row.iban_account_path,
-                        tag=row.tag,
-                    )
-                else:
-                    # IBAN account not found, this is going to be a Cash Transaction
-                    self._add_cash_transaction(
-                        description=row.description,
-                        datetime_=row.datetime_,
-                        amount=row.amount,
-                        currency=currency,
-                        cash_account_path=account_path,
-                        payee=row.payee,
-                        category=row.category,
-                        tag=row.tag,
-                    )
-            except Exception as exception:
-                logging.exception(f"Adding line {line} failed, import is reverted")
-                added = self._record_keeper.transactions[n_before:]
-                self._record_keeper.remove_transactions([t.uuid for t in added])
-                # New Payees, Categories and Tags are not removed
-                self.event_data_changed()
-                _display_row_errors([_describe_error(line, exception)])
-                return False
+        line = 0  # the line being added, needed for the error message
+        try:
+            with self._record_keeper.removing_new_items_on_error():
+                n_before = len(self._record_keeper.transactions)
+                try:
+                    for line, row in rows:  # noqa: B007
+                        self._add_row(row, currency, account_path)
+                except Exception:
+                    added = self._record_keeper.transactions[n_before:]
+                    self._record_keeper.remove_transactions([t.uuid for t in added])
+                    raise
+        except Exception as exception:
+            logging.exception(f"Adding line {line} failed, import is reverted")
+            _display_row_errors([_describe_error(line, exception)])
+            return False
         return True
+
+    def _add_row(self, row: _Row, currency: Currency, account_path: str) -> None:
+        if row.iban_account_path:
+            # IBAN account found, this is going to be a Cash Transfer
+            self._add_cash_transfer(
+                description=row.description,
+                datetime_=row.datetime_,
+                amount=row.amount,
+                currency=currency,
+                cash_account_path=account_path,
+                iban_account_path=row.iban_account_path,
+                tag=row.tag,
+            )
+        else:
+            # IBAN account not found, this is going to be a Cash Transaction
+            self._add_cash_transaction(
+                description=row.description,
+                datetime_=row.datetime_,
+                amount=row.amount,
+                currency=currency,
+                cash_account_path=account_path,
+                payee=row.payee,
+                category=row.category,
+                tag=row.tag,
+            )
 
     def _get_account_from_iban(self, iban: str) -> CashAccount | None:
         for account in self._record_keeper.cash_accounts:

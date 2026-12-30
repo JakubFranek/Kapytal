@@ -653,6 +653,7 @@ class TransactionsPresenter:
         if len(self._record_keeper.transactions) <= 1:
             self.resize_table_to_contents()
         self._update_number_of_shown_transactions()
+        self._update_selected_transactions_amount(self._model.get_selected_items())
         self.event_data_changed()
 
     def _update_number_of_shown_transactions(self) -> None:
@@ -694,9 +695,9 @@ class TransactionsPresenter:
             self._view.set_column_visibility(
                 column, show=column not in COLUMNS_HIDDEN_BY_DEFAULT
             )
+        self._view.auto_column_visibility = True
         self._update_table_columns()
         self._view.reset_column_order()
-        self._view.auto_column_visibility = True
 
     def _copy_uuids(self) -> None:
         selected_transactions = self._model.get_selected_items()

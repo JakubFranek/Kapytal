@@ -276,11 +276,8 @@ class CashTransactionDialogPresenter(TransactionDialogPresenter):
 
     def _edit_cash_transactions(self, transactions: Sequence[CashTransaction]) -> None:
         uuids = [transaction.uuid for transaction in transactions]
-        change_type = any(
-            transaction.type_ != transactions[0].type_ for transaction in transactions
-        )
-
         type_ = self._dialog.type_
+        change_type = any(transaction.type_ != type_ for transaction in transactions)
         account = self._dialog.account_path
         payee = self._dialog.payee
 

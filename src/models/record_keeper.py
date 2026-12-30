@@ -347,7 +347,7 @@ class RecordKeeper:
         tag_name_amount_pairs: Collection[tuple[str, Decimal]],
     ) -> None:
         account = self.get_account(account_path, CashAccount)
-        with self._removing_new_items_on_error():
+        with self.removing_new_items_on_error():
             payee = self.get_or_make_attribute(payee_name, AttributeType.PAYEE)
 
             tag_amount_pairs = self._create_tag_amount_pairs(
@@ -432,7 +432,7 @@ class RecordKeeper:
         refunded_account = self.get_account(refunded_account_path, CashAccount)
 
         category_type = CategoryType.EXPENSE
-        with self._removing_new_items_on_error():
+        with self.removing_new_items_on_error():
             category_amount_pairs = self._create_category_amount_pairs(
                 category_path_amount_pairs, category_type, refunded_account.currency
             )
@@ -564,7 +564,7 @@ class RecordKeeper:
         else:
             account = None
 
-        with self._removing_new_items_on_error():
+        with self.removing_new_items_on_error():
             if payee_name is not None:
                 payee = self.get_or_make_attribute(payee_name, AttributeType.PAYEE)
             else:
@@ -750,7 +750,7 @@ class RecordKeeper:
         else:
             account = None
 
-        with self._removing_new_items_on_error():
+        with self.removing_new_items_on_error():
             if payee_name is not None:
                 payee = self.get_or_make_attribute(payee_name, AttributeType.PAYEE)
             else:
@@ -1165,7 +1165,7 @@ class RecordKeeper:
                 "Tags of refunds and of refunded CashTransactions cannot be changed."
             )
 
-        with self._removing_new_items_on_error():
+        with self.removing_new_items_on_error():
             tags = [
                 self.get_or_make_attribute(tag_name, AttributeType.TAG)
                 for tag_name in tag_names
@@ -1969,7 +1969,7 @@ class RecordKeeper:
                 )
 
     @contextmanager
-    def _removing_new_items_on_error(self) -> Generator[None]:
+    def removing_new_items_on_error(self) -> Generator[None]:
         """If an error is raised within the context, removes Payees, Tags and
         Categories which were created there. They must not be used by any
         Transaction at that point."""

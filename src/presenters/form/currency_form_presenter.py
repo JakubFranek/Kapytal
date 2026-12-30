@@ -318,6 +318,19 @@ class CurrencyFormPresenter:
         else:
             date_edited = False
 
+        if (
+            date_edited
+            and date_ in exchange_rate.rate_history
+            and not ask_yes_no_question(
+                self._dialog,
+                f"There already is a value on "
+                f"{date_.strftime(user_settings.settings.general_date_format)}. "
+                "Replace it?",
+                "Overwrite data point?",
+            )
+        ):
+            return
+
         logging.info(f"Setting ExchangeRate {exchange_rate_code}: {value!s} on {date_}")
         try:
             exchange_rate.set_rate(date_, value)
