@@ -11,6 +11,7 @@ from hypothesis import strategies as st
 from src.models.model_objects.cash_objects import CashAccount
 from src.models.model_objects.currency_objects import CashAmount, Currency, ExchangeRate
 from src.models.model_objects.security_objects import (
+    CostBasis,
     Security,
     SecurityAccount,
     SecurityTransaction,
@@ -1511,3 +1512,17 @@ def test_total_gain_is_exact(data: st.DataObject) -> None:
     for account_stats in stats.account_stats:
         cost = account_stats.cost_basis_unrealized_native.value_normalized
         assert cost * account_stats.shares_owned >= 0
+
+
+def test_cost_basis_with_unknown_exchange_rate() -> None:
+    """An unknown cost affects the average only until the shares are gone."""
+
+    currency = Currency("EUR", 2)
+    cost = CostBasis(currency)
+    cost.buy(Decimal(1), CashAmount("NaN", currency))
+    assert cost.average.is_nan()
+    cost.sell(Decimal(1), CashAmount(5, currency))
+    cost.buy(Decimal(1), CashAmount(5, currency))
+
+    assert cost.average == CashAmount(5, currency)
+    assert cost.realized.is_nan()

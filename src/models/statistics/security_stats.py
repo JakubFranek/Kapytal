@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 from datetime import date, datetime
 from decimal import Decimal
-lazy from collections.abc import Collection
+lazy from collections.abc import Collection, Iterable
 
 from pyxirr import InvalidPaymentsError, xirr
 from src.models.model_objects.currency_objects import (
@@ -10,6 +10,7 @@ from src.models.model_objects.currency_objects import (
     Currency,
 )
 from src.models.model_objects.security_objects import (
+    CostBasis,
     Security,
     SecurityAccount,
     SecurityRelatedTransaction,
@@ -114,13 +115,14 @@ class SecurityStats(SecurityStatsItem):
         self.price_market_native = security.price
         self.price_market_base = _safe_convert(security.price, base_currency)
 
-        # account averages cannot be used, as they include transferred shares
-        self.price_avg_buy_native = _calculate_average_buy_price(
-            self.transactions, security.currency
+        cost_native = _sum_costs(
+            (stats.cost_native for stats in self.account_stats), security.currency
         )
-        self.price_avg_buy_base = _calculate_average_buy_price(
-            self.transactions, base_currency
+        cost_base = _sum_costs(
+            (stats.cost_base for stats in self.account_stats), base_currency
         )
+        self.price_avg_buy_native = cost_native.average
+        self.price_avg_buy_base = cost_base.average
         self.price_avg_sell_native = _average_of_sum_of_attribute_products(
             "price_avg_sell_native",
             "shares_sold",
@@ -154,12 +156,8 @@ class SecurityStats(SecurityStatsItem):
         self.value_current_base = self.price_market_base * self.shares_owned
         self.value_sold_native = self.price_avg_sell_native * self.shares_sold
         self.value_sold_base = self.price_avg_sell_base * self.shares_sold
-        self.value_bought_native = _zero_if_nan(
-            self.price_avg_buy_native * self.shares_bought
-        )
-        self.value_bought_base = _zero_if_nan(
-            self.price_avg_buy_base * self.shares_bought
-        )
+        self.value_bought_native = _zero_if_nan(cost_native.bought)
+        self.value_bought_base = _zero_if_nan(cost_base.bought)
         self.value_dividend_native = (
             self.amount_avg_dividend_native * self.shares_paid_dividend
         )
@@ -167,30 +165,18 @@ class SecurityStats(SecurityStatsItem):
             self.amount_avg_dividend_base * self.shares_paid_dividend
         )
 
-        self.cost_basis_unrealized_native = _zero_if_nan(
-            self.shares_owned * self.price_avg_buy_native
-        )
-        self.cost_basis_unrealized_base = _zero_if_nan(
-            self.shares_owned * self.price_avg_buy_base
-        )
-        self.cost_basis_realized_native = _zero_if_nan(
-            self.shares_sold * self.price_avg_buy_native
-        )
-        self.cost_basis_realized_base = _zero_if_nan(
-            self.shares_sold * self.price_avg_buy_base
-        )
-        self.cost_basis_dividend_native = _zero_if_nan(
-            self.shares_bought * self.price_avg_buy_native
-        )
-        self.cost_basis_dividend_base = _zero_if_nan(
-            self.shares_bought * self.price_avg_buy_base
-        )
+        self.cost_basis_unrealized_native = _zero_if_nan(cost_native.held)
+        self.cost_basis_unrealized_base = _zero_if_nan(cost_base.held)
+        self.cost_basis_realized_native = _zero_if_nan(cost_native.realized)
+        self.cost_basis_realized_base = _zero_if_nan(cost_base.realized)
+        self.cost_basis_dividend_native = _zero_if_nan(cost_native.bought)
+        self.cost_basis_dividend_base = _zero_if_nan(cost_base.bought)
 
         self.gain_unrealized_native = _zero_if_nan(
-            self.shares_owned * (self.price_market_native - self.price_avg_buy_native)
+            self.value_current_native - cost_native.held
         )
         self.gain_unrealized_base = _zero_if_nan(
-            self.shares_owned * (self.price_market_base - self.price_avg_buy_base)
+            self.value_current_base - cost_base.held
         )
         self.return_pct_unrealized_native = _calculate_return_percentage(
             nom=self.gain_unrealized_native,
@@ -202,23 +188,20 @@ class SecurityStats(SecurityStatsItem):
         )
 
         self.gain_realized_native = _zero_if_nan(
-            self.shares_sold * (self.price_avg_sell_native - self.price_avg_buy_native)
-            + self.value_dividend_native
+            self.value_sold_native - cost_native.realized + self.value_dividend_native
         )
         self.gain_realized_base = _zero_if_nan(
-            self.shares_sold * (self.price_avg_sell_base - self.price_avg_buy_base)
-            + self.value_dividend_base
+            self.value_sold_base - cost_base.realized + self.value_dividend_base
         )
         self.return_pct_realized_native = _calculate_return_percentage(
-            nom=self.shares_sold
-            * (self.price_avg_sell_native - self.price_avg_buy_native),
+            nom=self.value_sold_native - cost_native.realized,
             denom=self.cost_basis_realized_native,
         ) + _calculate_return_percentage(
             nom=self.value_dividend_native,
             denom=self.cost_basis_dividend_native,
         )
         self.return_pct_realized_base = _calculate_return_percentage(
-            nom=self.shares_sold * (self.price_avg_sell_base - self.price_avg_buy_base),
+            nom=self.value_sold_base - cost_base.realized,
             denom=self.cost_basis_realized_base,
         ) + _calculate_return_percentage(
             nom=self.value_dividend_base,
@@ -294,12 +277,10 @@ class SecurityAccountStats(SecurityStatsItem):
 
         self.price_market_native = security.price
         self.price_market_base = _safe_convert(security.price, base_currency)
-        self.price_avg_buy_native = account.get_average_amount_per_share(
-            security, type_=SecurityTransactionType.BUY
-        )
-        self.price_avg_buy_base = account.get_average_amount_per_share(
-            security, currency=base_currency, type_=SecurityTransactionType.BUY
-        )
+        self.cost_native = account.get_cost_basis(security, security.currency)
+        self.cost_base = account.get_cost_basis(security, base_currency)
+        self.price_avg_buy_native = self.cost_native.average
+        self.price_avg_buy_base = self.cost_base.average
         self.price_avg_sell_native = account.get_average_amount_per_share(
             security, type_=SecurityTransactionType.SELL
         )
@@ -325,12 +306,8 @@ class SecurityAccountStats(SecurityStatsItem):
         )
         self.value_sold_native = self.shares_sold * self.price_avg_sell_native
         self.value_sold_base = self.shares_sold * self.price_avg_sell_base
-        self.value_bought_native = _zero_if_nan(
-            self.shares_bought * self.price_avg_buy_native
-        )
-        self.value_bought_base = _zero_if_nan(
-            self.shares_bought * self.price_avg_buy_base
-        )
+        self.value_bought_native = _zero_if_nan(self.cost_native.bought)
+        self.value_bought_base = _zero_if_nan(self.cost_base.bought)
         self.value_dividend_native = (
             self.shares_paid_dividend * self.amount_avg_dividend_native
         )
@@ -338,14 +315,12 @@ class SecurityAccountStats(SecurityStatsItem):
             self.shares_paid_dividend * self.amount_avg_dividend_base
         )
 
-        self.cost_basis_unrealized_native = (
-            self.shares_owned * self.price_avg_buy_native
-        )
-        self.cost_basis_unrealized_base = self.shares_owned * self.price_avg_buy_base
-        self.cost_basis_realized_native = self.shares_sold * self.price_avg_buy_native
-        self.cost_basis_realized_base = self.shares_sold * self.price_avg_buy_base
-        self.cost_basis_dividend_native = self.shares_bought * self.price_avg_buy_native
-        self.cost_basis_dividend_base = self.shares_bought * self.price_avg_buy_base
+        self.cost_basis_unrealized_native = self.cost_native.held
+        self.cost_basis_unrealized_base = self.cost_base.held
+        self.cost_basis_realized_native = self.cost_native.realized
+        self.cost_basis_realized_base = self.cost_base.realized
+        self.cost_basis_dividend_native = self.cost_native.bought
+        self.cost_basis_dividend_base = self.cost_base.bought
         self.cost_basis_total_native = (
             self.cost_basis_unrealized_native + self.cost_basis_realized_native
         )
@@ -354,10 +329,10 @@ class SecurityAccountStats(SecurityStatsItem):
         )
 
         self.gain_unrealized_native = _zero_if_nan(
-            self.shares_owned * (self.price_market_native - self.price_avg_buy_native)
+            self.value_current_native - self.cost_native.held
         )
         self.gain_unrealized_base = _zero_if_nan(
-            self.shares_owned * (self.price_market_base - self.price_avg_buy_base)
+            self.value_current_base - self.cost_base.held
         )
         self.return_pct_unrealized_native = _calculate_return_percentage(
             nom=self.gain_unrealized_native,
@@ -369,23 +344,22 @@ class SecurityAccountStats(SecurityStatsItem):
         )
 
         self.gain_realized_native = _zero_if_nan(
-            self.shares_sold * (self.price_avg_sell_native - self.price_avg_buy_native)
+            self.value_sold_native
+            - self.cost_native.realized
             + self.value_dividend_native
         )
         self.gain_realized_base = _zero_if_nan(
-            self.shares_sold * (self.price_avg_sell_base - self.price_avg_buy_base)
-            + self.value_dividend_base
+            self.value_sold_base - self.cost_base.realized + self.value_dividend_base
         )
         self.return_pct_realized_native = _calculate_return_percentage(
-            nom=self.shares_sold
-            * (self.price_avg_sell_native - self.price_avg_buy_native),
+            nom=self.value_sold_native - self.cost_native.realized,
             denom=self.cost_basis_realized_native,
         ) + _calculate_return_percentage(
             nom=self.value_dividend_native,
             denom=self.cost_basis_dividend_native,
         )
         self.return_pct_realized_base = _calculate_return_percentage(
-            nom=self.shares_sold * (self.price_avg_sell_base - self.price_avg_buy_base),
+            nom=self.value_sold_base - self.cost_base.realized,
             denom=self.cost_basis_realized_base,
         ) + _calculate_return_percentage(
             nom=self.value_dividend_base,
@@ -593,11 +567,14 @@ def calculate_irr(
 
     currency = currency or security.currency
 
+    sent_costs: dict[SecurityTransfer, CashAmount] = {}
+    for sender in {t.sender for t in transactions if isinstance(t, SecurityTransfer)}:
+        sent_costs |= sender.get_cost_basis(security, currency).sent
+
     dates: list[date] = []
     cashflows: list[Decimal] = []
     for transaction in transactions:
         _date = transaction.date_
-        _datetime = transaction.datetime_
 
         if isinstance(transaction, SecurityTransaction):
             amount = _safe_convert(
@@ -606,10 +583,7 @@ def calculate_irr(
         else:
             if transaction.sender in _accounts and transaction.recipient in _accounts:
                 continue
-            avg_price = transaction.sender.get_average_amount_per_share(
-                security, _datetime, currency
-            )
-            amount = avg_price.value_normalized * transaction.shares
+            amount = sent_costs[transaction].value_normalized
             if transaction.recipient in _accounts:
                 amount = -amount
 
@@ -777,21 +751,14 @@ def _average_of_sum_of_attribute_products(
     return _sum_of_products / denom
 
 
-def _calculate_average_buy_price(
-    transactions: Collection[SecurityRelatedTransaction], currency: Currency
-) -> CashAmount:
-    total_shares = Decimal(0)
-    total_price = currency.zero_amount
-    for transaction in transactions:
-        if (
-            isinstance(transaction, SecurityTransaction)
-            and transaction.type_ == SecurityTransactionType.BUY
-        ):
-            total_shares += transaction.shares
-            total_price += transaction.shares * _safe_convert(
-                transaction.amount_per_share, currency, transaction.date_
-            )
-    return _safe_division(total_price, total_shares)
+def _sum_costs(costs: Iterable[CostBasis], currency: Currency) -> CostBasis:
+    total = CostBasis(currency)
+    for cost in costs:
+        total.shares += cost.shares
+        total.bought += cost.bought
+        total.held += cost.held
+        total.realized += cost.realized
+    return total
 
 
 def _zero_if_nan(value: CashAmount) -> CashAmount:
