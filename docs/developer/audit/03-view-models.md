@@ -1,6 +1,6 @@
 # Audit 3: src/view_models
 
-2026-12-19, branch `refactor/chronological-key` at `800110d`. Updated 2026-12-29 after phase 1 of the [plan](07-plan.md), `develop` at `235c97c`: all findings below are still open, and line numbers refer to that commit.
+2026-12-19, branch `refactor/chronological-key` at `800110d`. Updated 2026-12-30 after steps 2.1 to 2.11 and phase 3 of the [plan](07-plan.md), `develop` at `45a223f`; line numbers refer to that commit. Fixed findings have been removed, so some IDs are missing.
 
 **Scope:** [src/view_models/](../../../src/view_models/), mainly the transaction table, its filter proxy and the account tree. The other models were read more quickly. This covers most of backlog item 8 of the [architecture map](00-architecture-map.md).
 
@@ -19,11 +19,6 @@ Effort: S = under half a day, M = 1-2 days, L = longer.
 
 | ID | Finding | Confidence | Risk | Effort |
 |---|---|---|---|---|
-| B1 | Hiding the Date column breaks selection; edit or delete then quits the app | Confirmed (Qt) | High | S |
-| B2 | Sorting by Balance quits the app unless exactly one cash account is checked | Confirmed | High | S |
-| B3 | Sorting by base amount quits the app if an exchange rate is missing | Confirmed | High | S |
-| B4 | Account changes process UI events while the tree model is half updated | Lead | High | S-M |
-| B5 | Sorting by Shares or Price per Share gives a wrong order | Confirmed | Medium | S |
 | B6 | An account group can show an outdated native balance | Confirmed | Medium | S |
 | B7 | "Select all accounts below" also selects accounts in other groups | Confirmed | Medium | S |
 | B8 | Dividend columns are never shown in the securities overview | Confirmed | Medium | S |
@@ -32,78 +27,9 @@ Effort: S = under half a day, M = 1-2 days, L = longer.
 
 Section 4 lists smaller bugs, section 5 performance and section 6 elegance.
 
-**Start with B1-B3.** Each is a fix of a few lines for a crash that can lose unsaved work. The B1 fix also removes the most wasteful code in the table (P1).
+The crashes when sorting, selecting and changing accounts were fixed in phase 2. B6 to B9 already have tests, which are marked as expected failures.
 
 ## 3. Bugs
-
-### B1. Hiding the Date column breaks selection
-
-**Confirmed (Qt). Risk:** High. **Effort:** S.
-
-`get_selected_items` ([transaction_table_model.py:216-223](../../../src/view_models/transaction_table_model.py#L216-L223)) keeps only indexes with `column() == 0`, the Date column. `QTableView.selectedIndexes()` leaves out hidden columns, and the header menu lets the user hide Date. The selection then always looks empty.
-
-The actions stay enabled, because `set_actions` uses the selection *model*, which includes hidden columns ([transaction_table_widget.py:195](../../../src/views/widgets/transaction_table_widget.py#L195)). As a result:
-
-- Double-click or Edit raises `InvalidOperationError` ([transactions_presenter.py:483](../../../src/presenters/widget/transactions_presenter.py#L483)).
-- Delete raises `ValueError` ([L429](../../../src/presenters/widget/transactions_presenter.py#L429)).
-- Neither is caught, so both quit the app.
-
-**Fix** (also solves P1):
-
-```python
-indexes = self._view.selectionModel().selectedRows()
-```
-
-### B2. Sorting by Balance quits the app
-
-**Confirmed. Risk:** High. **Effort:** S.
-
-When there is no balance to show, `_get_account_balance` returns `CashAmount("-inf", ...)` ([transaction_table_model.py:638-651](../../../src/view_models/transaction_table_model.py#L638-L651)). The sort code then reads `value_normalized` ([L399-L401](../../../src/view_models/transaction_table_model.py#L399-L401)), which handles NaN but not infinity: `get_decimal_exponent` raises `TypeError` ([currency_objects.py:489-500](../../../src/models/model_objects/currency_objects.py#L489-L500), [number_utils.py:4-8](../../../src/utilities/number_utils.py#L4-L8)).
-
-**Likely way to hit it:** check a single cash account, sort by Balance, then check a second account. The column is hidden automatically, but the proxy still sorts by it.
-
-**Fix:** let `_get_account_balance` return `CashAmount | None`. Return `float("-inf")` for sorting, `""` for display and no colour when it is `None`. `_get_account_balance_string` can then reuse it instead of repeating the same conditions (L653-L667).
-
-### B3. Sorting by base amount quits the app if a rate is missing
-
-**Confirmed. Risk:** High. **Effort:** S.
-
-The displayed text handles `ConversionFactorNotFoundError` and shows "Error!" ([transaction_table_model.py:566-572](../../../src/view_models/transaction_table_model.py#L566-L572)). The sort value does the same conversion without handling it ([L589-L592](../../../src/view_models/transaction_table_model.py#L589-L592)).
-
-**Fix:** catch the same exception and return `float("-inf")`.
-
-### B4. UI events are processed while the account tree is half updated
-
-**Lead. Risk:** High (possible crash). **Effort:** S-M.
-
-Adding, moving and removing accounts all follow this pattern ([account_tree_presenter.py:151-153](../../../src/presenters/widget/account_tree_presenter.py#L151-L153), [cash_account_dialog_presenter.py:120-122](../../../src/presenters/dialog/cash_account_dialog_presenter.py#L120-L122), [169-177](../../../src/presenters/dialog/cash_account_dialog_presenter.py#L169-L177)):
-
-```text
-beginRemoveRows
-  update_model_data()                    tree data already changed
-    → _check_state_changed
-      → transaction filter changes
-        → busy dialog + processEvents()  UI may repaint here
-endRemoveRows                            proxy finds out only now
-```
-
-A repaint at that moment uses the proxy's old row mapping on the new tree. `index()` can then raise `IndexError` ([account_tree_model.py:270](../../../src/view_models/account_tree_model.py#L270)). An old index may also point to a deleted node: PyQt's `createIndex` does not keep the object alive, so this could be a segmentation fault.
-
-It happens only when the account filter really changes, for example when adding or removing a checked account while some others are unchecked. That would make it look random.
-
-**Fix:** never notify other code between `begin...` and `end...`. `update_model_data` already accepts `trigger_check_state_changed=False`, and `load_record_keeper` uses it. Use it here too, and call `_check_state_changed()` after the `post_...` call.
-
-### B5. Sorting by Shares or Price per Share gives a wrong order
-
-**Confirmed. Risk:** Medium. **Effort:** S.
-
-```python
-return float(shares) if shares else float("-inf")
-```
-
-Rows without shares have `Decimal("NaN")`, and `bool(Decimal("NaN"))` is `True`. The sort value is therefore NaN, not `-inf` ([transaction_table_model.py:377-384](../../../src/view_models/transaction_table_model.py#L377-L384)). Every comparison with NaN is false, so the order of *all* rows becomes unreliable, not just those without shares.
-
-**Fix:** test `shares.is_finite()` in both places. The shares tooltip shows "NaN" for the same reason ([L411-L413](../../../src/view_models/transaction_table_model.py#L411-L413)).
 
 ### B6. Account group shows an outdated native balance
 
@@ -163,16 +89,13 @@ The screen often looks right anyway, because `refresh_view` repaints it. Only th
 
 | ID | Where | Issue | Risk | Effort |
 |---|---|---|---|---|
-| L1 | [transactions_presenter.py:662-667](../../../src/presenters/widget/transactions_presenter.py#L662-L667) | If a conversion fails, "N/A" is set and then overwritten by the incomplete total. A `return` is missing, so a **wrong total is shown**. | Medium | S |
 | L2 | [account_tree_model.py:217-229](../../../src/view_models/account_tree_model.py#L217-L229) | Group check boxes are not recalculated when accounts are added, moved or removed. A new (checked) account in an unchecked group leaves the group unchecked. | Low-Medium | S |
 | L3 | [account_tree_model.py:387](../../../src/view_models/account_tree_model.py#L387) | `isExpanded` gets a source index, but the view uses the proxy, so the open folder icon never appears. [checkable_account_tree_model.py:222](../../../src/view_models/checkable_account_tree_model.py#L222) does it correctly with `mapFromSource`. | Low | S |
 | L4 | [periodic_category_stats_tree_model.py:320](../../../src/view_models/periodic_category_stats_tree_model.py#L320), [L348](../../../src/view_models/periodic_category_stats_tree_model.py#L348) | Total rows are recognised by row number without checking the level. A subcategory with the same number under its parent gets a "Σ" and bold text. Store `is_total` on `RowObject`. | Low | S |
 | L5 | [transactions_presenter.py:259](../../../src/presenters/widget/transactions_presenter.py#L259) | Search covers hidden columns, including UUID and creation time. Searching "12" matches many unrelated rows. | Medium | S-M, see P2 |
 | L6 | [transaction_table_form_presenter.py:162-167](../../../src/presenters/form/transaction_table_form_presenter.py#L162-L167) | The native amount column ignores security transactions; the main table includes them. A list with only foreign buys hides it. | Low | S |
-| L7 | [import_transactions_presenter.py:132](../../../src/presenters/dialog/import_transactions_presenter.py#L132) | If the first imported row fails, `pre_add(0)` reports an invalid insert range. Skip the model update when nothing was added. | Low | S |
 | L8 | [category_form_presenter.py:191](../../../src/presenters/form/category_form_presenter.py#L191) | Decides whether to move using the *requested* index; the account dialogs use the actual one. If they differ, `beginMoveRows` can refuse the move, but `endMoveRows` still runs. Its return value is never checked. | Low | S |
 | L9 | [checkable_list_model.py:83-99](../../../src/view_models/checkable_list_model.py#L83-L99), [quotes_update_table_model.py:127](../../../src/view_models/quotes_update_table_model.py#L127) | `setData` changes a check box without emitting `dataChanged`, which Qt requires. | Low | S |
-| L10 | [account_tree_model.py:270](../../../src/view_models/account_tree_model.py#L270) and the same line in all tree models | `index()` raises `IndexError` for an invalid row; Qt expects an empty index. Starting with `if not self.hasIndex(row, column, parent): return QModelIndex()` also makes B4 less dangerous. | Low | S |
 | L11 | Most models | `parent: QModelIndex = ...` really passes `Ellipsis`, so `rowCount()` without arguments fails in the tree models. Use `parent: QModelIndex = QModelIndex()`. | Low | S |
 | L12 | [type_filter_presenter.py:79](../../../src/presenters/form/transaction_filter/type_filter_presenter.py#L79) | Passes `(name, icon)` pairs as checked items instead of names. Harmless today, because the default filter overwrites it. | Low | S |
 
@@ -182,7 +105,6 @@ Costs are estimated from the code for 100,000 transactions. Measure before and a
 
 | ID | Finding | Gain | Effort |
 |---|---|---|---|
-| P1 | Selection handles every cell, not every row | High | S |
 | P2 | Each key typed in the search box reads up to 17 columns of every row | High | S, then M |
 | P3 | Sorting recalculates sort values on every comparison | High | S-M |
 | P4 | Finding a transaction's row is a linear search | Medium | S |
@@ -191,12 +113,6 @@ Costs are estimated from the code for 100,000 transactions. Measure before and a
 | P7 | Adding or editing a refund refreshes everything twice | Medium | S |
 | P8 | The checkable models do quadratic work on every data change | Low-Medium | S |
 | P9 | Transfers raise and catch an exception for every amount cell | Low-Medium | S |
-
-### P1. Selection
-
-With up to 17 columns, Ctrl+A yields up to 1.7 million indexes. [get_selected_items](../../../src/view_models/transaction_table_model.py#L216-L223) maps each through two proxies in Python and only then drops all but column 0. `set_actions` builds the same list again ([transaction_table_widget.py:195-196](../../../src/views/widgets/transaction_table_widget.py#L195-L196)). All this runs on every selection change.
-
-**Fix:** use `selectedRows()` as in B1, and pass the number of selected rows to `set_actions`.
 
 ### P2. Search
 
@@ -234,7 +150,7 @@ If this is not enough, sort `_transactions` in Python with `sorted(key=...)` and
 
 Each deleted row triggers a linear lookup, new copies of the transaction list and a selection update ([transactions_presenter.py:440-456](../../../src/presenters/widget/transactions_presenter.py#L440-L456)). The selection update processes all rows that are still selected.
 
-**Fix:** for more than a few transactions, delete them all from `RecordKeeper`, then reset the model once. P1 and P4 already help a lot, so do those first.
+**Fix:** for more than a few transactions, delete them all from `RecordKeeper`, then reset the model once. P4 already helps, so do it first.
 
 ### P6. Visible transactions
 
@@ -252,7 +168,7 @@ These are reloaded after every data change through `update_filter_models` (P2 in
 
 - `sync_nodes` searches a list for each item and its parent ([checkable_account_tree_model.py:72-106](../../../src/view_models/checkable_account_tree_model.py#L72-L106), [checkable_category_tree_model.py:102-127](../../../src/view_models/checkable_category_tree_model.py#L102-L127)). Use a dictionary keyed by UUID, as `AccountTreeModel` does.
 - Each check box change looks up its node by path. Pass the node itself (6.3).
-- `CheckableListModel` tests `item in self._checked_items` on a list. A set is better, but only **after** fixing B2 in [audit 2](02-src-models.md): attribute hashes change on rename today.
+- `CheckableListModel` tests `item in self._checked_items` on a list. A set is better.
 
 ### P9. Exceptions as normal flow
 
@@ -262,7 +178,7 @@ These are reloaded after every data change through `update_filter_models` (P2 in
 
 [transaction_table_proxy_model.py](../../../src/view_models/proxy_models/transaction_table_proxy_model.py) is small and correct. Its cost is in `TransactionFilter.validate_transaction` ([transaction_filter.py:170-173](../../../src/models/transaction_filters/transaction_filter.py#L170-L173)), which now stops at the first filter that rejects the transaction and skips everything if no filter is active.
 
-**Not worth changing now:** the `if column == ...` chains in `data()`. They add some cost per cell, but P1-P3 matter far more.
+**Not worth changing now:** the `if column == ...` chains in `data()`. They add some cost per cell, but P2 and P3 matter far more.
 
 ## 6. Elegance and code smells
 
@@ -278,7 +194,7 @@ class BaseTreeModel(QAbstractItemModel):
     _root_nodes: Sequence[Any]
 ```
 
-Add `_create_node_index(node, column=0)`, which replaces the repeated "find the row in the parent or root" blocks. This would remove roughly 200 lines, and L10 and L11 would be fixed once. `SecuritiesOverviewTreeModel` has a different structure and should stay separate. Risk: Low-Medium. Effort: M.
+Add `_create_node_index(node, column=0)`, which replaces the repeated "find the row in the parent or root" blocks. This would remove roughly 200 lines, and L11 would be fixed once. `SecuritiesOverviewTreeModel` has a different structure and should stay separate. Risk: Low-Medium. Effort: M.
 
 ### 6.2 `sync_nodes` in the account tree
 
@@ -315,10 +231,10 @@ If anything fails between the two calls, the model stays in an unfinished state.
 
 ```python
 with model.removing_item(item):
-    self.update_model_data(trigger_check_state_changed=False)
+    self._load_model_data()
 ```
 
-Introduce it together with B4, starting with the account tree. Risk: Low. Effort: M for all models.
+Code that notifies others must stay outside the block, as in [account_tree_presenter.py:151-154](../../../src/presenters/widget/account_tree_presenter.py#L151-L154). Start with the account tree. Risk: Low. Effort: M for all models.
 
 ### 6.5 Repeated type checks in the transaction table
 
@@ -349,21 +265,7 @@ All Low risk, S effort.
 
 ## 7. Suggested order
 
-1. **B1, B2, B3, B5, L1:** small fixes for crashes and wrong results. B1 includes most of P1.
-2. **P7:** a few lines.
-3. **B4 with L10:** reproduce it first if possible, then fix it.
-4. **B6-B9, L2-L4:** independent small fixes. Do B6 through 6.2.
-5. **P2 (delay), P4, P6, P9:** small speed-ups. Measure, then decide on P3 and the single proxy.
-6. **B10:** together with P3, as both change `emit_data_changed_for_uuids`.
-7. **6.1 and 6.4:** last, once tests cover the behaviour.
-
-### Regression tests to add
-
-The existing tests mostly run Qt's generic model checks. Useful additions:
-
-- Selection still works with column 0 hidden (B1).
-- Sorting by every column works with mixed transaction types, several checked accounts and a missing exchange rate (B2, B3, B5). One parametrized test covers all three.
-- The native balance is cleared when a group gets a second currency (B6).
-- `Bank` and `Old Bank` are kept apart (B7).
-- `show_dividend_amounts` returns `True` after a dividend (B8).
-- Subcategories that cancel out (B9).
+1. **B6-B9, L2-L4:** independent small fixes. Do B6 through 6.2.
+2. **P2 (delay), P4, P6, P7, P9:** small speed-ups. Measure, then decide on P3 and the single proxy.
+3. **B10:** together with P3, as both change `emit_data_changed_for_uuids`.
+4. **6.1 and 6.4:** last. The contents and the `index()` of all models are now tested, so the behaviour is protected.

@@ -1,6 +1,6 @@
 # Audit 5: src/views
 
-2026-12-20, branch `refactor/chronological-key` at `800110d`. Updated 2026-12-29 after phase 1 of the [plan](07-plan.md), `develop` at `235c97c`: L8 is fixed and has been removed, and line numbers refer to that commit.
+2026-12-20, branch `refactor/chronological-key` at `800110d`. Updated 2026-12-30 after steps 2.1 to 2.11 and phase 3 of the [plan](07-plan.md), `develop` at `45a223f`; line numbers refer to that commit. Fixed findings and finished steps have been removed, so some IDs and step numbers are missing.
 
 **Scope:** [src/views/](../../../src/views/), without `ui_files/`. This also covers the chart part of backlog item 9 in the [architecture map](00-architecture-map.md).
 
@@ -27,13 +27,7 @@ Effort: S = under half a day, M = 1-2 days, L = longer.
 
 | ID | Finding | Confidence | Risk | Effort |
 |---|---|---|---|---|
-| B1 | Editing the total of a transaction with split tags silently shrinks the tag amounts | Confirmed (Qt) | High | S |
-| B2 | Editing several transfers between the same two accounts quits the app | Confirmed (Qt) | High | S |
-| B3 | "Leave empty to keep current values" does not work for accounts | Confirmed | Medium-High | S |
-| B4 | Stepping an amount down to zero in an edit dialog can quit the app | Confirmed (Qt) | Medium-High | S |
-| B5 | Retyping the maximum in the amount filter destroys the minimum | Confirmed (Qt) | Medium | S |
 | B6 | The refund dialog always uses two decimals | Confirmed (Qt) | Medium | S |
-| B7 | Swapping accounts rounds amounts, and quits the app in bulk edit | Confirmed | Medium | S |
 | B8 | Tag completion garbles names that contain a space | Confirmed | Medium | S |
 | B9 | Securities with "[" in their name cannot be used in transactions | Confirmed | Medium | S |
 | B10 | The category bar chart can show the wrong category, or nothing | Confirmed | Medium | S |
@@ -45,100 +39,20 @@ Effort: S = under half a day, M = 1-2 days, L = longer.
 
 Section 3 lists smaller bugs, section 4 performance and section 5 elegance.
 
-**Start with B1-B4.** B1 saves wrong data without a message. B2 and B3 together mean that bulk editing of cash transfers hardly works. All of them are small fixes.
+**Start with B14 and L15**, the open findings of phase 2 in this audit. B14 saves wrong data without a message, and L15 quits the app.
 
-**Common cause:** B1 and B5 both come from spin boxes that report every typed digit as a finished value. B2, B4 and part of B7 come from amounts that are `None` in "Keep current values" mode. Sections 5.2 and 5.3 address both at the root.
+**Common cause:** B6, B12, B14 and B15 all come from boxes with fewer decimals than the value they show. Pressing OK then saves the rounded number.
 
 **Already reported, not repeated here**
 
 | Topic | Where |
 |---|---|
-| Hidden Date column breaks selection; slow selection and search | [Audit 3](03-view-models.md), B1, P1, P2 |
+| Slow search in the transaction table | [Audit 3](03-view-models.md), P2 |
 | Sunburst chart divides by zero if subcategories cancel out | [Audit 3](03-view-models.md), B9 |
 | Closed report windows are never freed | [Audit 4](04-presenters.md), P2 |
 | Escape or X in the filter form skips the presenter | [Audit 4](04-presenters.md), B6 |
 
 ## 2. Bugs
-
-### B1. Editing the total silently shrinks split tag amounts
-
-**Confirmed (Qt). Risk:** High (wrong data, no message). **Effort:** S.
-
-`QDoubleSpinBox` emits `valueChanged` after **every typed digit**, because keyboard tracking is on by default and the project never turns it off. `_amount_changed` uses each of these values as the new maximum of all split rows ([cash_transaction_dialog.py:666-667](../../../src/views/dialogs/cash_transaction_dialog.py#L666-L667), [L620-L633](../../../src/views/dialogs/cash_transaction_dialog.py#L620-L633)). A spin box lowers its value when its maximum drops, but does not raise it again.
-
-**Example:** a transaction of 100 has the split tag "Food: 60". The user selects the total and types `200`.
-
-| Typed | New maximum | Tag amount |
-|---|---:|---:|
-| `2` | 2 | 2 |
-| `20` | 20 | 2 |
-| `200` | 200 | **2** |
-
-The result is valid, so it is saved. The tag rows may be out of sight below the category rows.
-
-Split **categories** are also affected, but visibly: every digit calls `_equalize_split_category_amounts` (L668-L669), which replaces the user's split with equal parts.
-
-**Fix:** `self.amountDoubleSpinBox.setKeyboardTracking(False)`. The signal then fires once, on Enter or when focus leaves. Also decide what a changed total should do to an existing split. Scaling all rows by `new / old` would keep the user's proportions.
-
-### B2. Editing several transfers between the same two accounts quits the app
-
-**Confirmed (Qt). Risk:** High. **Effort:** S.
-
-If both accounts use the same currency, `_set_exchange_rate` copies the sent amount to the received amount ([cash_transfer_dialog.py:218-220](../../../src/views/dialogs/cash_transfer_dialog.py#L218-L220)):
-
-```python
-self.receivedDoubleSpinBox.setValue(float(self.amount_sent))
-```
-
-In bulk edit, `amount_sent` is `None` while the box shows "Keep current values". `float(None)` raises `TypeError`, outside the `try` block that follows.
-
-**To reach it:** select two transfers from account A to account B, same currency, and click Edit. The presenter fills in both accounts *before* the amounts ([cash_transfer_dialog_presenter.py:98-101](../../../src/presenters/dialog/cash_transfer_dialog_presenter.py#L98-L101)), so the error occurs while the dialog opens, even if the amounts are equal. Choosing such a pair by hand in bulk edit has the same effect.
-
-**Fix:** use `0` if `amount_sent` is `None`. The received box then also shows "Keep current values", which is correct.
-
-### B3. "Leave empty to keep current values" does not work for accounts
-
-**Confirmed. Risk:** Medium-High (feature does not work; nothing is lost). **Effort:** S.
-
-If the selected transactions have different accounts, the presenters set the account field to `""`, and its placeholder says "Leave empty to keep current values". The getters below only recognise the literal text "Keep current values" and return `""` instead of `None`:
-
-| Dialog | Getters |
-|---|---|
-| Cash transfer | [cash_transfer_dialog.py:117-121](../../../src/views/dialogs/cash_transfer_dialog.py#L117-L121), [L128-L132](../../../src/views/dialogs/cash_transfer_dialog.py#L128-L132) |
-| Security transfer | [security_transfer_dialog.py:103-107](../../../src/views/dialogs/security_transfer_dialog.py#L103-L107), [L114-L118](../../../src/views/dialogs/security_transfer_dialog.py#L114-L118) |
-| Security transaction | [security_transaction_dialog.py:152-156](../../../src/views/dialogs/security_transaction_dialog.py#L152-L156), [L163-L167](../../../src/views/dialogs/security_transaction_dialog.py#L163-L167) |
-
-`RecordKeeper` then looks up an account with an empty path ([record_keeper.py:665-671](../../../src/models/record_keeper.py#L665-L671)) and the user sees "An Account with path='' does not exist". Even a change of description or tags cannot be saved. For transfers this dates from `182556b`, which replaced the "Keep current values" list entry with a placeholder.
-
-**Fix:** as in `CashTransactionDialog.account_path` ([cash_transaction_dialog.py:147-151](../../../src/views/dialogs/cash_transaction_dialog.py#L147-L151)), return `None` for empty text in the bulk edit modes.
-
-### B4. Stepping an amount down to zero can quit the app
-
-**Confirmed (Qt). Risk:** Medium-High. **Effort:** S.
-
-At its minimum, a spin box with a special value text shows "Keep current values" instead of `0`. Arrow keys, Page Down and the mouse wheel reach this state at once. After typing `0`, the text changes when focus leaves.
-
-| Case | What fails |
-|---|---|
-| Security transactions, bulk edit: step **Total** to 0 while shares and price are set | `get_spinbox_value_as_decimal` is called without a check for the special text and raises `InvalidOperation` ([security_transaction_dialog.py:447](../../../src/views/dialogs/security_transaction_dialog.py#L447); also [L423](../../../src/views/dialogs/security_transaction_dialog.py#L423), [L457](../../../src/views/dialogs/security_transaction_dialog.py#L457), [L468](../../../src/views/dialogs/security_transaction_dialog.py#L468)) |
-| One cash transaction with split categories: step **Amount** to 0 | `_equalize_split_category_amounts` raises `ValueError("Expected Decimal, received None.")` ([cash_transaction_dialog.py:637-638](../../../src/views/dialogs/cash_transaction_dialog.py#L637-L638)). The reset to a single row at L650-L658 only covers `EDIT_MULTIPLE`. |
-| The same dialog with amount 0: add a split row, or scale a split tag | `setMaximum(None)` ([L488](../../../src/views/dialogs/cash_transaction_dialog.py#L488), [L587](../../../src/views/dialogs/cash_transaction_dialog.py#L587)) or `None * Decimal` ([split_tag_row_widget.py:145](../../../src/views/widgets/split_tag_row_widget.py#L145)) raises `TypeError` |
-
-**Fix:**
-1. In the cash dialog, set the special text only for bulk edit. L97 uses `edit_mode != EditMode.ADD`; the other dialogs use the bulk modes. "Keep current values" has no meaning for a single transaction.
-2. In the security dialog, add a `_total` property that returns `None` for the special text, like `shares` and `amount_per_share`, and handle `None` at the four lines above.
-
-### B5. Retyping the maximum in the amount filter destroys the minimum
-
-**Confirmed (Qt). Risk:** Medium (wrong filter, easy to miss). **Effort:** S.
-
-The current maximum is used as the limit of the minimum box ([transaction_filter_form.py:504-506](../../../src/views/forms/transaction_filter_form.py#L504-L506), [L924-L927](../../../src/views/forms/transaction_filter_form.py#L924-L927)). As in B1, this happens for each digit. With a minimum of 100 and a maximum of 500, retyping the maximum as `600` first gives `6`, and the minimum becomes 6.
-
-Two related problems:
-- The presenter sets the minimum first and the maximum second ([transaction_filter_form_presenter.py:428-435](../../../src/presenters/form/transaction_filter/transaction_filter_form_presenter.py#L428-L435)). If the form still shows a smaller, discarded maximum, the restored minimum is cut to it. Pressing OK then applies the wrong filter.
-- In a new form the limit is 0, so no minimum can be typed until a maximum is set.
-
-**Fix:** remove the link between the boxes. `CashAmountFilter` already rejects `minimum > maximum`, and the presenter shows that error as a message.
 
 ### B6. The refund dialog always uses two decimals
 
@@ -151,16 +65,7 @@ Neither `RefundRowWidget` ([refund_row_widget.py:28-33](../../../src/views/widge
 
 **Fix:** pass `currency.decimals` to the row widget and set it on both boxes **before** limits and values. `amount_decimals` (L149-L151) lacks a `return`; nothing uses it, so delete it.
 
-### B7. Swapping accounts rounds amounts, and quits the app in bulk edit
-
-**Confirmed. Risk:** Medium. **Effort:** S.
-
-`_swap_accounts` ([cash_transfer_dialog.py:346-360](../../../src/views/dialogs/cash_transfer_dialog.py#L346-L360)) moves the amounts first and updates the decimals of each box afterwards.
-
-- **Rounding:** swapping 1,000.55 CZK → 6,500 JPY puts 1,000.55 into a box that still has no decimals. It becomes 1,001.00 CZK.
-- **Bulk edit:** an amount of "Keep current values" is read as `None`, and `setValue(None)` raises `TypeError`, which quits the app.
-
-**Fix:** set the accounts, call `_set_spinboxes_currencies` with the spin box signals blocked, and then set the amounts with `None` replaced by 0.
+[test_save_refund_with_many_decimals](../../../tests/presenters/dialog/test_edit_dialogs.py) is marked as an expected failure because of this finding.
 
 ### B8. Tag completion garbles names that contain a space
 
@@ -241,6 +146,8 @@ A bulk edit fills a field if all transactions have the same value in it. Three c
 - **Equal number, different currencies:** `run_edit_dialog` compares amounts without their currency ([cash_transaction_dialog_presenter.py:137-140](../../../src/presenters/dialog/cash_transaction_dialog_presenter.py#L137-L140)). For 100 CZK and 100 EUR it fills in 100, and pressing OK always ends with an error message.
 - **Equal tag amounts, different totals:** two transactions of 100 and 200, each with the split tag "Food: 50". The dialog splits the tags while the total is "Keep current values", so `setMaximum(None)` raises `TypeError` and quits the app ([split_tag_row_widget.py:136](../../../src/views/widgets/split_tag_row_widget.py#L136)).
 
+Two tests in [test_edit_dialogs.py](../../../tests/presenters/dialog/test_edit_dialogs.py) are marked as expected failures because of this finding: `test_save_equal_shares_of_two_securities` and `test_save_cash_transactions_with_equal_numbers`.
+
 **Fix:** use the largest number of decimals of all securities while none is selected, as `CashTransferDialog` does for accounts. Compare `CashAmount` instead of its value. Leave the tags empty if the totals differ.
 
 ### B15. Saving a security transaction rounds its price
@@ -259,7 +166,7 @@ The price box always has the number of decimals from the settings, four by defau
 |---|---|---|---|---|
 | L1 | [cash_transaction_dialog.py:602-608](../../../src/views/dialogs/cash_transaction_dialog.py#L602-L608) | Clicking Remove on the last split tag row keeps the tag, now with the full amount. If this is meant as "undo split", use a different icon or tooltip; otherwise clear the tag. | Low-Medium | S |
 | L2 | [cash_transaction_dialog.py:677-680](../../../src/views/dialogs/cash_transaction_dialog.py#L677-L680) | After a row is removed, the list of fixed rows can be full. The next edit may then drop the row being edited, and its new amount is overwritten. Move an edited row to the end of the list before shortening it. | Low-Medium | S |
-| L3 | [cash_transaction_dialog.py:635-645](../../../src/views/dialogs/cash_transaction_dialog.py#L635-L645) | Rounding up can exceed a small total: 3 JPY in 5 rows gives 5 × 1, and the first row cannot go below 0. The rows then do not add up. Round down and give the rest to the first row. | Low | S |
+| L3 | [cash_transaction_dialog.py:635-663](../../../src/views/dialogs/cash_transaction_dialog.py#L635-L663) | Rounding up can exceed a small total: 3 JPY in 5 rows gives 5 × 1, and the first row cannot go below 0. The rows then do not add up. Round down and give the rest to the first row. | Low | S |
 | L4 | [multiple_tags_selector_widget.py:45](../../../src/views/widgets/multiple_tags_selector_widget.py#L45) | Checks for empty names before stripping, so `Food; ` contains an empty tag and the transaction is rejected. Strip first, then filter. The special case for `("",)` at L62 can then go. | Low-Medium | S |
 | L5 | [security_transaction_dialog.py:416-427](../../../src/views/dialogs/security_transaction_dialog.py#L416-L427) | When focus leaves a box, the price is recalculated from the rounded total. Entering 3 shares at 1.2345 turns the price into 1.2333. If the total rounds to 0, the price becomes 0. **Please check the intent.** If the paid total is the reference, a short comment would help; if not, skip this when the user typed the price. | Medium | S |
 | L6 | [attribute_report.py:165](../../../src/views/reports/attribute_report.py#L165), [category_report.py:172](../../../src/views/reports/category_report.py#L172), [cashflow_periodic_report.py:118](../../../src/views/reports/cashflow_periodic_report.py#L118) | `setIcon(Qt.ToolButtonStyle...)` should be `setToolButtonStyle(...)` on the button. It would raise `TypeError`, but today nobody calls it with `enabled=False`. | Low | S |
@@ -292,12 +199,12 @@ Nothing was measured. The gains are estimates from the code.
 |---|---|
 | Every add, edit or duplicate | The whole dialog, with several copies of all descriptions, payees, categories and tags |
 | Every security transaction dialog | Also a connection to `app.focusChanged` ([security_transaction_dialog.py:413-414](../../../src/views/dialogs/security_transaction_dialog.py#L413-L414)): each old dialog still runs code on each focus change |
-| Every sort | A `BusyDialog` ([transaction_table_widget.py:391](../../../src/views/widgets/transaction_table_widget.py#L391)), and the same in reports |
+| Every sort | A `BusyDialog` ([transaction_table_widget.py:392](../../../src/views/widgets/transaction_table_widget.py#L392)), and the same in reports |
 | Every right click | A `QMenu`, in 8 classes |
 
 **Fix:**
 - **Dialogs:** call `self._dialog.deleteLater()` in the presenter **after** `exec()` returns, as `ask_user_for_selection` does. Avoid `WA_DeleteOnClose` here, because presenters use the dialog after closing it.
-- **Busy indicator:** a context manager that opens, closes and deletes it. This is the same helper as in section 5.1 of [audit 4](04-presenters.md).
+- **Busy indicator:** call `dialog.deleteLater()` after `dialog.close()` in `busy_indicator` ([busy_dialog.py:80-81](../../../src/views/dialogs/busy_dialog.py#L80-L81)). This covers almost all of them.
 - **Menus:** create the menu once in `__init__` and only update it. Alternatively, set `WA_DeleteOnClose` on it.
 
 ### P2. Charts handle each mouse move several times
@@ -359,25 +266,9 @@ Cash transaction, cash transfer, security transaction, security transfer and ref
 | `EditMode` enum and "Keep current values" handling | 4 |
 | `_handle_button_box_click`, almost identical | 23 files in `src/views` |
 
-The copies have drifted apart, and B3 and B4 are the result: each was right in one dialog and wrong in others.
+The copies have drifted apart. The bugs in bulk editing that phase 2 fixed were the result: each was right in one dialog and wrong in others.
 
-**Proposal:** a `TransactionDialog(CustomDialog)` base class with these parts, introduced one dialog at a time. Expected result: about 300 fewer lines. Risk: Medium, as there are no view tests. Effort: M.
-
-### 5.2 "Keep current values"
-
-The code compares displayed text with a constant in every getter, and each caller must remember that the amount may be `None`. Two helpers would put the rule in one place:
-
-```python
-def get_optional_decimal(spinbox: QDoubleSpinBox) -> Decimal | None:
-    """Returns None if the spin box shows its special value text."""
-    if spinbox.specialValueText() and spinbox.value() == spinbox.minimum():
-        return None
-    return get_spinbox_value_as_decimal(spinbox)
-```
-
-The second helper returns `combo.currentText() or None` for bulk edit. `_disable_account` ([cash_transaction_dialog.py:352-354](../../../src/views/dialogs/cash_transaction_dialog.py#L352-L354)) still writes the old constant, which `account_path` would return as a real path. It works only because the presenter overwrites it; remove that line.
-
-Note one change: with this helper, a typed `0` also means "keep". Today that happens only once focus leaves the box. Risk: Low. Effort: S.
+**Proposal:** a `TransactionDialog(CustomDialog)` base class with these parts, introduced one dialog at a time. Expected result: about 300 fewer lines. Risk: Low-Medium, as [test_edit_dialogs.py](../../../tests/presenters/dialog/test_edit_dialogs.py) now opens and saves all of them in every edit mode. Effort: M.
 
 ### 5.3 Reading numbers from spin boxes
 
@@ -391,9 +282,9 @@ def get_spinbox_value_as_decimal(spinbox: QDoubleSpinBox) -> Decimal:
 
 The precision is the same, because the displayed text also comes from the same `float`. It never raises and fixes L15. The type hint should be `QDoubleSpinBox`, as `QSpinBox` has no decimals.
 
-`interpretText()` matters once keyboard tracking is off (B1). It can emit `valueChanged`, so check the handlers in the security dialog when introducing it. Risk: Low-Medium, as 19 places use the function. Effort: S.
+`get_optional_decimal` calls this function, so nearly all amounts in the app go through it. `interpretText()` can emit `valueChanged`, so check the handlers in the security dialog when introducing it. In the cash dialog, keyboard tracking is off since step 2.4, and it already calls `interpretText()` when a button is clicked. Risk: Low-Medium. Effort: S.
 
-### 5.4 `CashTransactionDialog` (763 lines)
+### 5.4 `CashTransactionDialog` (786 lines)
 
 Split rows take up about half of the class:
 
@@ -402,9 +293,9 @@ Split rows take up about half of the class:
 - One attribute, `add_row_widget`, is used for both categories and tags.
 - Whether the dialog is in split mode is derived from the number or type of the rows, and each place does it differently.
 
-**Proposal:** two widgets, `CategoryAmountsWidget` and `TagAmountsWidget`. Each stays in the form permanently, switches between single and split mode by itself, and offers `pairs`, `set_total`, `set_currency` and `set_categories` / `set_tag_names`. The dialog then no longer rebuilds its layout, and the amount logic (B1, L2, L3) can be tested separately. Do this after the small fixes. Risk: Medium. Effort: M.
+**Proposal:** two widgets, `CategoryAmountsWidget` and `TagAmountsWidget`. Each stays in the form permanently, switches between single and split mode by itself, and offers `pairs`, `set_total`, `set_currency` and `set_categories` / `set_tag_names`. The dialog then no longer rebuilds its layout, and the amount logic (L2, L3) can be tested separately. Do this after the small fixes. Risk: Medium. Effort: M.
 
-### 5.5 `TransactionFilterForm` (1,027 lines)
+### 5.5 `TransactionFilterForm` (1,024 lines)
 
 The form has 39 signals and 29 actions, and most of the code repeats one pattern per filter: create an action, set its icon, connect it, assign it to a button.
 
@@ -457,7 +348,6 @@ All are low risk and effort S.
 
 | Where | Change |
 |---|---|
-| [transaction_table_widget.py:402](../../../src/views/widgets/transaction_table_widget.py#L402), [attribute_report.py:229](../../../src/views/reports/attribute_report.py#L229), [category_report.py:222](../../../src/views/reports/category_report.py#L222) | `except: raise` before `finally` does nothing; remove it |
 | [transaction_table_widget.py:128](../../../src/views/widgets/transaction_table_widget.py#L128) | `active_filters` is a collection of strings, not `str` |
 | [main_view.py:209](../../../src/views/main_view.py#L209) | `reversed()` needs a `Sequence`, not a `Collection`; the same applies to the `pairs` setters in the cash dialog, which use indexes |
 | [main_view.py:158-159](../../../src/views/main_view.py#L158-L159) | `confirm_close` returns `bool`, never `None` |
@@ -477,9 +367,8 @@ All are low risk and effort S.
 
 | Step | Change | Covers | Effort |
 |---:|---|---|---|
-| 1 | Turn off keyboard tracking for the total; remove the link between the filter limits | B1, B5 | S |
-| 2 | Helpers for optional values; fix bulk edit in all dialogs | B2, B3, B4, B7, 5.2 | S |
-| 3 | Set decimals before values; read numbers without a locale | B6, B12, B15, L15, 5.3 | S |
+| 3 | Keep shared values in bulk edits; read numbers without a locale | B14, L15, 5.3 | S |
+| 3b | Set decimals before values | B6, B12, B15 | S |
 | 4 | Tag completion and security names | B8, B9, L4 | S |
 | 5 | One function for bar chart data; other chart fixes | B10, B11, B13, P2-P4, L10-L13 | S-M |
 | 6 | Independent small fixes; decide L1 and L5 | L1-L3, L5-L7, L9, L14 | S |
@@ -488,21 +377,15 @@ All are low risk and effort S.
 | 9 | Shared base classes for dialogs, charts and reports | 5.1, 5.7, 5.8 | M |
 | 10 | Separate widgets for split rows and list filters | 5.4, 5.5 | M-L |
 
-Steps 1 to 4 change only a few lines each. Add the tests below before steps 9 and 10.
+Steps 3 and 4 change only a few lines each. Add the tests below before steps 9 and 10.
 
 ### Regression tests to add
 
-There are only a few view tests: the main window, the busy dialog and the fatal error handler. The ones below need a `QApplication` but no visible window. Type with `QTest.keyClicks`, because `setValue` does not reproduce B1 and B5.
+[test_edit_dialogs.py](../../../tests/presenters/dialog/test_edit_dialogs.py) covers all five transaction dialogs, and [test_cash_transaction_dialog.py](../../../tests/views/dialogs/test_cash_transaction_dialog.py) typing amounts. Type with `QTest.keyClicks`, because `setValue` does not reproduce every bug. Still missing:
 
-1. Retype the total of a transaction with a split tag; the tag amount must not shrink.
-2. Open each edit dialog in every `EditMode` with equal and with different accounts, change nothing, and save.
-3. Step every amount down to its minimum in every `EditMode`; nothing may raise.
-4. Retype the maximum in the amount filter; the minimum must stay.
-5. Refund dialog for currencies with 0, 3 and 8 decimals.
-6. Swap a CZK to JPY transfer twice; the amounts must be unchanged.
-7. Tag completion after `Car `, `Food; Car ` and `Food;Car`.
-8. Bar chart data with "Insurance" and "Car/Insurance", and with an empty first period (no Qt needed).
+1. Refund dialog for a currency without decimals (B6). Eight decimals are tested.
+2. Tag completion after `Car `, `Food; Car ` and `Food;Car` (B8).
+3. A security with "[" in its name can be edited (B9).
+4. Bar chart data with "Insurance" and "Car/Insurance", and with an empty first period (B10, no Qt needed).
 
-### Found outside this folder
-
-`add_missing_parent_category_stats` always adds `stats.category.parent`, even when it has moved on to a grandparent ([category_report_presenter.py:378-389](../../../src/presenters/reports/category_report_presenter.py#L378-L389)). If two levels are missing, the parent is added twice and the grandparent not at all. Use `parent` instead. Confidence: Confirmed. Risk: Low-Medium. Effort: S.
+B6, B14, B15 and L15 already have tests, which are marked as expected failures.

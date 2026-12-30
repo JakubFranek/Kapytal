@@ -1,17 +1,12 @@
 # Audit 8: online quotes
 
-2026-12-29, branch `fix/quote-precision`. This is backlog item 2 of the [architecture map](00-architecture-map.md) and was done as the first part of step 2.10 of the [plan](07-plan.md).
+2026-12-29, branch `fix/quote-precision`. Updated 2026-12-30, `develop` at `45a223f`; line numbers refer to that commit. This is backlog item 2 of the [architecture map](00-architecture-map.md) and was done as the first part of step 2.10 of the [plan](07-plan.md).
 
 **Scope:** [functions.py](../../../src/models/online_quotes/functions.py), [quotes_update_form_presenter.py](../../../src/presenters/form/quotes_update_form_presenter.py). Both were read in full.
 
-**Method:** static reading, and tests with fake responses. Nothing was downloaded, so everything about the content of Yahoo Finance responses is from memory. Check it with a real response before fixing B1 or B2.
+**Method:** static reading, and tests with fake responses. Nothing was downloaded, so everything about the content of Yahoo Finance responses is from memory. Check it with a real response before fixing B1 or B2. An agent may not use the internet in this project, so the author has to provide one, see section 10 of the [plan](07-plan.md).
 
 Effort: S = under half a day, M = 1-2 days, L = longer.
-
-## Fixed in step 2.10
-
-- **Rounding (00-H5):** quotes of both exchange rates and securities were rounded to two decimals. Quotes below 0.005 became 0. Saving a rate of 0 raised `ValueError`, which quit the app without saving. Quotes now keep seven significant digits, and at least two decimals.
-- **Missing prices (02-L17):** a `null` price is skipped. If there is no price at all, or if the response has an unexpected structure, the item is listed as failed.
 
 ## Open findings
 
