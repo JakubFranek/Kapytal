@@ -428,7 +428,13 @@ class SecurityTransactionDialog(CustomDialog, Ui_SecurityTransactionDialog):
             if (shares is None or shares == 0) and len(self._fixed_spinboxes) == 2:
                 self.priceDoubleSpinBox.setValue(0)
                 return
-            self.priceDoubleSpinBox.setValue(total / shares)
+            # Two boxes are typed by the user, the third one is calculated from them.
+            # A typed price is changed only if the total cannot be reached otherwise,
+            # because the calculated number of shares was rounded.
+            price = self.amount_per_share
+            rounding = Decimal("0.5").scaleb(-self.totalDoubleSpinBox.decimals())
+            if price is None or abs(shares * price - total) > rounding:
+                self.priceDoubleSpinBox.setValue(total / shares)
 
     def _update_spinbox_values(self, spinbox: QDoubleSpinBox) -> None:
         if spinbox not in self._fixed_spinboxes:

@@ -1,9 +1,8 @@
-from datetime import datetime
+import logging
 from decimal import Decimal
 
-from PyQt6.QtCore import QDateTime, Qt
+from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QDateTimeEdit, QDoubleSpinBox, QTableView
-from src.models.user_settings import user_settings
 from src.utilities.number_utils import get_decimal_exponent
 lazy from PyQt6.QtGui import QKeyEvent, QWheelEvent
 
@@ -44,25 +43,27 @@ def get_optional_decimal(spinbox: QDoubleSpinBox) -> Decimal | None:
 
 def convert_datetime_format_to_qt(datetime_format: str) -> str:
     """Converts Python datetime.strftime format string
-    to a QDateTimeEdit format string."""
+    to a QDateTimeEdit format string. Returns "yyyy-MM-dd" if Qt has no such format."""
+
+    original_format = datetime_format
 
     datetime_format = datetime_format.replace("%Y", "yyyy")
     datetime_format = datetime_format.replace("%y", "yy")
     datetime_format = datetime_format.replace("%b", "MMM")
     datetime_format = datetime_format.replace("%B", "MMMM")
     datetime_format = datetime_format.replace("%m", "MM")
+    datetime_format = datetime_format.replace("%a", "ddd")
+    datetime_format = datetime_format.replace("%A", "dddd")
     datetime_format = datetime_format.replace("%d", "dd")
     datetime_format = datetime_format.replace("%H", "hh")
+    datetime_format = datetime_format.replace("%I", "hh")
     datetime_format = datetime_format.replace("%M", "mm")
     datetime_format = datetime_format.replace("%S", "ss")
     datetime_format = datetime_format.replace("%p", "ap")
 
-    now = datetime.now(user_settings.settings.time_zone)
-    now_qt = QDateTime(now)
-    try:
-        now_qt.toString(datetime_format)
-    except Exception as exception:
-        raise ValueError("Invalid datetime format specified.") from exception
+    if "%" in datetime_format:
+        logging.warning(f"Qt cannot show the datetime format '{original_format}'")
+        return "yyyy-MM-dd"
     return datetime_format
 
 

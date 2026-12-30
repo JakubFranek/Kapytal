@@ -71,9 +71,10 @@ class ImportTransactionsDialog(CustomDialog, Ui_ImportTransactionsDialog):
 
         self.buttonBox.clicked.connect(self._handle_button_box_click)
 
-    def _select_file(self, line_edit: QLineEdit, file_filter: str) -> str:
+    def _select_file(self, line_edit: QLineEdit, file_filter: str) -> None:
         path = QFileDialog.getOpenFileName(self, filter=file_filter)[0]
-        line_edit.setText(path)
+        if path:  # empty if the user cancels
+            line_edit.setText(path)
 
     @property
     def path_transaction_data(self) -> str:
