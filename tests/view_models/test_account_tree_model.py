@@ -58,6 +58,20 @@ def test_contents(record_keeper: RecordKeeper) -> None:
     ]
 
 
+def test_contents_without_some_accounts(record_keeper: RecordKeeper) -> None:
+    """If an account is left out, its group does not include it. The group contains
+    only one currency then, which has a native balance."""
+
+    items = [item for item in record_keeper.account_items if item.name != "Crowns"]
+    model = AccountTreeModel(Mock(), Mock())
+    model.load_data(items, record_keeper.base_currency, is_complete=False)
+
+    assert get_rows(model)[:2] == [
+        ["Bank", "116.00 EUR", "3,016.00 CZK", None],
+        ["Euros", "116.00 EUR", "3,016.00 CZK", None],
+    ]
+
+
 def test_native_balance_of_group_with_second_currency(
     record_keeper: RecordKeeper,
 ) -> None:

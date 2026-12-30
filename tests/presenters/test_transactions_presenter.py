@@ -9,6 +9,7 @@ from src.models.base_classes.account import Account
 from src.models.model_objects.attributes import CategoryType
 from src.models.model_objects.cash_objects import CashTransactionType
 from src.models.user_settings import user_settings
+from src.presenters.widget import transactions_presenter
 from src.presenters.widget.transactions_presenter import TransactionsPresenter
 from src.views.constants import TransactionTableColumn
 from src.views.widgets.transaction_table_widget import TransactionTableWidget
@@ -162,3 +163,73 @@ def test_selected_total_with_missing_rate(
     _select(presenter, ACCOUNT, ACCOUNT_NO_RATE)
 
     set_selected_amount.assert_called_with(2, "N/A")
+
+
+@pytest.mark.parametrize("with_refund", [False, True])
+def test_delete_refunded_transactions(
+    presenter: TransactionsPresenter,
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    with_refund: bool,
+) -> None:
+    """An expense can be deleted together with its refund, no matter how the table is
+    sorted. All expenses which cannot be deleted are reported in one message."""
+
+    record_keeper = presenter._record_keeper
+    now = datetime.now(user_settings.settings.time_zone)
+    for i in range(2):
+        record_keeper.add_cash_transaction(
+            f"expense {i}",
+            now,
+            CashTransactionType.EXPENSE,
+            ACCOUNT,
+            "Payee",
+            [("Foreign", Decimal(10))],
+            [],
+        )
+        expense = record_keeper.cash_transactions[-1]
+        assert expense.description == f"expense {i}"
+        record_keeper.add_refund(
+            f"refund {i}",
+            now,
+            expense.uuid,
+            ACCOUNT,
+            "Payee",
+            [("Foreign", Decimal(1))],
+            [],
+        )
+    presenter.load_record_keeper(record_keeper)
+    messages = Mock()
+    monkeypatch.setattr(transactions_presenter, "handle_exception", messages)
+    monkeypatch.setattr(transactions_presenter, "display_error_message", messages)
+    monkeypatch.setattr(
+        transactions_presenter, "ask_yes_no_question", lambda *_, **__: True
+    )
+    names = {"expense 0", "expense 1", "Independent"}
+    record_keeper.cash_transactions[0].set_attributes(description="Independent")
+    if with_refund:
+        names |= {"refund 0", "refund 1"}
+    n_before = len(record_keeper.transactions)
+
+    table = presenter._view.tableView
+    table.sortByColumn(TransactionTableColumn.DESCRIPTION, Qt.SortOrder.AscendingOrder)
+    selection_model, table_model = table.selectionModel(), table.model()
+    assert selection_model is not None
+    assert table_model is not None
+    for row, transaction in enumerate(presenter.get_visible_transactions()):
+        if transaction.description in names:
+            selection_model.select(
+                table_model.index(row, 0),
+                selection_model.SelectionFlag.Select
+                | selection_model.SelectionFlag.Rows,
+            )
+    presenter._delete_transactions()
+
+    if with_refund:
+        messages.assert_not_called()
+        assert len(record_keeper.transactions) == n_before - 5
+    else:
+        messages.assert_called_once()
+        assert "2 Transaction(s)" in messages.call_args.args[0]
+        assert len(record_keeper.transactions) == n_before - 1
+    assert presenter._model.rowCount() == len(record_keeper.transactions)

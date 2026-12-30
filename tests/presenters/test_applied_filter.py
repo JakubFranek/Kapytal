@@ -18,6 +18,7 @@ from src.presenters.main_presenter import MainPresenter
 from src.presenters.reports.net_worth_report_presenter import (
     calculate_accounts_sunburst_data,
 )
+from src.views.constants import AccountTreeColumn
 from src.views.forms.transaction_filter_form import AccountFilterMode
 from src.views.main_view import MainView
 lazy from pytestqt.qtbot import QtBot
@@ -165,6 +166,30 @@ def test_partly_checked_groups_are_in_the_net_worth_chart(
     (total,) = calculate_accounts_sunburst_data(items, currency)
     assert _get_paths(items) == {"Bank", "Bank/A", "Cash"}
     assert total.value == 101
+
+
+def _get_balances(model: Any) -> dict[str, str]:
+    indexes = {
+        node.path: model.createIndex(0, AccountTreeColumn.BALANCE_BASE, node)
+        for node in model._node_dict.values()
+    }
+    return {path: index.data() for path, index in indexes.items()}
+
+
+def test_partly_checked_groups_in_the_net_worth_tree(presenter: MainPresenter) -> None:
+    """The tree adds up the same accounts as the chart. The main window always shows
+    the balance of the whole group."""
+
+    _apply_selection(presenter, "Bank/B", "Cash")
+
+    presenter._view.signal_net_worth_accounts_report.emit()
+
+    report_presenter = presenter._report_presenter._net_worth_presenter
+    balances = {"Bank": "10.00 CZK", "Bank/B": "10.00 CZK", "Cash": "100.00 CZK"}
+    assert _get_balances(report_presenter._model) == balances
+    main_model = presenter._account_tree_presenter._model
+    assert _get_balances(main_model)["Bank"] == "11.00 CZK"
+    report_presenter._report.close()
 
 
 def test_deleted_account_is_not_checked(presenter: MainPresenter) -> None:
