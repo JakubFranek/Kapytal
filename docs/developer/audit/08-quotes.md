@@ -4,7 +4,7 @@
 
 **Scope:** [functions.py](../../../src/models/online_quotes/functions.py), [quotes_update_form_presenter.py](../../../src/presenters/form/quotes_update_form_presenter.py). Both were read in full.
 
-**Method:** static reading, and tests with fake responses. Nothing was downloaded, so everything about the content of Yahoo Finance responses is from memory. Check it with a real response before fixing B1 or B2. An agent may not use the internet in this project, so the author has to provide one, see section 10 of the [plan](07-plan.md).
+**Method:** static reading, and tests with fake responses. Nothing was downloaded. The author provided a real response for `VOD.L` on 2026-12-30. It confirms `currency` (`GBp`) and `exchangeTimezoneName` (`Europe/London`) in `result["meta"]`. `ZAc` and `ILA` are from memory.
 
 Effort: S = under half a day, M = 1-2 days, L = longer.
 
@@ -13,7 +13,7 @@ Effort: S = under half a day, M = 1-2 days, L = longer.
 | ID | Finding | Confidence | Risk | Effort |
 |---|---|---|---|---|
 | B1 | The currency of a quote is not checked | Confirmed, response from memory | High | S |
-| B2 | The date of a quote uses the time zone of the user | Confirmed, response from memory | Low-Medium | S |
+| B2 | The date of a quote uses the time zone of the user | Confirmed | Low-Medium | S |
 | B3 | A failed download keeps the previous quote | Confirmed | Low | S |
 
 ### B1. The currency of a quote is not checked

@@ -11,12 +11,20 @@ lazy from requests.models import Response
 SIGNIFICANT_DIGITS = 7
 MIN_DECIMALS = 2
 
+# Some exchanges quote in a hundredth of the currency, such as pence in London
+MINOR_UNITS = {"GBp": "GBP", "ZAc": "ZAR", "ILA": "ILS"}
+
 
 class QuoteUpdateError(ValueError):
     """Raised when an error occurs while updating quotes."""
 
 
-def get_latest_quote(ticker_code: str) -> tuple[date, Decimal]:
+def get_latest_quote(
+    ticker_code: str, currency_code: str | None = None
+) -> tuple[date, Decimal]:
+    """Raises QuoteUpdateError if there is no quote, or if a currency is expected and
+    the quote is in another one."""
+
     url = f"https://query1.finance.yahoo.com/v8/finance/chart/{ticker_code}"
     params: dict[str, str] = {"interval": "1d", "range": "1d"}
     response: Response = requests.get(
@@ -42,7 +50,17 @@ def get_latest_quote(ticker_code: str) -> tuple[date, Decimal]:
         ) from exception
 
     date_ = datetime.fromtimestamp(timestamp, tz=user_settings.settings.time_zone)
-    return date_.date(), _convert_to_decimal(close)
+    quote = _convert_to_decimal(close)
+    quoted_in = (result.get("meta") or {}).get("currency")
+    if quoted_in in MINOR_UNITS:
+        quoted_in = MINOR_UNITS[quoted_in]
+        quote /= 100
+    if currency_code is not None and quoted_in != currency_code:
+        raise QuoteUpdateError(
+            f"The quote for ticker '{ticker_code}' is in "
+            f"{quoted_in or 'an unknown currency'}, not in {currency_code}."
+        )
+    return date_.date(), quote
 
 
 def _convert_to_decimal(quote: float) -> Decimal:
