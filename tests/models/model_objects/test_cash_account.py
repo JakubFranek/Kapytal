@@ -244,6 +244,19 @@ def test_add_transaction_already_exists(transaction: CashTransaction) -> None:
         account.add_transaction(transaction)
 
 
+@given(transaction=cash_transactions())
+def test_add_transaction_after_removal(transaction: CashTransaction) -> None:
+    """A removed transaction can be added again, but only once."""
+    account = transaction.account
+    account.remove_transaction(transaction)
+    assert transaction not in account.transactions
+
+    account.add_transaction(transaction)
+    assert account.transactions.count(transaction) == 1
+    with pytest.raises(AlreadyExistsError):
+        account.add_transaction(transaction)
+
+
 @given(currency=currencies(), data=st.data())
 def test_get_balance_with_date(
     currency: Currency,

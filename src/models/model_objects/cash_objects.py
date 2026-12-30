@@ -94,6 +94,7 @@ class CashAccount(Account):
         "_iban",
         "_initial_balance",
         "_transactions",
+        "_transactions_set",
     )
 
     def __init__(
@@ -119,6 +120,8 @@ class CashAccount(Account):
         ]
         self._balance_after_transaction: dict[CashRelatedTransaction, CashAmount] = {}
         self._transactions: list[CashRelatedTransaction] = []
+        # same content as the list, makes the check for duplicates fast
+        self._transactions_set: set[CashRelatedTransaction] = set()
 
         self.iban = iban  # IBAN validation done within the setter
 
@@ -198,18 +201,20 @@ class CashAccount(Account):
 
     def add_transaction(self, transaction: CashRelatedTransaction) -> None:
         self._validate_transaction(transaction)
-        if transaction in self._transactions:
+        if transaction in self._transactions_set:
             raise AlreadyExistsError(
                 "Provided CashRelatedTransaction is already within this "
                 "CashAccount.transactions."
             )
         self._transactions.append(transaction)
+        self._transactions_set.add(transaction)
         if self.allow_update_balance:
             self.update()
 
     def remove_transaction(self, transaction: CashRelatedTransaction) -> None:
         self._validate_transaction(transaction)
         self._transactions.remove(transaction)
+        self._transactions_set.remove(transaction)
         if self.allow_update_balance:
             self.update()
 

@@ -10,6 +10,7 @@ lazy from pathlib import Path
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
+from src.models.custom_exceptions import AlreadyExistsError
 from src.models.json.custom_json_decoder import CustomJSONDecoder
 from src.models.json.custom_json_encoder import CustomJSONEncoder
 from src.models.model_objects.attributes import (
@@ -385,6 +386,18 @@ def _get_record_keeper_with_all_transaction_types() -> RecordKeeper:
     for transaction in record_keeper.transactions:
         transaction._datetime_created -= timedelta(days=100)
     return record_keeper
+
+
+def test_record_keeper_duplicate_transaction() -> None:
+    """A file which contains the same transaction twice cannot be loaded."""
+    data = _serialize(_get_record_keeper_with_all_transaction_types())
+    data["transactions"].append(data["transactions"][0])
+    encoded = json.dumps(data, cls=CustomJSONEncoder)
+
+    with pytest.raises(AlreadyExistsError):
+        RecordKeeper.deserialize(
+            json.loads(encoded, cls=CustomJSONDecoder), lambda _: None
+        )
 
 
 def test_record_keeper_transactions() -> None:
