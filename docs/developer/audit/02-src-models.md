@@ -30,6 +30,7 @@ The domain model is well structured and well validated. The problems that could 
 | B18 | A security without a price makes balances NaN even after it is sold (**recent regression**) | Medium | S |
 | B19 | An exchange rate such as 20 or 100 quits the app when the Currencies form is shown | High | S |
 | B20 | The realized return of a security type and of the total is wrong if there are dividends | Medium | S |
+| B21 | The average buy price never resets, so realized and unrealized gains are split wrongly | Medium | M |
 
 Section 3 lists smaller bugs, section 4 performance and section 5 elegance.
 
@@ -198,6 +199,57 @@ The realized return is the gain of sold shares divided by *their* cost, plus div
 
 **Fix:** also sum `cost_basis_dividend_*` in the totals and calculate the two parts separately, as `SecurityStats` does.
 
+### B21. The average buy price never resets (proposal)
+
+**Confirmed. Risk:** Medium. **Effort:** M. Line numbers in this finding refer to `bbb794b`.
+
+The average buy price is the average of *all* purchases ever made, including shares that were sold long ago ([security_objects.py:517-610](../../../src/models/model_objects/security_objects.py#L517-L610), [security_stats.py:780-794](../../../src/models/statistics/security_stats.py#L780-L794)). It is used as the cost basis of both the shares still held and the shares sold.
+
+Example: buy 1 at 100, sell it at 150, buy 1 at 200. The market price is 200.
+
+| | Now | Expected |
+|---|---|---|
+| Average buy price | 150 | 200 |
+| Realized gain | 0 | 50 |
+| Unrealized gain | +50 (+33 %) | 0 (0 %) |
+| Total gain | 50 | 50 |
+
+Total gain is right, but its split into realized and unrealized is not, and neither are their returns. A later purchase changes the realized gain of an earlier sale.
+
+**Fix: moving average cost.** For each security and account, keep the number of shares held and their total cost:
+
+| Transaction | Shares | Cost |
+|---|---|---|
+| Buy | added | price × shares added, converted at the trade date |
+| Sell | removed | shares × current average removed; this is the realized cost |
+| Transfer | moved | shares × sender's average moved to the recipient; nothing is realized |
+| Dividend | unchanged | unchanged |
+
+- The average buy price is cost / shares held. It starts again from the next buy after the holding reaches zero.
+- Selling 5 of 10 shares bought at 100 and then buying 10 at 200 gives 166.67 (now 150).
+- With several accounts, add up shares and costs. `_calculate_average_buy_price` is then not needed.
+- Across all accounts, total bought = realized cost + remaining cost, so total gain does not change.
+
+**What else has to change in [security_stats.py](../../../src/models/statistics/security_stats.py):**
+
+- Cost basis: unrealized is the remaining cost, realized is the sum of removed costs. Neither is shares × average any more ([L176](../../../src/models/statistics/security_stats.py#L176), [L345](../../../src/models/statistics/security_stats.py#L345)).
+- Realized gain is sale proceeds − realized cost + dividends ([L204](../../../src/models/statistics/security_stats.py#L204), [L371](../../../src/models/statistics/security_stats.py#L371)).
+- Total bought must be the sum of all purchases, not shares bought × average. Total return and dividend return keep using it, so their values stay. This includes `cost_basis_dividend_*`, which the fix of B20 sums in the totals.
+- IRR values a transfer at the sender's average ([L609](../../../src/models/statistics/security_stats.py#L609)). It must use the cost moved by that transfer: after moving everything, the sender has no average left.
+
+The average sell price and the average dividend per share describe past events and stay as they are.
+
+**Decisions to make before coding** (with a recommendation):
+
+1. **Same time.** The order now changes the result, and dialogs default to midnight. Recommended: buys, then transfers, then sells. The catch: selling everything and buying again at the same time does not reset the average, unless the times are edited.
+2. **Nothing held.** Recommended: show no average buy price, as there is nothing it would describe. The alternative is to show the last one.
+3. **Selling or transferring more than is held.** This is possible today. Recommended: the cost never goes below zero, and the part of a later buy which covers the shortfall counts as realized cost. Total gain then stays correct.
+4. **FIFO instead.** Only needed if the figures are used for taxes. It has to track each purchase separately and is more work.
+
+A missing exchange rate keeps the base currency figures NaN only until the holding reaches zero, but the realized cost stays NaN.
+
+**Also update:** the Securities Form formulas in [glossary.md:405-445](../../user/glossary.md) and the expected values in [test_security_stats.py](../../../tests/models/statistics/test_security_stats.py) and [test_security_account.py](../../../tests/models/model_objects/test_security_account.py).
+
 ## 3. Smaller issues
 
 All are Low risk and S effort unless noted.
@@ -282,6 +334,7 @@ All S effort and Low risk.
 |---:|---|---|---|
 | 3 | Stop report and form crashes; ignore sold securities | B7, B8, B14, B15, B18 | M |
 | 4 | Correct the statistics | B5, B9, B11, P1 | M |
+| 4b | Moving average cost, after step 4 | B21 | M |
 | 5 | All-or-nothing edits; small `RecordKeeper` helpers | B10, B13, L3 | M |
 | 7 | Batch updates | P3 | M |
 | 8 | Currency routes and caching | B16, P2 | S-M |
@@ -295,3 +348,4 @@ All S effort and Low risk.
 4. Cash flow with only the security account selected, and with a transfer of a foreign security.
 5. Each failed edit in B10 leaves the serialized `RecordKeeper` unchanged.
 6. Selling all shares of a security without a price leaves a zero balance, not NaN (B18).
+7. Buy, sell all, buy again: the average and both gains match B21. Also a partial sale, a transfer of a whole holding and an oversale.
