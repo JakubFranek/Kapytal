@@ -55,7 +55,7 @@ from src.presenters.utilities.handle_exception import handle_exception
 from src.view_models.proxy_models.transaction_table_proxy_model import (
     TransactionTableProxyModel,
 )
-from src.view_models.transaction_table_model import TransactionTableModel
+from src.view_models.transaction_table_model import SEARCH_ROLE, TransactionTableModel
 from src.views.constants import TransactionTableColumn
 from src.views.dialogs.busy_dialog import busy_indicator
 from src.views.utilities.handle_exception import display_error_message
@@ -257,10 +257,22 @@ class TransactionsPresenter:
     def _search_filter(self, pattern: str) -> None:
         if self._validate_regex(pattern) is False:
             return
+        self._model.columns_not_searched = self._get_columns_not_searched()
         self._proxy_regex_sort_filter.setFilterRegularExpression(pattern)
         self._update_number_of_shown_transactions()
         self._update_table_columns()
         self.resize_table_to_contents()
+
+    def _get_columns_not_searched(self) -> set[TransactionTableColumn]:
+        # In the automatic mode, other columns are hidden only because none of
+        # the shown transactions uses them, which can change with the search
+        columns = (
+            COLUMNS_HIDDEN_BY_DEFAULT
+            if self._view.auto_column_visibility
+            else TransactionTableColumn
+        )
+        table = self._view.tableView
+        return {column for column in columns if table.isColumnHidden(column)}
 
     def _validate_regex(self, pattern: str) -> bool:
         try:
@@ -288,6 +300,7 @@ class TransactionsPresenter:
             Qt.CaseSensitivity.CaseInsensitive
         )
         self._proxy_regex_sort_filter.setFilterKeyColumn(-1)
+        self._proxy_regex_sort_filter.setFilterRole(SEARCH_ROLE)
         self._proxy_regex_sort_filter.setSortRole(Qt.ItemDataRole.UserRole)
         self._proxy_regex_sort_filter.setSortCaseSensitivity(
             Qt.CaseSensitivity.CaseInsensitive

@@ -135,10 +135,12 @@ class QuotesUpdateTableModel(QAbstractTableModel):
             checked = value == Qt.CheckState.Checked.value
             if checked and item[0] not in self._checked_items:
                 self._checked_items.append(item[0])
-                self.event_checked_items_changed()
             elif not checked and item[0] in self._checked_items:
                 self._checked_items.remove(item[0])
-                self.event_checked_items_changed()
+            else:
+                return True
+            self.dataChanged.emit(index, index, [Qt.ItemDataRole.CheckStateRole])
+            self.event_checked_items_changed()
             return True
         return None
 

@@ -76,7 +76,7 @@ class TypeFilterPresenter:
             items.append((type_name, icon))
 
         self._type_list_model.load_items_with_icons(items)
-        self._type_list_model.load_checked_items(items)
+        self._type_list_model.load_checked_items(tuple(TYPE_NAME_DICT.values()))
 
         self._form.types_list_view.setModel(self._type_list_model)
 

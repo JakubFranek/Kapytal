@@ -188,10 +188,10 @@ class CategoryFormPresenter:
             handle_exception(exception)
             return
 
-        move = new_parent != previous_parent or new_index != previous_index
-
         edited_category = self._record_keeper.get_category(new_path)
         new_index_actual = self._get_category_index(edited_category)
+
+        move = new_parent != previous_parent or new_index_actual != previous_index
 
         if move:
             model.pre_move_item(
