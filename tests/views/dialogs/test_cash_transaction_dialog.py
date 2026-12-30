@@ -1,5 +1,6 @@
 from decimal import Decimal
 from pathlib import Path
+from typing import Any
 lazy from collections.abc import Callable
 
 import pytest
@@ -132,3 +133,96 @@ def test_ok_uses_the_typed_total(
     button.click()
 
     assert pairs == [("A", 120), ("B", 80)]
+
+
+def _get_split_amounts(dialog: CashTransactionDialog) -> list[Decimal]:
+    rows: list[Any] = dialog._category_rows
+    return [row.amount for row in rows]
+
+
+def _split_into(dialog: CashTransactionDialog, n_rows: int) -> list[Any]:
+    dialog._split_categories(user=True)
+    for _ in range(n_rows - 2):
+        dialog._add_split_category_row()
+    return dialog._category_rows
+
+
+def test_edited_category_amount_is_kept_after_a_row_is_removed(
+    make_dialog: Callable[[EditMode], CashTransactionDialog],
+) -> None:
+    """The amount typed last always stays. The amounts typed before it are adjusted."""
+
+    dialog = make_dialog(EditMode.EDIT_SINGLE)
+    dialog.amount = Decimal(100)
+    first, second, third = _split_into(dialog, 3)
+    first.double_spin_box.setValue(20)
+    second.double_spin_box.setValue(30)
+    dialog._remove_split_category_row(third)
+
+    first.double_spin_box.setValue(70)
+
+    assert _get_split_amounts(dialog) == [70, 30]
+    second.double_spin_box.setValue(60)
+    assert _get_split_amounts(dialog) == [40, 60]
+
+
+def test_most_recently_edited_category_amounts_are_kept(
+    make_dialog: Callable[[EditMode], CashTransactionDialog],
+) -> None:
+    """If a third amount is typed in three rows, the oldest one is adjusted."""
+
+    dialog = make_dialog(EditMode.EDIT_SINGLE)
+    dialog.amount = Decimal(100)
+    first, second, third = _split_into(dialog, 3)
+    first.double_spin_box.setValue(20)
+    second.double_spin_box.setValue(30)
+    first.double_spin_box.setValue(10)
+
+    third.double_spin_box.setValue(25)
+
+    assert _get_split_amounts(dialog) == [10, 65, 25]
+
+
+@pytest.mark.parametrize("total", ["0.03", "0.04", "100", "200", "0.05"])
+def test_split_amounts_add_up_to_the_total(
+    make_dialog: Callable[[EditMode], CashTransactionDialog], total: str
+) -> None:
+    """Amounts are rounded down, because the first row cannot go below zero to make up
+    for the other ones."""
+
+    dialog = make_dialog(EditMode.EDIT_SINGLE)
+    dialog.amount = Decimal(total)
+    last_row = _split_into(dialog, 5)[-1]
+    assert sum(_get_split_amounts(dialog)) == Decimal(total)
+
+    last_row.double_spin_box.setValue(0.01)
+    assert sum(_get_split_amounts(dialog)) == Decimal(total)
+    assert last_row.amount == Decimal("0.01")
+
+    dialog._add_split_category_row()
+    dialog.amountDoubleSpinBox.setValue(0.02)
+    assert sum(_get_split_amounts(dialog)) == Decimal("0.02")
+
+
+def test_button_of_last_split_tag_says_undo_split(
+    make_dialog: Callable[[EditMode], CashTransactionDialog],
+) -> None:
+    """The button of the only split Tag keeps the Tag, so it must not say Remove."""
+
+    dialog = make_dialog(EditMode.EDIT_SINGLE)
+    dialog.amount = Decimal(100)
+    dialog.tag_amount_pairs = [("Food", Decimal(60))]
+    rows: list[Any] = dialog._tag_rows
+    row = rows[0]
+    assert row.remove_tool_button.toolTip() == "Undo split"
+
+    dialog._add_split_tag_row()
+    assert [row.remove_tool_button.toolTip() for row in rows] == [
+        "Remove",
+        "Remove",
+    ]
+
+    rows[1].actionRemove_Row.trigger()
+    assert row.remove_tool_button.toolTip() == "Undo split"
+    row.actionRemove_Row.trigger()
+    assert dialog.tag_amount_pairs == (("Food", Decimal(100)),)

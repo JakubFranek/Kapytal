@@ -1,9 +1,10 @@
 import locale
+from datetime import datetime
 from decimal import Decimal
 
 import pytest
 from main import get_qt_locale
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import QDateTime, QLocale, Qt
 from PyQt6.QtWidgets import QDoubleSpinBox
 from src.models.user_settings import user_settings
 from src.models.user_settings.user_settings_class import (
@@ -11,6 +12,7 @@ from src.models.user_settings.user_settings_class import (
     get_locale_codes_for_number_format,
 )
 from src.views.utilities.helper_functions import (
+    convert_datetime_format_to_qt,
     get_optional_decimal,
     get_spinbox_value_as_decimal,
 )
@@ -85,3 +87,27 @@ def test_special_value_is_not_a_number(qtbot: QtBot) -> None:
     assert get_optional_decimal(spinbox) is None
     spinbox.setValue(1.5)
     assert get_optional_decimal(spinbox) == Decimal("1.5")
+
+
+@pytest.mark.parametrize(
+    ("datetime_format", "expected"),
+    [
+        ("%d.%m.%Y", "05.02.2024"),
+        ("%Y-%m-%d %H:%M:%S", "2024-02-05 15:04:06"),
+        ("%d %b %y, %I:%M %p", "05 Feb 24, 03:04 PM"),
+        ("%A %d %B %Y", "Monday 05 February 2024"),
+        ("%a %d.%m.", "Mon 05.02."),
+        ("%j/%Y", "2024-02-05"),
+        ("%x", "2024-02-05"),
+        ("%d.%m.%%", "2024-02-05"),
+    ],
+)
+def test_convert_datetime_format_to_qt(datetime_format: str, expected: str) -> None:
+    """Qt shows the same text as Python. A format which Qt does not know is replaced
+    with a date that can be read, because Qt would show its codes literally."""
+
+    qt_format = convert_datetime_format_to_qt(datetime_format)
+
+    date_time = QDateTime(datetime(2024, 2, 5, 15, 4, 6))  # noqa: DTZ001
+    shown = QLocale(QLocale.Language.English).toString(date_time, qt_format)
+    assert shown.replace("pm", "PM") == expected
