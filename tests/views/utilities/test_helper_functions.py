@@ -17,23 +17,12 @@ from src.views.utilities.helper_functions import (
 lazy from pytestqt.qtbot import QtBot
 
 
-@pytest.mark.parametrize(
-    "number_format",
-    [
-        pytest.param(
-            number_format,
-            marks=pytest.mark.xfail(strict=True, reason="05-L15")
-            if number_format == NumberFormat.SEP_NONE_DECIMAL_POINT
-            else (),
-        )
-        for number_format in NumberFormat
-    ],
-)
+@pytest.mark.parametrize("number_format", NumberFormat)
 def test_read_amount_in_every_number_format(
     qtbot: QtBot, monkeypatch: pytest.MonkeyPatch, number_format: NumberFormat
 ) -> None:
-    """Qt writes the text of a spin box and Python reads it, so both must use the same
-    separators. All amounts in the app are read in this way."""
+    """All amounts in the app are read in this way. The result must not depend on the
+    separators in the text of the spin box."""
 
     monkeypatch.setattr(user_settings.settings, "_number_format", number_format)
     qt_locale = get_qt_locale()
