@@ -210,6 +210,13 @@ class Security(NameMixin, UUIDMixin):
             if index:  # zero if date_ is earliest or history is empty
                 _, price = self.price_history_pairs[index - 1]
                 return price
+            if self._price_history_pairs:
+                earliest_date, price = self._price_history_pairs[0]
+                logging.warning(
+                    f"{self!s}: no earlier price found for {date_}, "
+                    f"returning {price} for {earliest_date}"
+                )
+                return price
             logging.warning(f"{self!s}: no price found, returning CashAmount('NaN')")
             return CashAmount(Decimal("NaN"), self._currency)
 
@@ -251,6 +258,8 @@ class Security(NameMixin, UUIDMixin):
 
         price_end = self.get_price(end).value_normalized
         price_start = self.get_price(start).value_normalized
+        if price_start == 0:
+            return Decimal("NaN")
 
         return Decimal(100 * (price_end / price_start - 1))
 
@@ -287,12 +296,12 @@ class Security(NameMixin, UUIDMixin):
         obj = Security(name, symbol, type_, security_currency, shares_decimals)
 
         date_price_pairs: list[list[str]] = data["date_price_pairs"]
-        for date_, price in date_price_pairs:
-            obj.set_price(
-                date.fromisoformat(date_),
-                CashAmount(price, obj.currency),
-                update=False,
-            )
+        for date_, value in date_price_pairs:
+            price = CashAmount(value, obj.currency)
+            if not price.is_finite():
+                logging.warning(f"{obj!s}: skipping price {value} for {date_}")
+                continue
+            obj.set_price(date.fromisoformat(date_), price, update=False)
         obj.update_values()
         obj._uuid = UUID(data["uuid"])
         return obj
@@ -311,8 +320,6 @@ class Security(NameMixin, UUIDMixin):
             self._latest_price if hasattr(self, "_latest_price") else None
         )
         self._latest_price = latest_price
-        if previous_latest_price != latest_price:
-            self.event_price_updated()
 
         self._price_decimals = max(
             (
@@ -323,6 +330,8 @@ class Security(NameMixin, UUIDMixin):
         )
 
         self._recalculate_price_history_pairs = True
+        if previous_latest_price != latest_price:
+            self.event_price_updated()
 
     def _validate_date(self, date_: date) -> None:
         if not isinstance(date_, date):
@@ -333,6 +342,8 @@ class Security(NameMixin, UUIDMixin):
             raise TypeError("Parameter 'price' must be a CashAmount.")
         if price.currency != self._currency:
             raise CurrencyError("Security.currency and price.currency must match.")
+        if not price.is_finite():
+            raise ValueError("Parameter 'price' must be finite.")
 
 
 class SecurityAccount(Account):
@@ -979,7 +990,7 @@ class SecurityTransaction(CashRelatedTransaction, SecurityRelatedTransaction):
         description = data["description"]
         datetime_ = datetime.fromisoformat(data["datetime"])
         if datetime_.tzinfo is None:
-            datetime_ = datetime_.astimezone(user_settings.settings.time_zone)
+            datetime_ = datetime_.replace(tzinfo=user_settings.settings.time_zone)
 
         type_ = SecurityTransactionType[data["type"]]
         shares = Decimal(data["shares"])
@@ -1156,8 +1167,10 @@ class SecurityTransaction(CashRelatedTransaction, SecurityRelatedTransaction):
     def _validate_amount(self, amount: CashAmount, currency: Currency) -> None:
         if not isinstance(amount, CashAmount):
             raise TypeError("SecurityTransaction amounts must be CashAmounts.")
-        if amount.is_negative():
-            raise ValueError("SecurityTransaction amounts must not be negative.")
+        if not amount.is_finite() or amount.is_negative():
+            raise ValueError(
+                "SecurityTransaction amounts must be finite and not negative."
+            )
         if amount.currency != currency:
             raise CurrencyError("Invalid CashAmount currency.")
 
@@ -1255,7 +1268,7 @@ class SecurityTransfer(SecurityRelatedTransaction):
         description = data["description"]
         datetime_ = datetime.fromisoformat(data["datetime"])
         if datetime_.tzinfo is None:
-            datetime_ = datetime_.astimezone(user_settings.settings.time_zone)
+            datetime_ = datetime_.replace(tzinfo=user_settings.settings.time_zone)
 
         shares = Decimal(data["shares"])
         security = securities[data["security_name"]]

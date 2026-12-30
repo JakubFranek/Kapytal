@@ -161,8 +161,10 @@ class CashAccount(Account):
             raise CurrencyError(
                 "CashAccount.initial_balance.currency must match CashAccount.currency."
             )
-        if amount.is_negative():
-            raise ValueError("CashAccount.initial_balance must not be negative.")
+        if not amount.is_finite() or amount.is_negative():
+            raise ValueError(
+                "CashAccount.initial_balance must be finite and not negative."
+            )
         self._initial_balance = amount
         if self.allow_update_balance:
             self.update()
@@ -225,7 +227,7 @@ class CashAccount(Account):
             "path": self.path,
             "index": index,
             "currency_code": self._currency.code,
-            "initial_balance": str(self._initial_balance.value_rounded),
+            "initial_balance": str(self._initial_balance.value_normalized),
             "iban": self._iban,
             "uuid": str(self._uuid),
         }
@@ -592,7 +594,7 @@ class CashTransaction(CategorizedCashTransaction):
         description = data["description"]
         datetime_ = datetime.fromisoformat(data["datetime"])
         if datetime_.tzinfo is None:
-            datetime_ = datetime_.astimezone(user_settings.settings.time_zone)
+            datetime_ = datetime_.replace(tzinfo=user_settings.settings.time_zone)
 
         type_ = CashTransactionType[data["type"]]
         cash_account = accounts[data["account_path"]]
@@ -819,7 +821,7 @@ class CashTransaction(CategorizedCashTransaction):
         if category_amount_pairs is None:
             category_amount_pairs = self._category_amount_pairs
         if tag_amount_pairs is None:
-            tag_amount_pairs = self._tag_amount_pairs
+            tag_amount_pairs = [(tag, None) for tag, _ in self._tag_amount_pairs]
         if payee is None:
             payee = self._payee
         if description is None:
@@ -927,10 +929,10 @@ class CashTransaction(CategorizedCashTransaction):
                     "Currency of CashAmounts in category_amount_pairs must match the "
                     "currency of the CashAccount."
                 )
-            if not amount.is_positive():
+            if not (amount.is_finite() and amount.is_positive()):
                 raise ValueError(
                     "Second member of CashTransaction.category_amount_pairs "
-                    "tuples must be a positive CashAmount."
+                    "tuples must be a positive and finite CashAmount."
                 )
             total_amount += amount
 
@@ -983,35 +985,35 @@ class CashTransaction(CategorizedCashTransaction):
             tag_amount_pairs, Attribute, (CashAmount, NoneType), 0
         )
 
+        # Tags without a provided amount keep their amount if they are split,
+        # otherwise they follow the amount of the CashTransaction
+        split_amounts = {
+            tag: amount
+            for tag, amount in getattr(self, "_tag_amount_pairs", ())
+            if amount != self._amount
+        }
         _tag_amount_pairs: list[tuple[Attribute, CashAmount]] = []
-        for tag, amount in tag_amount_pairs:
+        for tag, provided_amount in tag_amount_pairs:
             if tag.type_ != AttributeType.TAG:
                 raise ValueError(
                     "The type_ of CashTransaction.tag_amount_pairs Attributes "
                     "must be TAG."
                 )
-            if amount is None:  # Tag amount unspecified
-                for _tag, _amount in self._tag_amount_pairs:
-                    if tag == _tag:
-                        # If the Tag already exists, preserve amount
-                        _tag_amount_pairs.append((tag, _amount))
-                        break
-                else:
-                    # If the Tag is new, use the maximum amount
-                    _tag_amount_pairs.append((tag, self._amount))
-            else:
-                if amount.currency != currency:
-                    raise CurrencyError(
-                        "Currency of CashAmounts in tag_amount_pairs must match the "
-                        "currency of the CashAccount."
-                    )
-                if not (amount.is_positive() and amount <= max_tag_amount):
-                    raise ValueError(
-                        "Second member of CashTransaction.tag_amount_pairs "
-                        "tuples must be a positive CashAmount which "
-                        "does not exceed CashTransaction.amount."
-                    )
-                _tag_amount_pairs.append((tag, amount))
+            amount = provided_amount
+            if amount is None:
+                amount = split_amounts.get(tag, max_tag_amount)
+            if amount.currency != currency:
+                raise CurrencyError(
+                    "Currency of CashAmounts in tag_amount_pairs must match the "
+                    "currency of the CashAccount."
+                )
+            if not (amount.is_positive() and amount <= max_tag_amount):
+                raise ValueError(
+                    "Second member of CashTransaction.tag_amount_pairs "
+                    "tuples must be a positive CashAmount which "
+                    "does not exceed CashTransaction.amount."
+                )
+            _tag_amount_pairs.append((tag, amount))
 
         return tuple(_tag_amount_pairs)
 
@@ -1143,7 +1145,7 @@ class CashTransfer(CashRelatedTransaction):
         description = data["description"]
         datetime_ = datetime.fromisoformat(data["datetime"])
         if datetime_.tzinfo is None:
-            datetime_ = datetime_.astimezone(user_settings.settings.time_zone)
+            datetime_ = datetime_.replace(tzinfo=user_settings.settings.time_zone)
 
         sender = accounts[data["sender_path"]]
         if not isinstance(sender, CashAccount):
@@ -1265,8 +1267,8 @@ class CashTransfer(CashRelatedTransaction):
     def _validate_amount(self, amount: CashAmount, currency: Currency) -> None:
         if not isinstance(amount, CashAmount):
             raise TypeError("CashTransfer amounts must be CashAmounts.")
-        if not amount.is_positive():
-            raise ValueError("CashTransfer amounts must be positive.")
+        if not (amount.is_finite() and amount.is_positive()):
+            raise ValueError("CashTransfer amounts must be positive and finite.")
         if amount.currency != currency:
             raise CurrencyError("Invalid CashAmount currency.")
 
@@ -1367,7 +1369,7 @@ class RefundTransaction(CategorizedCashTransaction):
         description = data["description"]
         datetime_ = datetime.fromisoformat(data["datetime"])
         if datetime_.tzinfo is None:
-            datetime_ = datetime_.astimezone(user_settings.settings.time_zone)
+            datetime_ = datetime_.replace(tzinfo=user_settings.settings.time_zone)
 
         cash_account = accounts[data["account_path"]]
         if not isinstance(cash_account, CashAccount):

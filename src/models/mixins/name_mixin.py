@@ -27,11 +27,15 @@ class NameMixin(ABC):
         self,
         name: str,
         *args: object,
+        allow_total: bool = False,
         **kwargs: object,
     ) -> None:
+        """Older versions allowed the name "Total". Such names must be accepted when
+        a file is loaded, which is what the parameter 'allow_total' is for."""
+
         super().__init__(*args, **kwargs)
 
-        self.name = name
+        self._set_name(name, allow_total=allow_total or self.ALLOW_TOTAL)
 
     @property
     def name(self) -> str:
@@ -39,6 +43,9 @@ class NameMixin(ABC):
 
     @name.setter
     def name(self, name: str) -> None:
+        self._set_name(name, allow_total=self.ALLOW_TOTAL)
+
+    def _set_name(self, name: str, *, allow_total: bool) -> None:
         if not isinstance(name, str):
             raise TypeError(f"{self.__class__.__name__}.name must be a string.")
 
@@ -60,7 +67,7 @@ class NameMixin(ABC):
                 f"Colons in {self.__class__.__name__}.name are forbidden."
             )
 
-        if not self.ALLOW_TOTAL and name.lower() == "total":
+        if not allow_total and name.lower() == "total":
             raise ValueError("The word 'Total' is reserved for Reports.")
 
         self._name = name  # ty: ignore[missing-slot]

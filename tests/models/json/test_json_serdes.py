@@ -640,8 +640,8 @@ def test_user_settings_missing_keys() -> None:
     assert isinstance(decoded, UserSettings)
     assert decoded.general_date_format == "%d.%m.%Y"
     assert decoded.transaction_date_format == "%d.%m.%Y"
-    assert decoded.exchange_rate_decimals == 9
-    assert decoded.amount_per_share_decimals == 9
+    assert decoded.exchange_rate_decimals == 4
+    assert decoded.amount_per_share_decimals == 4
     assert decoded.number_format == NumberFormat.SEP_NONE_DECIMAL_POINT
     assert decoded.check_for_updates_on_startup is True
 

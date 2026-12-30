@@ -575,7 +575,8 @@ def test_set_attributes_invalid_amount_value(data: st.DataObject) -> None:
         )
     )
     with pytest.raises(
-        ValueError, match=r"SecurityTransaction amounts must not be negative."
+        ValueError,
+        match=r"SecurityTransaction amounts must be finite and not negative.",
     ):
         transaction.set_attributes(amount_per_share=amount)
 

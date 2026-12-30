@@ -508,7 +508,7 @@ def test_category_amount_pairs_invalid_amount_value(
     tup = ((category, amount),)
     with pytest.raises(
         ValueError,
-        match=r"must be a positive CashAmount.",
+        match=r"must be a positive and finite CashAmount.",
     ):
         transaction.set_attributes(category_amount_pairs=tup)
 

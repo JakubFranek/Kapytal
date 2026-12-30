@@ -43,6 +43,8 @@ class BaseTransactionFilter(ABC):
         return self._mode == FilterMode.OFF
 
     def __hash__(self) -> int:
+        if self._mode == FilterMode.OFF:
+            return hash((type(self), self._mode))
         return hash(self.members)
 
     def __eq__(self, /, other: object) -> bool:
