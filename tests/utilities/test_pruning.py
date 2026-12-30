@@ -1,7 +1,9 @@
 """Old backups and logs are deleted when their folder is larger than the limit."""
 
 from datetime import datetime
+from typing import Self
 lazy from collections.abc import Callable
+lazy from datetime import tzinfo
 lazy from pathlib import Path
 
 import pytest
@@ -39,9 +41,8 @@ def back_up(
     def back_up(name: str, day: int) -> None:
         class FixedDatetime(datetime):
             @classmethod
-            def now(cls, tz: object = None) -> datetime:
-                del tz
-                return datetime(2024, 1, day)  # noqa: DTZ001
+            def now(cls, tz: tzinfo | None = None) -> Self:
+                return cls(2024, 1, day, tzinfo=tz)
 
         monkeypatch.setattr(general, "datetime", FixedDatetime)
         path = tmp_path / name
