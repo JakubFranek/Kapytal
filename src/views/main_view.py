@@ -2,7 +2,7 @@ import logging
 from pathlib import Path
 lazy from collections.abc import Collection
 
-from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtCore import Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QAction, QCloseEvent, QIcon, QKeyEvent
 from PyQt6.QtWidgets import QDateTimeEdit, QFileDialog, QMainWindow, QMessageBox
 from src.utilities import constants
@@ -233,8 +233,11 @@ class MainView(QMainWindow, Ui_MainWindow):
         if self._close_allowed:
             event.accept()
         else:
-            self.signal_exit.emit()
             event.ignore()
+            # Qt cannot close a window which is still handling a close event, so wait
+            # until this one is finished. Otherwise the window stays open while the
+            # app exits, which can crash it.
+            QTimer.singleShot(0, self.signal_exit.emit)
 
     def set_close_allowed(self, *, allowed: bool) -> None:
         self._close_allowed = allowed

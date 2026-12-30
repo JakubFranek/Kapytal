@@ -155,7 +155,7 @@ def test_main_window_is_closed_before_the_app_exits(
 
 
 def test_quit_refused_by_another_window(
-    presenter: MainPresenter, monkeypatch: pytest.MonkeyPatch
+    presenter: MainPresenter, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The next attempt to quit asks again, as there may be new unsaved changes."""
 
@@ -163,7 +163,6 @@ def test_quit_refused_by_another_window(
     monkeypatch.setattr(presenter._view, "confirm_close", confirm_close)
     monkeypatch.setattr(presenter._app, "quit", Mock())  # does nothing if refused
 
-    presenter._view.close()
-    presenter._view.close()
-
-    assert confirm_close.call_count == 2
+    for count in (1, 2):
+        presenter._view.close()
+        qtbot.waitUntil(lambda count=count: confirm_close.call_count == count)
