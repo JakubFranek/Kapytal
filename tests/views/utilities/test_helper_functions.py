@@ -3,6 +3,7 @@ from decimal import Decimal
 
 import pytest
 from main import get_qt_locale
+from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QDoubleSpinBox
 from src.models.user_settings import user_settings
 from src.models.user_settings.user_settings_class import (
@@ -48,6 +49,40 @@ def test_read_amount_in_every_number_format(
     for value in ("0.05", "999.99", "1234.5", "1234567.89"):
         spinbox.setValue(float(value))
         assert get_spinbox_value_as_decimal(spinbox) == Decimal(value)
+
+
+def test_reading_an_amount_does_not_disturb_typing(qtbot: QtBot) -> None:
+    """Dialogs read their amounts after every typed character. This must not change the
+    text or move the cursor."""
+
+    spinbox = QDoubleSpinBox()
+    qtbot.add_widget(spinbox)
+    spinbox.setGroupSeparatorShown(True)
+    spinbox.setMaximum(10_000_000)
+    amounts: list[Decimal] = []
+    spinbox.valueChanged.connect(
+        lambda: amounts.append(get_spinbox_value_as_decimal(spinbox))
+    )
+
+    spinbox.selectAll()
+    qtbot.keyClicks(spinbox, "1234.5")
+
+    assert amounts == [Decimal(text) for text in ("1", "12", "123", "1234", "1234.5")]
+
+
+def test_read_amount_while_the_box_is_empty(qtbot: QtBot) -> None:
+    """The last number counts until a new one is typed. Qt restores it when the user
+    leaves the box."""
+
+    spinbox = QDoubleSpinBox()
+    qtbot.add_widget(spinbox)
+    spinbox.setValue(12.5)
+
+    spinbox.selectAll()
+    qtbot.keyClick(spinbox, Qt.Key.Key_Delete)
+
+    assert spinbox.cleanText() == ""
+    assert get_spinbox_value_as_decimal(spinbox) == Decimal("12.5")
 
 
 def test_special_value_is_not_a_number(qtbot: QtBot) -> None:
