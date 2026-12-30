@@ -37,18 +37,21 @@ class CurrencyTableModel(QAbstractTableModel):
         self._currencies = tuple(currencies)
         self._base_currency = base_currency
 
-    def rowCount(self, parent: QModelIndex = ...) -> int:
+    def rowCount(self, parent: QModelIndex = QModelIndex()) -> int:
         if isinstance(parent, QModelIndex) and parent.isValid():
             return 0
         return len(self._currencies)
 
-    def columnCount(self, parent: QModelIndex = ...) -> int:
+    def columnCount(self, parent: QModelIndex = QModelIndex()) -> int:
         if not hasattr(self, "_column_count"):
             self._column_count = len(COLUMN_HEADERS)
         return self._column_count
 
     def headerData(
-        self, section: int, orientation: Qt.Orientation, role: int = ...
+        self,
+        section: int,
+        orientation: Qt.Orientation,
+        role: int = Qt.ItemDataRole.DisplayRole,
     ) -> str | int | None:
         if role == Qt.ItemDataRole.DisplayRole:
             if orientation == Qt.Orientation.Horizontal:
@@ -56,7 +59,9 @@ class CurrencyTableModel(QAbstractTableModel):
             return str(section)
         return None
 
-    def data(self, index: QModelIndex, role: int = ...) -> str | QIcon | None:
+    def data(
+        self, index: QModelIndex, role: int = Qt.ItemDataRole.DisplayRole
+    ) -> str | QIcon | None:
         if not index.isValid():
             return None
         column = index.column()

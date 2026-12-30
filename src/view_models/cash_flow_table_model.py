@@ -62,7 +62,10 @@ class CashFlowTableModel(QAbstractTableModel):
         return self._column_count
 
     def headerData(
-        self, section: int, orientation: Qt.Orientation, role: int = ...
+        self,
+        section: int,
+        orientation: Qt.Orientation,
+        role: int = Qt.ItemDataRole.DisplayRole,
     ) -> str | int | QFont | None:
         if role == Qt.ItemDataRole.DisplayRole:
             if orientation == Qt.Orientation.Horizontal:
@@ -77,7 +80,7 @@ class CashFlowTableModel(QAbstractTableModel):
         return None
 
     def data(
-        self, index: QModelIndex, role: int = ...
+        self, index: QModelIndex, role: int = Qt.ItemDataRole.DisplayRole
     ) -> str | Qt.AlignmentFlag | QFont | QBrush | float | int | None:
         if not index.isValid():
             return None

@@ -75,7 +75,10 @@ class SecurityAccountTableModel(QAbstractTableModel):
         return self._column_count
 
     def headerData(
-        self, section: int, orientation: Qt.Orientation, role: int = ...
+        self,
+        section: int,
+        orientation: Qt.Orientation,
+        role: int = Qt.ItemDataRole.DisplayRole,
     ) -> str | int | None:
         if (
             role == Qt.ItemDataRole.DisplayRole
@@ -85,7 +88,7 @@ class SecurityAccountTableModel(QAbstractTableModel):
         return None
 
     def data(
-        self, index: QModelIndex, role: int = ...
+        self, index: QModelIndex, role: int = Qt.ItemDataRole.DisplayRole
     ) -> str | Qt.AlignmentFlag | float | QBrush | None:
         if not index.isValid():
             return None

@@ -224,7 +224,7 @@ class PeriodicCategoryStatsTreeModel(QAbstractItemModel):
         self.TOTAL_COLUMN_INDEX = len(self._column_headers) - 1
         self.AVERAGE_COLUMN_INDEX = len(self._column_headers) - 2
 
-    def rowCount(self, parent: QModelIndex = ...) -> int:
+    def rowCount(self, parent: QModelIndex = QModelIndex()) -> int:
         if parent.isValid():
             if parent.column() != 0:
                 return 0
@@ -232,12 +232,14 @@ class PeriodicCategoryStatsTreeModel(QAbstractItemModel):
             return len(item.children)
         return len(self._root_row_objects)
 
-    def columnCount(self, parent: QModelIndex = ...) -> int:
+    def columnCount(self, parent: QModelIndex = QModelIndex()) -> int:
         if not hasattr(self, "_column_count"):
             self._column_count = len(self._column_headers)
         return self._column_count
 
-    def index(self, row: int, column: int, parent: QModelIndex = ...) -> QModelIndex:
+    def index(
+        self, row: int, column: int, parent: QModelIndex = QModelIndex()
+    ) -> QModelIndex:
         if not self.hasIndex(row, column, parent):
             return QModelIndex()
 
@@ -269,7 +271,10 @@ class PeriodicCategoryStatsTreeModel(QAbstractItemModel):
         return QAbstractItemModel.createIndex(self, row, 0, parent)
 
     def headerData(
-        self, section: int, orientation: Qt.Orientation, role: int = ...
+        self,
+        section: int,
+        orientation: Qt.Orientation,
+        role: int = Qt.ItemDataRole.DisplayRole,
     ) -> str | int | None:
         if (
             role == Qt.ItemDataRole.DisplayRole
@@ -287,7 +292,7 @@ class PeriodicCategoryStatsTreeModel(QAbstractItemModel):
         return None
 
     def data(
-        self, index: QModelIndex, role: int = ...
+        self, index: QModelIndex, role: int = Qt.ItemDataRole.DisplayRole
     ) -> str | Qt.AlignmentFlag | QFont | QBrush | float | int | None:
         if not index.isValid():
             return None

@@ -72,16 +72,19 @@ class QuotesUpdateTableModel(QAbstractTableModel):
             )
         self.event_checked_items_changed()
 
-    def rowCount(self, parent: QModelIndex = ...) -> int:
+    def rowCount(self, parent: QModelIndex = QModelIndex()) -> int:
         if isinstance(parent, QModelIndex) and parent.isValid():
             return 0
         return len(self._items)
 
-    def columnCount(self, parent: QModelIndex = ...) -> int:
+    def columnCount(self, parent: QModelIndex = QModelIndex()) -> int:
         return 0 if isinstance(parent, QModelIndex) and parent.isValid() else 3
 
     def headerData(
-        self, section: int, orientation: Qt.Orientation, role: int = ...
+        self,
+        section: int,
+        orientation: Qt.Orientation,
+        role: int = Qt.ItemDataRole.DisplayRole,
     ) -> Any:
         if (
             role == Qt.ItemDataRole.DisplayRole
@@ -90,7 +93,9 @@ class QuotesUpdateTableModel(QAbstractTableModel):
             return COLUMN_HEADERS[section]
         return None
 
-    def data(self, index: QModelIndex, role: int = ...) -> str | None:
+    def data(
+        self, index: QModelIndex, role: int = Qt.ItemDataRole.DisplayRole
+    ) -> str | None:
         if not index.isValid():
             return None
 
@@ -128,7 +133,7 @@ class QuotesUpdateTableModel(QAbstractTableModel):
         self,
         index: QModelIndex,
         value: object,
-        role: int = ...,
+        role: int = Qt.ItemDataRole.EditRole,
     ) -> bool | None:
         if role == Qt.ItemDataRole.CheckStateRole:
             item = self._items[index.row()]
