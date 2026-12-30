@@ -277,3 +277,19 @@ def test_set_rates(primary: Currency, secondary: Currency, data: st.DataObject) 
         assert exchange_rate.latest_rate.is_nan()
 
     assert exchange_rate.latest_date == latest_date
+
+
+def test_rate_event_is_called_with_new_history() -> None:
+    """The sorted history is up to date when the event is called."""
+
+    exchange_rate = ExchangeRate(Currency("EUR", 2), Currency("CZK", 2))
+    exchange_rate.set_rate(date(2024, 1, 1), 24)
+    assert len(exchange_rate.rate_history_pairs) == 1
+    lengths: list[int] = []
+    exchange_rate.event_reset_currency_caches.append(
+        lambda: lengths.append(len(exchange_rate.rate_history_pairs))
+    )
+
+    exchange_rate.set_rate(date(2024, 1, 2), 25)
+
+    assert lengths == [2]

@@ -579,3 +579,12 @@ def get_currencies() -> dict[str, Currency]:
         "NOK": nok,
         "XXX": xxx,
     }
+
+
+def test_hash_of_zero() -> None:
+    """Zero amounts are equal in all currencies, so their hashes are equal too."""
+
+    zero_czk = CashAmount(0, Currency("CZK", 2))
+    zero_eur = CashAmount("0.00", Currency("EUR", 2))
+    assert zero_czk == zero_eur
+    assert hash(zero_czk) == hash(zero_eur)

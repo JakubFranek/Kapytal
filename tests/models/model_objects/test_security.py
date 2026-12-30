@@ -256,7 +256,8 @@ def test_set_get_price(
     assert security.latest_date == date_
     assert security.get_price(None) == price
     assert security.get_price(date_) == price
-    assert security.get_price(date_ - timedelta(days=1)).is_nan()
+    # like exchange rates, the earliest price is used for the time before it
+    assert security.get_price(date_ - timedelta(days=1)) == price
 
     price_2 = CashAmount(data.draw(valid_decimals()), currency)
     date_2 = data.draw(dates())
@@ -404,3 +405,42 @@ def get_security() -> Security:
         Currency("EUR", 2),
         shares_decimals=1,
     )
+
+
+@pytest.mark.parametrize("value", ["NaN", "Infinity"])
+def test_price_is_not_a_number(value: str) -> None:
+    """Prices must be finite numbers."""
+
+    security = get_security()
+    price = CashAmount(value, security.currency)
+    with pytest.raises(ValueError, match="must be finite"):
+        security.set_price(date(2024, 1, 1), price)
+    with pytest.raises(ValueError, match="must be finite"):
+        security.set_prices([(date(2024, 1, 1), price)])
+    assert security.price_history == {}
+
+
+def test_calculate_return_from_zero() -> None:
+    """There is no return in percent if the first price is zero."""
+
+    security = get_security()
+    security.set_price(date(2024, 1, 1), CashAmount(0, security.currency))
+    security.set_price(date(2024, 1, 2), CashAmount(1, security.currency))
+
+    assert security.calculate_return().is_nan()
+
+
+def test_price_event_is_called_with_new_history() -> None:
+    """The sorted history is up to date when the event is called."""
+
+    security = get_security()
+    security.set_price(date(2024, 1, 1), CashAmount(1, security.currency))
+    assert len(security.price_history_pairs) == 1
+    lengths: list[int] = []
+    security.event_price_updated.append(
+        lambda: lengths.append(len(security.price_history_pairs))
+    )
+
+    security.set_price(date(2024, 1, 2), CashAmount(2, security.currency))
+
+    assert lengths == [2]

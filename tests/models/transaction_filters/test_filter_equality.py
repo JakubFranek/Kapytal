@@ -126,13 +126,18 @@ def test_eq_off(
     assert filter_ == filter_type(*other_members, FilterMode.OFF)
 
 
-@pytest.mark.xfail(strict=True, reason="02-L6")
 def test_hash_off() -> None:
     """Equal filters must have equal hashes."""
 
     filter_1 = PayeeFilter([payee_alza], FilterMode.OFF)
     filter_2 = PayeeFilter([payee_tesco], FilterMode.OFF)
     assert hash(filter_1) == hash(filter_2)
+
+    amount = CashAmount(1, CZK)
+    amount_filter_1 = CashAmountFilter(amount, amount, FilterMode.OFF)
+    amount_filter_2 = CashAmountFilter(None, None, FilterMode.OFF)
+    assert amount_filter_1 == amount_filter_2
+    assert hash(amount_filter_1) == hash(amount_filter_2)
 
 
 @pytest.mark.parametrize(

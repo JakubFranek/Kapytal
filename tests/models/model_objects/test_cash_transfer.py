@@ -239,3 +239,23 @@ def test_is_accounts_related(
     assert transaction.is_accounts_related(related_accounts)
     unrelated_accounts = (unrelated_account,)
     assert not transaction.is_accounts_related(unrelated_accounts)
+
+
+@pytest.mark.parametrize("value", ["NaN", "Infinity"])
+def test_amount_is_not_a_number(value: str) -> None:
+    """The amounts of a CashTransfer must be finite numbers."""
+
+    currency = Currency("CZK", 2)
+    amount = CashAmount(1, currency)
+    sender = CashAccount("A", currency, currency.zero_amount)
+    recipient = CashAccount("B", currency, currency.zero_amount)
+    transfer = CashTransfer(
+        "",
+        datetime.now(user_settings.settings.time_zone),
+        sender,
+        recipient,
+        amount_sent=amount,
+        amount_received=amount,
+    )
+    with pytest.raises(ValueError, match="positive"):
+        transfer.set_attributes(amount_sent=CashAmount(value, currency))
