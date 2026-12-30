@@ -29,6 +29,7 @@ The domain model is well structured and well validated. The problems that could 
 | B17 | An account without transactions has no start date | Medium | M |
 | B18 | A security without a price makes balances NaN even after it is sold (**recent regression**) | Medium | S |
 | B19 | An exchange rate such as 20 or 100 quits the app when the Currencies form is shown | High | S |
+| B20 | The realized return of a security type and of the total is wrong if there are dividends | Medium | S |
 
 Section 3 lists smaller bugs, section 4 performance and section 5 elegance.
 
@@ -184,6 +185,18 @@ An account that only received dividends for a security is affected too, as divid
 **To reach it:** add a second currency and set its only exchange rate to 20 in the Currencies form. One rate with other digits, such as 25, hides the problem.
 
 **Fix:** never go below zero: `max(0, ...)` around the calculated value. Security prices are not affected, because they keep the decimals of their currency.
+
+### B20. The realized return of totals is wrong if there are dividends
+
+**Confirmed. Risk:** Medium (wrong number shown). **Effort:** S. Found during step 3.2.
+
+The realized return is the gain of sold shares divided by *their* cost, plus dividends divided by the cost of *all bought* shares. The glossary, the tooltips and the rows of securities and accounts use this formula ([security_stats.py:379-393](../../../src/models/statistics/security_stats.py#L379-L393)). `TotalSecurityStats` divides both parts by the cost of sold shares ([L520-L527](../../../src/models/statistics/security_stats.py#L520-L527)).
+
+**Example:** buy 10 shares for 10 EUR, sell 2 for 11 EUR, receive 4 EUR of dividends. The security shows 2/20 + 4/100 = 14 %. Its type and the total show 6/20 = 30 %, although they contain only this security. If nothing was sold, they show 0 %, whatever the dividends are.
+
+[test_realized_return_of_total](../../../tests/view_models/test_owned_securities_tree_model.py) is marked as an expected failure because of this finding.
+
+**Fix:** also sum `cost_basis_dividend_*` in the totals and calculate the two parts separately, as `SecurityStats` does.
 
 ## 3. Smaller issues
 
