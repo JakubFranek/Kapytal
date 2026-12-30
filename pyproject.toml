@@ -27,6 +27,7 @@ omit = [
 ]
 
 [tool.coverage.report]
+include_namespace_packages = true
 exclude_lines = [
     "pragma: no cover",
     "@overload",
