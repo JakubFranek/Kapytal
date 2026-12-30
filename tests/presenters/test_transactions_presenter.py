@@ -233,3 +233,47 @@ def test_delete_refunded_transactions(
         assert "2 Transaction(s)" in messages.call_args.args[0]
         assert len(record_keeper.transactions) == n_before - 1
     assert presenter._model.rowCount() == len(record_keeper.transactions)
+
+
+def test_reset_columns_hides_unused_columns(presenter: TransactionsPresenter) -> None:
+    """Reset Columns turns the automatic mode on, and the columns follow it at once."""
+
+    view = presenter._view
+    view.set_all_columns_visibility(show=True)
+    assert not view.auto_column_visibility
+
+    presenter._reset_columns()
+
+    assert view.auto_column_visibility
+    # several accounts are shown, so there is no common balance
+    assert view.tableView.isColumnHidden(TransactionTableColumn.BALANCE)
+
+
+def test_selected_amount_after_edit(
+    presenter: TransactionsPresenter, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The total of the selected transactions follows an edit of one of them."""
+
+    record_keeper = presenter._record_keeper
+    record_keeper.add_cash_transaction(
+        "",
+        datetime.now(user_settings.settings.time_zone),
+        CashTransactionType.EXPENSE,
+        ACCOUNT,
+        "Payee",
+        [("Foreign", Decimal(10))],
+        [],
+    )
+    presenter.load_record_keeper(record_keeper)
+    amounts = Mock()
+    monkeypatch.setattr(presenter._view, "set_selected_amount", amounts)
+    _select(presenter, ACCOUNT)
+    amounts.assert_called_with(1, "-10.00 CZK")
+
+    (transaction,) = presenter._model.get_selected_items()
+    record_keeper.edit_cash_transactions(
+        [transaction.uuid], category_path_amount_pairs=[("Foreign", Decimal(7))]
+    )
+    presenter._data_changed([transaction.uuid])
+
+    amounts.assert_called_with(1, "-7.00 CZK")

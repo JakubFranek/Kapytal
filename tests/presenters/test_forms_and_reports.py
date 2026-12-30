@@ -1,12 +1,20 @@
+from datetime import UTC, datetime, timedelta
 from typing import Any
+from unittest.mock import Mock
 lazy from collections.abc import Callable
 
 import pytest
+from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QApplication, QMessageBox, QWidget
 from src.models.model_objects.attributes import CategoryType
+from src.models.model_objects.currency_objects import CashAmount
 from src.models.record_keeper import RecordKeeper
+from src.models.transaction_filters.base_transaction_filter import FilterMode
+from src.presenters.form import currency_form_presenter, security_form_presenter
 from src.presenters.main_presenter import MainPresenter
 from src.presenters.reports.net_worth_report_presenter import NetWorthReportPresenter
+from src.views.dialogs.set_exchange_rate_dialog import SetExchangeRateDialog
+from src.views.dialogs.set_security_price_dialog import SetSecurityPriceDialog
 from src.views.forms.category_form import CategoryForm
 from src.views.forms.currency_form import CurrencyForm
 from src.views.forms.payee_form import PayeeForm
@@ -405,3 +413,107 @@ def test_total_cash_flow_report_contents(
     assert report.inflowAmountLabel.text() == "12,600.00 CZK"
     assert report.outflowAmountLabel.text() == "-760.00 CZK"
     assert report.cashFlowAmountLabel.text() == "11,840.00 CZK"
+
+
+@pytest.mark.parametrize(
+    "signal", ["signal_net_worth_time_report", "signal_cash_flow_total_report"]
+)
+def test_reports_refuse_discarding_date_filter(
+    qtbot: QtBot,
+    load_file: Callable[[str], MainPresenter],
+    messages: list[str],
+    signal: str,
+) -> None:
+    """The end of the discarded period is not the end of the report."""
+
+    presenter = load_file("normal")
+    filter_presenter = (
+        presenter._transactions_presenter.transaction_filter_form_presenter
+    )
+    start = datetime(1990, 1, 1, tzinfo=UTC)
+    filter_presenter.transaction_filter.set_datetime_filter(
+        start, start + timedelta(days=1), FilterMode.DISCARD
+    )
+
+    assert _open(qtbot, presenter._view, signal) == []
+
+    (message,) = messages
+    assert "mode=DISCARD is not supported" in message
+
+
+def test_click_on_pie_slice_without_transactions(
+    load_file: Callable[[str], MainPresenter], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Nothing opens if a slice has no transactions, as in the bar chart."""
+
+    presenter = load_file("normal")
+    presenter._view.signal_tag_annual_report.emit()
+    report_presenter = presenter._report_presenter._tag_presenter
+    show = Mock()
+    monkeypatch.setattr(report_presenter, "_show_transaction_table", show)
+
+    report_presenter._pie_slice_clicked("Unknown")
+
+    show.assert_not_called()
+    report_presenter._report.close()
+
+
+@pytest.mark.parametrize("name", ["exchange rate", "price"])
+@pytest.mark.parametrize("answer", [False, True])
+def test_move_data_point_to_used_date(
+    load_file: Callable[[str], MainPresenter],
+    monkeypatch: pytest.MonkeyPatch,
+    name: str,
+    *,
+    answer: bool,
+) -> None:
+    """A data point is moved to the date of another one only after the user agrees to
+    lose the other one."""
+
+    presenter = load_file("normal")
+    dates = [datetime(2024, 1, day, tzinfo=UTC).date() for day in (1, 2, 3)]
+    security = presenter._record_keeper.securities[0]
+    exchange_rate = presenter._record_keeper.exchange_rates[0]
+    for day in tuple(security.price_history):
+        security.delete_price(day)
+    for day in tuple(exchange_rate.rate_history):
+        exchange_rate.delete_rate(day)
+    for value, day in enumerate(dates[:2], start=1):
+        security.set_price(day, CashAmount(value, security.currency))
+        exchange_rate.set_rate(day, value)
+    if name == "price":
+        module, dialog_type = security_form_presenter, SetSecurityPriceDialog
+        security_form = presenter._security_form_presenter
+        security_form.show_form()
+        security_form.view.securityTableView.selectRow(0)
+        table = security_form.view.securityPriceTableView
+        edit = security_form._run_edit_price_dialog
+    else:
+        module, dialog_type = currency_form_presenter, SetExchangeRateDialog
+        currency_form = presenter._currency_form_presenter
+        currency_form.show_form()
+        currency_form.view.exchangeRateTable.selectRow(0)
+        table = currency_form.view.exchangeRateHistoryTable
+        edit = currency_form._run_edit_data_point_dialog
+    questions = Mock(return_value=answer)
+    monkeypatch.setattr(module, "ask_yes_no_question", questions)
+
+    def move(new_date: Any) -> list[Any]:
+        def confirm(dialog: Any) -> None:
+            dialog.dateEdit.setDate(new_date)
+            dialog.signal_ok.emit()
+
+        monkeypatch.setattr(dialog_type, "exec", confirm)
+        table.sortByColumn(0, Qt.SortOrder.AscendingOrder)
+        table.selectRow(0)
+        edit()
+        if name == "price":
+            return sorted(security.price_history)
+        return sorted(exchange_rate.rate_history)
+
+    assert move(dates[1]) == (dates[1:2] if answer else dates[:2])
+    questions.assert_called_once()
+    assert "02.01.2024" in questions.call_args.args[1]
+    expected = dates[2:] if answer else dates[1:]
+    assert move(dates[2]) == expected
+    questions.assert_called_once()  # not asked if the date is free

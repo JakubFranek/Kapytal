@@ -159,3 +159,51 @@ def test_tree_is_complete_when_others_are_notified(
     assert checked[-1] == all_paths - unchecked
     shown = presenter._transactions_presenter._account_tree_shown_accounts
     assert {account.path for account in shown} == all_paths - unchecked
+
+
+def test_expanded_items_after_search(presenter: MainPresenter) -> None:
+    """A search expands the whole tree. When it is cleared, the tree looks as before."""
+
+    presenter._record_keeper.add_account_group("Group/Inner")
+    presenter._record_keeper.add_cash_account("Group/Inner/Deep", "CZK", 0, "")
+    presenter._load_record_keeper(presenter._record_keeper)
+    tree_presenter = presenter._account_tree_presenter
+    tree, proxy = tree_presenter._view.treeView, tree_presenter._proxy
+    search = tree_presenter._view.searchLineEdit
+
+    def get_expanded() -> list[str]:
+        groups = presenter._record_keeper.account_groups
+        indexes = {
+            group.path: proxy.mapFromSource(
+                tree_presenter._model.get_index_from_item(group)
+            )
+            for group in groups
+        }
+        return [path for path, index in indexes.items() if tree.isExpanded(index)]
+
+    for expanded in ([], ["Group"], ["Group", "Group/Inner"]):
+        tree.collapseAll()
+        for path in expanded:
+            group = presenter._record_keeper.get_account_group(path)
+            index = tree_presenter._model.get_index_from_item(group)
+            tree.expand(proxy.mapFromSource(index))
+        search.setText("d")
+        search.setText("deep")
+        assert get_expanded() == ["Group", "Group/Inner"]
+        search.setText("")
+        assert get_expanded() == expanded
+
+
+def test_search_after_the_file_changed(presenter: MainPresenter) -> None:
+    """Groups which were deleted during the search are ignored."""
+
+    presenter._record_keeper.add_account_group("Other")
+    presenter._load_record_keeper(presenter._record_keeper)
+    tree_presenter = presenter._account_tree_presenter
+    tree_presenter._view.treeView.expandAll()
+    search = tree_presenter._view.searchLineEdit
+    search.setText("o")
+    _select(tree_presenter, "Other")
+    tree_presenter.remove_item()
+    search.setText("")
+    assert "Other" not in _get_paths(tree_presenter._proxy)

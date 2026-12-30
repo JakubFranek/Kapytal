@@ -595,3 +595,17 @@ def test_recent_files_which_cannot_be_saved(app: App, tmp_path: Path) -> None:
 
     assert callbacks == ["called"]
     assert _read_payees(tmp_path / "a.json") == ["A"]
+
+
+def test_log_of_loaded_file(
+    app: App, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The log contains the number of payees, not of tags."""
+
+    path = tmp_path / "file.json"
+    _write_file(path, "Payee")
+    caplog.set_level("INFO")
+
+    app.load(path)
+
+    assert "Tags: 0, Payees: 1" in caplog.text
