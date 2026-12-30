@@ -78,7 +78,7 @@ class AccountTreePresenter:
     def load_record_keeper(self, record_keeper: RecordKeeper) -> None:
         self._record_keeper = record_keeper
         self._model.pre_reset_model()
-        self.update_model_data(trigger_check_state_changed=False)
+        self._load_model_data()
         self._model.post_reset_model()
         self._security_account_form_presenter.load_record_keeper(record_keeper)
         self._account_group_dialog_presenter.load_record_keeper(record_keeper)
@@ -93,23 +93,23 @@ class AccountTreePresenter:
     def update_geometries(self) -> None:
         self._view.treeView.updateGeometries()
 
-    def update_model_data(
-        self, *, trigger_check_state_changed: bool = True, model_reset: bool = True
-    ) -> None:
+    def update_model_data(self) -> None:
+        self._load_model_data()
+        self._model_data_updated()
+
+    def _load_model_data(self) -> None:
+        """Can be called between pre_... and post_... methods of the model, because
+        it does not notify anyone who could read the unfinished tree."""
+
         self._model.load_data(
             self._record_keeper.account_items, self._record_keeper.base_currency
         )
-        hide_native = all(
-            account.currency == self._record_keeper.base_currency
-            for account in self._record_keeper.cash_accounts
-        )
-        self._view.treeView.setColumnHidden(
-            AccountTreeColumn.BALANCE_NATIVE, hide_native
-        )
-        if not model_reset:
-            self._set_native_balance_column_visibility()
-        if trigger_check_state_changed:
-            self._check_state_changed()
+
+    def _model_data_updated(self) -> None:
+        """Must be called after the post_... method of the model."""
+
+        self._set_native_balance_column_visibility()
+        self._check_state_changed()
 
     def expand_all_below(self) -> None:
         indexes = self._view.treeView.selectedIndexes()
@@ -149,8 +149,9 @@ class AccountTreePresenter:
             return
 
         self._model.pre_remove_item(item)
-        self.update_model_data()
+        self._load_model_data()
         self._model.post_remove_item()
+        self._model_data_updated()
         self.event_data_changed()
 
     def _initialize_models(self) -> None:
@@ -217,20 +218,29 @@ class AccountTreePresenter:
 
     def _initialize_events(self) -> None:
         self._account_group_dialog_presenter.event_update_model.append(
-            self.update_model_data
+            self._load_model_data
         )
         self._cash_account_dialog_presenter.event_update_model.append(
-            self.update_model_data
+            self._load_model_data
         )
         self._security_account_dialog_presenter.event_update_model.append(
-            self.update_model_data
+            self._load_model_data
         )
 
+        self._account_group_dialog_presenter.event_data_changed.append(
+            self._model_data_updated
+        )
         self._account_group_dialog_presenter.event_data_changed.append(
             self.event_data_changed
         )
         self._cash_account_dialog_presenter.event_data_changed.append(
+            self._model_data_updated
+        )
+        self._cash_account_dialog_presenter.event_data_changed.append(
             self.event_data_changed
+        )
+        self._security_account_dialog_presenter.event_data_changed.append(
+            self._model_data_updated
         )
         self._security_account_dialog_presenter.event_data_changed.append(
             self.event_data_changed

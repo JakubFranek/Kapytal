@@ -240,7 +240,7 @@ class PeriodicCategoryStatsTreeModel(QAbstractItemModel):
         return self._column_count
 
     def index(self, row: int, column: int, parent: QModelIndex = ...) -> QModelIndex:
-        if parent.isValid() and parent.column() != 0:
+        if not self.hasIndex(row, column, parent):
             return QModelIndex()
 
         if not parent or not parent.isValid():

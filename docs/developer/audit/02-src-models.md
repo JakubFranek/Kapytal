@@ -28,6 +28,7 @@ The domain model is well structured and well validated. The problems that could 
 | B16 | Indirect currency conversion can change between app starts | Medium | S |
 | B17 | An account without transactions has no start date | Medium | M |
 | B18 | A security without a price makes balances NaN even after it is sold (**recent regression**) | Medium | S |
+| B19 | An exchange rate such as 20 or 100 quits the app when the Currencies form is shown | High | S |
 
 Section 3 lists smaller bugs, section 4 performance and section 5 elegance.
 
@@ -173,6 +174,16 @@ An account that only received dividends for a security is affected too, as divid
 [test_sell_change_security_account](../../../tests/models/model_objects/test_security_transaction.py) is marked as an expected failure because of this finding. It expects sold securities to leave the holdings, so change it if the fix keeps them.
 
 **Fix:** skip zero shares in the three places above. If nothing needs them in the holdings, removing them in `update` again is simpler: `related_securities` already contains every security that was ever used.
+
+### B19. An exchange rate of 20 or 100 quits the app
+
+**Confirmed. Risk:** High. **Effort:** S. Found during step 2.11.
+
+`ExchangeRate` counts the decimals of all its rates ([currency_objects.py:421-427](../../../src/models/model_objects/currency_objects.py#L421-L427)). A multiple of ten has a negative number of decimals: -1 for 20, -2 for 100. If every rate of a currency pair is a multiple of ten, `rate_decimals` is negative, and `format_real` raises a `ValueError` when the table shows the rate ([exchange_rate_table_model.py:124](../../../src/view_models/exchange_rate_table_model.py#L124)). The form also passes this number to the rate history table and the chart ([currency_form_presenter.py:505](../../../src/presenters/form/currency_form_presenter.py#L505), [L519](../../../src/presenters/form/currency_form_presenter.py#L519)).
+
+**To reach it:** add a second currency and set its only exchange rate to 20 in the Currencies form. One rate with other digits, such as 25, hides the problem.
+
+**Fix:** never go below zero: `max(0, ...)` around the calculated value. Security prices are not affected, because they keep the decimals of their currency.
 
 ## 3. Smaller issues
 
