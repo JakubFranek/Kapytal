@@ -46,6 +46,7 @@ class AccountFilterPresenter:
             return
 
         if account_filter.mode == FilterMode.OFF:
+            self._model.select_all()
             return
         if account_filter.mode == FilterMode.KEEP:
             self._model.load_checked_accounts(account_filter.accounts)

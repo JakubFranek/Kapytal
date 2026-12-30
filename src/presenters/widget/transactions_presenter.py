@@ -146,6 +146,7 @@ class TransactionsPresenter:
         self._transaction_filter_form_presenter.load_record_keeper(record_keeper)
         self._transaction_table_form_presenter.load_record_keeper(record_keeper)
         self._account_tree_shown_accounts = frozenset(record_keeper.accounts)
+        self._apply_filter()  # reset by loading, so do it before filtering the new data
         self._reset_model()
         self._update_number_of_shown_transactions()
         self._selection_changed()
@@ -156,7 +157,7 @@ class TransactionsPresenter:
         self._model.base_currency = self._record_keeper.base_currency
 
     def update_filter_models(self) -> None:
-        self._transaction_filter_form_presenter.load_record_keeper(self._record_keeper)
+        self._transaction_filter_form_presenter.update_models()
 
     def refresh_view(self) -> None:
         self._view.tableView.viewport().update()
@@ -602,18 +603,16 @@ class TransactionsPresenter:
         with busy_indicator(self._view, "Filtering Transactions, please wait..."):
             QApplication.processEvents()  # two calls show the dialog reliably
 
-            self._proxy_transaction_filter.transaction_filter = (
-                self._transaction_filter_form_presenter.transaction_filter
-            )
-            self._view.set_filter_active(
-                active=self._transaction_filter_form_presenter.filter_active
-            )
+            self._apply_filter()
             self._update_number_of_shown_transactions()
             self._update_table_columns()
             self.resize_table_to_contents()
-            self._view.set_filter_tooltip(
-                self._transaction_filter_form_presenter.active_filter_names
-            )
+
+    def _apply_filter(self) -> None:
+        presenter = self._transaction_filter_form_presenter
+        self._proxy_transaction_filter.transaction_filter = presenter.transaction_filter
+        self._view.set_filter_active(active=presenter.filter_active)
+        self._view.set_filter_tooltip(presenter.active_filter_names)
 
     def _data_changed(self, uuids: Collection[UUID] | None = None) -> None:
         if uuids is not None:
