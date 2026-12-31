@@ -1,3 +1,5 @@
+from typing import cast
+
 from PyQt6.QtCore import QModelIndex, QObject, QSortFilterProxyModel
 lazy from src.models.transaction_filters.transaction_filter import TransactionFilter
 lazy from src.view_models.transaction_table_model import TransactionTableModel
@@ -18,7 +20,7 @@ class TransactionTableProxyModel(QSortFilterProxyModel):
         self.invalidateFilter()
 
     def filterAcceptsRow(self, source_row: int, source_parent: QModelIndex) -> bool:
-        source_model: TransactionTableModel = self.sourceModel()
+        source_model = cast("TransactionTableModel", self.sourceModel())
         transaction = source_model.transactions[source_row]
 
         return self._transaction_filter.validate_transaction(transaction)

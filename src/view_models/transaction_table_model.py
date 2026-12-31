@@ -26,6 +26,7 @@ from src.models.model_objects.security_objects import (
 )
 from src.models.user_settings import user_settings
 from src.utilities.formatting import convert_decimal_to_string, format_percentage
+from src.utilities.not_none import not_none
 from src.views import colors, icons
 from src.views.constants import (
     TRANSACTION_TABLE_COLUMN_HEADERS,
@@ -189,7 +190,7 @@ class TransactionTableModel(QAbstractTableModel):
     ) -> str | int | None:
         if role == Qt.ItemDataRole.DisplayRole:
             if orientation == Qt.Orientation.Horizontal:
-                return TRANSACTION_TABLE_COLUMN_HEADERS[section]
+                return TRANSACTION_TABLE_COLUMN_HEADERS[TransactionTableColumn(section)]
             return str(section)
         return None
 
@@ -455,7 +456,7 @@ class TransactionTableModel(QAbstractTableModel):
                 return float("-inf")
             return _get_sortable_number(balance.value_normalized)
         return unicodedata.normalize(
-            "NFD", self._get_display_role_data(transaction, column)
+            "NFD", not_none(self._get_display_role_data(transaction, column))
         )
 
     def _get_tooltip_role_data(
@@ -610,18 +611,27 @@ class TransactionTableModel(QAbstractTableModel):
             return transaction.amount_per_share.to_str_normalized()
         return ""
 
+    @staticmethod
+    def _get_transaction_amount(transaction: Transaction) -> CashAmount | None:
+        """Returns None for transfers."""
+
+        if isinstance(transaction, CategorizedCashTransaction):
+            return transaction.get_amount(transaction.account)
+        if isinstance(transaction, SecurityTransaction):
+            return transaction.get_amount(transaction.cash_account)
+        return None
+
     def _get_transaction_amount_string(
         self, transaction: Transaction, *, base: bool
     ) -> str:
-        try:
-            amount: CashAmount = transaction.get_amount()
-        except Exception:
-            return ""  # probably a CashTransfer or SecurityTransfer
+        amount = TransactionTableModel._get_transaction_amount(transaction)
+        if amount is None:
+            return ""
 
         if base:
             try:
                 return amount.convert(
-                    self._base_currency, transaction.date_
+                    not_none(self._base_currency), transaction.date_
                 ).to_str_rounded()
             except ConversionFactorNotFoundError:
                 return "Error!"
@@ -632,18 +642,15 @@ class TransactionTableModel(QAbstractTableModel):
     def _get_transaction_amount_value(
         self, transaction: Transaction, *, base: bool
     ) -> float:
-        amount = None
-        if isinstance(transaction, CategorizedCashTransaction):
-            amount = transaction.get_amount(transaction.account)
-        if isinstance(transaction, SecurityTransaction):
-            amount = transaction.get_amount(transaction.cash_account)
-
+        amount = TransactionTableModel._get_transaction_amount(transaction)
         if amount is None:
             return float("-inf")
 
         if base:
             try:
-                amount = amount.convert(self._base_currency, transaction.date_)
+                amount = amount.convert(
+                    not_none(self._base_currency), transaction.date_
+                )
             except ConversionFactorNotFoundError:
                 return float("-inf")
         return _get_sortable_number(amount.value_rounded)
@@ -745,7 +752,7 @@ def _get_split_category_string(
             strings.append(f"{group[0][0].path} ({group[0][1].to_str_rounded()})")
         else:
             string_inner = [f"{p[0].name} ({p[1].to_str_rounded()})" for p in group]
-            string = f"{group[0][0].parent.path}/[{' + '.join(string_inner)}]"
+            string = f"{not_none(group[0][0].parent).path}/[{' + '.join(string_inner)}]"
             strings.append(string)
 
     return ", ".join(strings)

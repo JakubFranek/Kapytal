@@ -13,7 +13,7 @@ lazy from src.models.model_objects.security_objects import Security
 
 ALIGNMENT_LEFT = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
 ALIGNMENT_RIGHT = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
-COLUMN_HEADERS = {
+COLUMN_HEADERS: dict[int, str] = {
     SecurityTableColumn.NAME: "Name",
     SecurityTableColumn.SYMBOL: "Symbol",
     SecurityTableColumn.TYPE: "Type",
@@ -101,7 +101,7 @@ class SecurityTableModel(QAbstractTableModel):
 
     def data(
         self, index: QModelIndex, role: int = Qt.ItemDataRole.DisplayRole
-    ) -> str | Qt.AlignmentFlag | QBrush | None:
+    ) -> str | float | Qt.AlignmentFlag | QBrush | None:
         if not index.isValid():
             return None
 

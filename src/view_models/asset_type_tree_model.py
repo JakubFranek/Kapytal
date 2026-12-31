@@ -3,13 +3,14 @@ lazy from collections.abc import Collection
 
 from PyQt6.QtCore import QAbstractItemModel, QModelIndex, QSortFilterProxyModel, Qt
 from src.models.statistics.net_worth_stats import AssetStats, AssetType
+from src.view_models.tree_model import TreeModel
 from src.views import colors, icons
 from src.views.constants import AssetTypeTreeColumn
 lazy from PyQt6.QtGui import QBrush, QIcon
 lazy from PyQt6.QtWidgets import QTreeView
 
 ALIGNMENT_AMOUNTS = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
-COLUMN_HEADERS = {
+COLUMN_HEADERS: dict[int, str] = {
     AssetTypeTreeColumn.NAME: "Name",
     AssetTypeTreeColumn.BALANCE_NATIVE: "Native Balance",
     AssetTypeTreeColumn.BALANCE_BASE: "Base Balance",
@@ -20,7 +21,7 @@ COLUMNS_BALANCE = {
 }
 
 
-class AssetTypeTreeModel(QAbstractItemModel):
+class AssetTypeTreeModel(TreeModel):
     def __init__(
         self,
         tree_view: QTreeView,
@@ -62,7 +63,7 @@ class AssetTypeTreeModel(QAbstractItemModel):
             return QAbstractItemModel.createIndex(self, row, column, child)
         return QModelIndex()
 
-    def parent(self, child: QModelIndex) -> QModelIndex:  # type: ignore[override]
+    def _get_parent_index(self, child: QModelIndex) -> QModelIndex:
         if not child.isValid():
             return QModelIndex()
 
@@ -159,7 +160,8 @@ class AssetTypeTreeModel(QAbstractItemModel):
         if item.asset_type == AssetType.ACCOUNT:
             return (
                 icons.security_account
-                if item.parent.asset_type == AssetType.SECURITY
+                if item.parent is not None
+                and item.parent.asset_type == AssetType.SECURITY
                 else icons.cash_account
             )
         return None

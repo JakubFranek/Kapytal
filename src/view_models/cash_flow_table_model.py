@@ -13,7 +13,7 @@ lazy from src.models.model_objects.currency_objects import CashAmount
 lazy from src.models.statistics.cashflow_stats import CashFlowStats
 
 ALIGNMENT_RIGHT = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
-COLUMN_HEADERS = {
+COLUMN_HEADERS: dict[int, str] = {
     CashFlowTableColumn.INCOME: "Income",
     CashFlowTableColumn.INWARD_TRANSFERS: "Inward Transfers",
     CashFlowTableColumn.REFUNDS: "Refunds",
@@ -153,12 +153,8 @@ class CashFlowTableModel(QAbstractTableModel):
         stats = self._stats[index.row()]
         return (
             tuple(self._get_transactions_for_column(stats, index.column())),
-            self.headerData(
-                index.column(), Qt.Orientation.Horizontal, Qt.ItemDataRole.DisplayRole
-            ),
-            self.headerData(
-                index.row(), Qt.Orientation.Vertical, Qt.ItemDataRole.DisplayRole
-            ),
+            COLUMN_HEADERS[index.column()],
+            stats.period,
         )
 
     def _get_cash_amount_for_column(

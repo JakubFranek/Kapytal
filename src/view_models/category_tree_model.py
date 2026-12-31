@@ -2,9 +2,11 @@ import unicodedata
 from dataclasses import dataclass
 from typing import Self
 lazy from collections.abc import Sequence
+lazy from collections.abc import Set as AbstractSet
 lazy from uuid import UUID
 
 from PyQt6.QtCore import QAbstractItemModel, QModelIndex, QSortFilterProxyModel, Qt
+from src.view_models.tree_model import TreeModel
 from src.views import colors
 from src.views.constants import CategoryTreeColumn
 lazy from PyQt6.QtGui import QBrush
@@ -15,7 +17,7 @@ lazy from src.models.model_objects.currency_objects import CashAmount
 lazy from src.models.statistics.category_stats import CategoryStats
 
 ALIGNMENT_RIGHT = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
-COLUMN_HEADERS = {
+COLUMN_HEADERS: dict[int, str] = {
     CategoryTreeColumn.NAME: "Name",
     CategoryTreeColumn.TRANSACTIONS: "Transactions",
     CategoryTreeColumn.BALANCE: "Balance",
@@ -32,7 +34,7 @@ class CategoryTreeNode:
     path: str
     transactions_self: int
     transactions_total: int
-    transactions: set[Transaction]
+    transactions: AbstractSet[Transaction]
     balance: CashAmount | None
     parent: Self | None
     children: list[Self]
@@ -48,7 +50,7 @@ def sync_nodes(
     nodes: dict[UUID, CategoryTreeNode],
     flat_categories: Sequence[Category],
     category_stats: dict[Category, CategoryStats],
-) -> tuple[CategoryTreeNode]:
+) -> tuple[CategoryTreeNode, ...]:
     new_nodes: list[CategoryTreeNode] = []
 
     for category in flat_categories:
@@ -95,7 +97,7 @@ def get_node(
         return None
 
 
-class CategoryTreeModel(QAbstractItemModel):
+class CategoryTreeModel(TreeModel):
     def __init__(
         self,
         tree_view: QTreeView,
@@ -145,7 +147,7 @@ class CategoryTreeModel(QAbstractItemModel):
             return QAbstractItemModel.createIndex(self, row, column, child)
         return QModelIndex()
 
-    def parent(self, child: QModelIndex) -> QModelIndex:  # type: ignore[override]
+    def _get_parent_index(self, child: QModelIndex) -> QModelIndex:
         if not child.isValid():
             return QModelIndex()
 
@@ -176,7 +178,7 @@ class CategoryTreeModel(QAbstractItemModel):
 
     def data(
         self, index: QModelIndex, role: int = Qt.ItemDataRole.DisplayRole
-    ) -> str | Qt.AlignmentFlag | None:
+    ) -> str | int | float | QBrush | Qt.AlignmentFlag | None:
         if not index.isValid():
             return None
 
@@ -299,7 +301,7 @@ class CategoryTreeModel(QAbstractItemModel):
         node = self._get_selected_node()
         return self._get_item_from_node(node) if node is not None else None
 
-    def get_selected_category_transactions(self) -> set[Transaction] | None:
+    def get_selected_category_transactions(self) -> AbstractSet[Transaction] | None:
         node = self._get_selected_node()
         return node.transactions if node is not None else None
 

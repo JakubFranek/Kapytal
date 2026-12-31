@@ -8,7 +8,9 @@ from src.models.model_objects.account_group import AccountGroup
 from src.models.model_objects.cash_objects import CashAccount
 from src.models.model_objects.security_objects import SecurityAccount
 from src.presenters.utilities.event import Event
+from src.view_models.tree_model import TreeModel
 from src.views import icons
+lazy from PyQt6.QtGui import QIcon
 lazy from PyQt6.QtWidgets import QTreeView
 
 FLAGS_CHECKABLE = (
@@ -121,7 +123,7 @@ def get_node_by_item_path(
     return None
 
 
-class CheckableAccountTreeModel(QAbstractItemModel):
+class CheckableAccountTreeModel(TreeModel):
     def __init__(
         self,
         tree_view: QTreeView,
@@ -130,8 +132,8 @@ class CheckableAccountTreeModel(QAbstractItemModel):
         super().__init__()
         self._tree_view = tree_view
         self._proxy = proxy
-        self._flat_nodes: tuple[AccountTreeNode] = ()
-        self._root_nodes: tuple[AccountTreeNode] = ()
+        self._flat_nodes: tuple[AccountTreeNode, ...] = ()
+        self._root_nodes: tuple[AccountTreeNode, ...] = ()
 
     @property
     def flat_account_items(self) -> tuple[Account | AccountGroup, ...]:
@@ -191,7 +193,7 @@ class CheckableAccountTreeModel(QAbstractItemModel):
             return QAbstractItemModel.createIndex(self, row, column, child)
         return QModelIndex()
 
-    def parent(self, index: QModelIndex) -> QModelIndex:  # type: ignore[override]
+    def _get_parent_index(self, index: QModelIndex) -> QModelIndex:
         if not index.isValid():
             return QModelIndex()
 
@@ -208,7 +210,7 @@ class CheckableAccountTreeModel(QAbstractItemModel):
 
     def data(
         self, index: QModelIndex, role: int = Qt.ItemDataRole.DisplayRole
-    ) -> str | Qt.AlignmentFlag | None:
+    ) -> str | Qt.CheckState | QIcon | None:
         if not index.isValid():
             return None
         node: AccountTreeNode = index.internalPointer()
@@ -232,18 +234,18 @@ class CheckableAccountTreeModel(QAbstractItemModel):
             return item.path
         return None
 
-    def setData(  # type: ignore[override]
+    def setData(
         self,
         index: QModelIndex,
         value: object,
         role: int = Qt.ItemDataRole.EditRole,
-    ) -> bool | None:
+    ) -> bool:
         if role == Qt.ItemDataRole.CheckStateRole:
             item: AccountTreeNode = index.internalPointer()
             checked = value == Qt.CheckState.Checked.value
             item.set_check_state(checked=checked)
             return True
-        return None
+        return False
 
     def flags(self, index: QModelIndex) -> Qt.ItemFlag:
         if not index.isValid():

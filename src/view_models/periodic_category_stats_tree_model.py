@@ -5,14 +5,13 @@ lazy from collections.abc import Collection, Sequence
 
 from PyQt6.QtCore import QAbstractItemModel, QModelIndex, QSortFilterProxyModel, Qt
 from src.models.custom_exceptions import InvalidOperationError
+from src.view_models.tree_model import TreeModel
 from src.views import colors
 from src.views.fonts import get_font
 lazy from PyQt6.QtGui import QBrush, QFont
 lazy from PyQt6.QtWidgets import QTreeView
+lazy from src.models.base_classes.transaction import Transaction
 lazy from src.models.model_objects.attributes import Category
-lazy from src.models.model_objects.cash_objects import (
-    CategorizedCashTransaction,
-)
 lazy from src.models.model_objects.currency_objects import Currency
 lazy from src.models.statistics.category_stats import CategoryStats, TransactionBalance
 
@@ -27,7 +26,7 @@ class RowObject:
         name: str,
         path: str,
         amounts: Sequence[Decimal],
-        transactions: Sequence[Sequence[CategorizedCashTransaction]],
+        transactions: Sequence[Sequence[Transaction]],
         parent: Self | None,
         *,
         is_total: bool = False,
@@ -35,7 +34,7 @@ class RowObject:
         self.name = name
         self.path = path
         self.data = tuple(amounts)
-        self.transactions: tuple[tuple[CategorizedCashTransaction, ...], ...] = tuple(
+        self.transactions: tuple[tuple[Transaction, ...], ...] = tuple(
             tuple(transaction_sequence) for transaction_sequence in transactions
         )
         self.parent = parent
@@ -46,7 +45,7 @@ class RowObject:
         return f"RowObject({self.name})"
 
 
-class PeriodicCategoryStatsTreeModel(QAbstractItemModel):
+class PeriodicCategoryStatsTreeModel(TreeModel):
     def __init__(
         self,
         view: QTreeView,
@@ -60,7 +59,7 @@ class PeriodicCategoryStatsTreeModel(QAbstractItemModel):
 
     def load_periodic_category_stats(
         self,
-        periodic_stats: dict[str, tuple[CategoryStats]],
+        periodic_stats: dict[str, tuple[CategoryStats, ...]],
         periodic_totals: dict[str, TransactionBalance],
         periodic_income_totals: dict[str, TransactionBalance],
         periodic_expense_totals: dict[str, TransactionBalance],
@@ -71,7 +70,12 @@ class PeriodicCategoryStatsTreeModel(QAbstractItemModel):
         self._root_row_objects: list[RowObject] = []
         self._flat_row_objects: list[RowObject] = []
         periods = list(periodic_stats.keys())
-        self._column_headers = ("Category", *periods, "Average", "Σ Total")
+        self._column_headers: tuple[str, ...] = (
+            "Category",
+            *periods,
+            "Average",
+            "Σ Total",
+        )
 
         categories = frozenset(
             item.category for stats in periodic_stats.values() for item in stats
@@ -80,7 +84,7 @@ class PeriodicCategoryStatsTreeModel(QAbstractItemModel):
         categories = sorted(categories, key=lambda x: x.path)
         for category in categories:
             row_data: list[Decimal] = []
-            row_transactions: list[tuple[CategorizedCashTransaction]] = []
+            row_transactions: list[tuple[Transaction, ...]] = []
 
             for stats in periodic_stats.values():
                 stat = _get_category_stats(stats, category.path)
@@ -116,11 +120,9 @@ class PeriodicCategoryStatsTreeModel(QAbstractItemModel):
         periodic_totals_row_data: list[Decimal] = []
         periodic_income_totals_row_data: list[Decimal] = []
         periodic_expense_totals_row_data: list[Decimal] = []
-        periodic_totals_transactions: list[list[CategorizedCashTransaction]] = []
-        periodic_income_totals_transactions: list[list[CategorizedCashTransaction]] = []
-        periodic_expense_totals_transactions: list[
-            list[CategorizedCashTransaction]
-        ] = []
+        periodic_totals_transactions: list[tuple[Transaction, ...]] = []
+        periodic_income_totals_transactions: list[tuple[Transaction, ...]] = []
+        periodic_expense_totals_transactions: list[tuple[Transaction, ...]] = []
         for period, total in periodic_totals.items():
             periodic_totals_row_data.append(total.balance.value_rounded)
             periodic_income_totals_row_data.append(
@@ -153,7 +155,7 @@ class PeriodicCategoryStatsTreeModel(QAbstractItemModel):
             for transaction in transactions_balance.transactions
         )
 
-        total_sum = sum(periodic_totals_row_data)
+        total_sum = sum(periodic_totals_row_data, start=Decimal(0))
         average_sum = round(
             total_sum / len(periodic_totals_row_data), base_currency.decimals
         )
@@ -162,7 +164,7 @@ class PeriodicCategoryStatsTreeModel(QAbstractItemModel):
         periodic_totals_transactions.append(all_transactions)
         periodic_totals_transactions.append(all_transactions)
 
-        income_sum = sum(periodic_income_totals_row_data)
+        income_sum = sum(periodic_income_totals_row_data, start=Decimal(0))
         average_income_sum = round(
             income_sum / len(periodic_income_totals_row_data), base_currency.decimals
         )
@@ -171,7 +173,7 @@ class PeriodicCategoryStatsTreeModel(QAbstractItemModel):
         periodic_income_totals_transactions.append(all_income_transactions)
         periodic_income_totals_transactions.append(all_income_transactions)
 
-        expense_sum = sum(periodic_expense_totals_row_data)
+        expense_sum = sum(periodic_expense_totals_row_data, start=Decimal(0))
         average_expense_sum = round(
             expense_sum / len(periodic_expense_totals_row_data), base_currency.decimals
         )
@@ -255,7 +257,7 @@ class PeriodicCategoryStatsTreeModel(QAbstractItemModel):
             return QAbstractItemModel.createIndex(self, row, column, child)
         return QModelIndex()
 
-    def parent(self, child: QModelIndex) -> QModelIndex:  # type: ignore[override]
+    def _get_parent_index(self, child: QModelIndex) -> QModelIndex:
         if not child.isValid():
             return QModelIndex()
 
@@ -275,7 +277,7 @@ class PeriodicCategoryStatsTreeModel(QAbstractItemModel):
         section: int,
         orientation: Qt.Orientation,
         role: int = Qt.ItemDataRole.DisplayRole,
-    ) -> str | int | None:
+    ) -> str | QFont | Qt.AlignmentFlag | None:
         if (
             role == Qt.ItemDataRole.DisplayRole
             and orientation == Qt.Orientation.Horizontal
@@ -323,7 +325,9 @@ class PeriodicCategoryStatsTreeModel(QAbstractItemModel):
             prefix = ""
         return prefix + f"{row_object.data[column - 1]:n}"
 
-    def _get_user_role_data(self, column: int, row_object: RowObject) -> str | None:
+    def _get_user_role_data(
+        self, column: int, row_object: RowObject
+    ) -> str | float | None:
         if column == 0:
             return unicodedata.normalize("NFD", row_object.name)
         return _get_sort_value(row_object.data[column - 1])
@@ -396,7 +400,7 @@ class PeriodicCategoryStatsTreeModel(QAbstractItemModel):
 
     def get_selected_transactions(
         self,
-    ) -> tuple[tuple[CategorizedCashTransaction, ...], str, str]:
+    ) -> tuple[tuple[Transaction, ...], str, str]:
         """Returns a tuple of selected Transactions, period and name."""
         index = self.get_selected_index()
         if index is None:

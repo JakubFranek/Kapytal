@@ -7,13 +7,14 @@ from src.models.model_objects.currency_objects import (
     Currency,
 )
 from src.models.model_objects.security_objects import Security, SecurityAccount
+from src.utilities.not_none import not_none
 from src.views import colors
 from src.views.constants import SecurityAccountTableColumn
 lazy from PyQt6.QtGui import QBrush
 lazy from PyQt6.QtWidgets import QTableView
 
 ALIGNMENT_RIGHT = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
-COLUMN_HEADERS = {
+COLUMN_HEADERS: dict[int, str] = {
     SecurityAccountTableColumn.SECURITY_NAME: "Security",
     SecurityAccountTableColumn.SYMBOL: "Symbol",
     SecurityAccountTableColumn.TYPE: "Type",
@@ -126,7 +127,7 @@ class SecurityAccountTableModel(QAbstractTableModel):
             return amount.to_str_rounded()
         if column == SecurityAccountTableColumn.AMOUNT_BASE:
             try:
-                amount = security.price.convert(self.base_currency) * shares
+                amount = security.price.convert(not_none(self.base_currency)) * shares
                 return amount.to_str_rounded()
             except ConversionFactorNotFoundError:
                 return "Error!"
@@ -172,7 +173,7 @@ class SecurityAccountTableModel(QAbstractTableModel):
             return float(amount.value_normalized)
         if column == SecurityAccountTableColumn.AMOUNT_BASE:
             try:
-                amount = security.price.convert(self.base_currency) * shares
+                amount = security.price.convert(not_none(self.base_currency)) * shares
                 return float(amount.value_normalized)
             except ConversionFactorNotFoundError:
                 return None

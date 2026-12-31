@@ -1,9 +1,9 @@
 import logging
 import unicodedata
+from contextlib import suppress
 from typing import Any, Self
 from uuid import UUID
 lazy from collections.abc import Sequence
-lazy from decimal import Decimal
 
 from PyQt6.QtCore import (
     QAbstractItemModel,
@@ -22,6 +22,7 @@ from src.models.model_objects.currency_objects import (
 )
 from src.models.model_objects.security_objects import SecurityAccount
 from src.presenters.utilities.event import Event
+from src.view_models.tree_model import TreeModel
 from src.views import colors, icons
 from src.views.constants import AccountTreeColumn
 lazy from PyQt6.QtGui import QBrush, QIcon
@@ -34,7 +35,7 @@ FLAGS_SHOW = (
     | Qt.ItemFlag.ItemIsUserCheckable
 )
 FLAGS_DEFAULT = Qt.ItemFlag.ItemIsSelectable | Qt.ItemFlag.ItemIsEnabled
-COLUMN_HEADERS = {
+COLUMN_HEADERS: dict[int, str] = {
     AccountTreeColumn.NAME: "Name",
     AccountTreeColumn.BALANCE_NATIVE: "Native Balance",
     AccountTreeColumn.BALANCE_BASE: "Base Balance",
@@ -137,7 +138,7 @@ def sync_nodes(
     base_currency: Currency | None,
     *,
     is_complete: bool = True,
-) -> tuple[AccountTreeNode]:
+) -> tuple[AccountTreeNode, ...]:
     """Accepts ordered sequence of items. Returns an ordered tuple of nodes. If some
     Accounts were left out, 'is_complete' must be False, so that the balance of
     an AccountGroup does not include them."""
@@ -199,10 +200,10 @@ def _get_balances(
     """Returns balances in the base currency and in the currency of the item. They are
     None if unknown, or if the item contains several currencies."""
 
-    try:
-        balance_base = item.get_balance(currency=base_currency)
-    except ConversionFactorNotFoundError, AttributeError:
-        balance_base = None
+    balance_base = None
+    if base_currency is not None:
+        with suppress(ConversionFactorNotFoundError):
+            balance_base = item.get_balance(base_currency)
     if item.currency is None:
         return balance_base, None
     return balance_base, item.get_balance(item.currency)
@@ -219,7 +220,7 @@ def get_node(
         return None
 
 
-class AccountTreeModel(QAbstractItemModel):
+class AccountTreeModel(TreeModel):
     signal_check_state_changed = pyqtSignal()
 
     def __init__(
@@ -230,7 +231,7 @@ class AccountTreeModel(QAbstractItemModel):
         super().__init__()
         self._tree = view
         self._proxy = proxy
-        self._root_nodes: tuple[AccountTreeNode] = ()
+        self._root_nodes: tuple[AccountTreeNode, ...] = ()
         self._item_dict: dict[UUID, Account | AccountGroup] = {}
         self._node_dict: dict[UUID, AccountTreeNode] = {}
 
@@ -300,7 +301,7 @@ class AccountTreeModel(QAbstractItemModel):
             return QAbstractItemModel.createIndex(self, row, column, child)
         return QModelIndex()
 
-    def parent(self, child: QModelIndex) -> QModelIndex:  # type: ignore[override]
+    def _get_parent_index(self, child: QModelIndex) -> QModelIndex:
         if not child.isValid():
             return QModelIndex()
 
@@ -323,12 +324,12 @@ class AccountTreeModel(QAbstractItemModel):
             return FLAGS_SHOW
         return FLAGS_DEFAULT
 
-    def setData(  # type: ignore[override]
+    def setData(
         self,
         index: QModelIndex,
         value: Any,
         role: int = Qt.ItemDataRole.EditRole,
-    ) -> bool | None:
+    ) -> bool:
         if role == Qt.ItemDataRole.CheckStateRole:
             node: AccountTreeNode = index.internalPointer()
             checked = value == Qt.CheckState.Checked.value
@@ -339,7 +340,7 @@ class AccountTreeModel(QAbstractItemModel):
             )
             self.signal_check_state_changed.emit()
             return True
-        return None
+        return False
 
     def headerData(
         self,
@@ -357,7 +358,7 @@ class AccountTreeModel(QAbstractItemModel):
 
     def data(
         self, index: QModelIndex, role: int = Qt.ItemDataRole.DisplayRole
-    ) -> str | QIcon | QBrush | Qt.AlignmentFlag | None:
+    ) -> str | float | QIcon | QBrush | Qt.AlignmentFlag | None:
         if not index.isValid():
             return None
 
@@ -459,13 +460,9 @@ class AccountTreeModel(QAbstractItemModel):
             return colors.get_gray_brush()
         return None
 
-    def _get_sort_data(
-        self, column: int, item: AccountTreeNode
-    ) -> Decimal | str | None:
+    def _get_sort_data(self, column: int, item: AccountTreeNode) -> float | str | None:
         if column == AccountTreeColumn.NAME:
-            return unicodedata.normalize(
-                "NFD", self._get_display_role_data(column, item)
-            )
+            return unicodedata.normalize("NFD", item.name)
         if (
             column == AccountTreeColumn.BALANCE_NATIVE
             and item.balance_native is not None
