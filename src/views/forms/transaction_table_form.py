@@ -1,6 +1,7 @@
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QAction, QContextMenuEvent, QCursor
 from PyQt6.QtWidgets import QLineEdit, QMenu, QTableView, QWidget
+from src.utilities.not_none import not_none
 from src.views import icons
 from src.views.base_classes.custom_widget import CustomWidget
 from src.views.ui_files.forms.Ui_transaction_table_form import Ui_TransactionTableForm
@@ -44,7 +45,7 @@ class TransactionTableForm(CustomWidget, Ui_TransactionTableForm):
         self.tableView.doubleClicked.connect(self.signal_edit.emit)
 
     def finalize_setup(self) -> None:
-        self.tableView.selectionModel().selectionChanged.connect(
+        not_none(self.tableView.selectionModel()).selectionChanged.connect(
             self.signal_selection_changed.emit
         )
 
@@ -64,7 +65,7 @@ class TransactionTableForm(CustomWidget, Ui_TransactionTableForm):
         self.selectedTransactionsLabel.setText(f"Selected Transactions: {count}")
         self.selectedTotalLabel.setText(f"Selected Total: {amount}")
 
-    def _create_context_menu(self, event: QContextMenuEvent) -> None:
+    def _create_context_menu(self, event: QContextMenuEvent | None) -> None:
         self.menu = QMenu(self)
         self.menu.addAction(self.actionEdit)
         self.menu.addAction(self.actionAddTags)

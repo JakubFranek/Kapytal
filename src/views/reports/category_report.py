@@ -59,10 +59,10 @@ class CategoryReport(CustomWidget, Ui_CategoryReport):
         self.sunburst_chart_view = SunburstChartView(
             self, clickable_slices=True, background_color=background
         )
-        self.sunburstChartTab.layout().addWidget(self.sunburst_chart_view)
+        not_none(self.sunburstChartTab.layout()).addWidget(self.sunburst_chart_view)
 
         self.bar_chart_view = StackedBarChartView(self, background_color=background)
-        self.barChartTab.layout().addWidget(self.bar_chart_view)
+        not_none(self.barChartTab.layout()).addWidget(self.bar_chart_view)
 
         self.actionExpand_All.setIcon(icons.expand)
         self.actionCollapse_All.setIcon(icons.collapse)
@@ -134,11 +134,11 @@ class CategoryReport(CustomWidget, Ui_CategoryReport):
         return self.periodComboBox.currentText()
 
     def finalize_setup(self) -> None:
-        for column in range(self.treeView.model().columnCount()):
+        for column in range(not_none(self.treeView.model()).columnCount()):
             not_none(self.treeView.header()).setSectionResizeMode(
                 column, QHeaderView.ResizeMode.ResizeToContents
             )
-        self.treeView.selectionModel().selectionChanged.connect(
+        not_none(self.treeView.selectionModel()).selectionChanged.connect(
             self.signal_selection_changed
         )
 
@@ -211,13 +211,17 @@ class CategoryReport(CustomWidget, Ui_CategoryReport):
         message = "Showing " if state else "Hiding "
         with busy_indicator(self, message + "columns, please wait..."):
             if state:
-                for column in range(1, self.treeView.model().columnCount() - 2):
+                for column in range(
+                    1, not_none(self.treeView.model()).columnCount() - 2
+                ):
                     self.treeView.showColumn(column)
             else:
-                for column in range(1, self.treeView.model().columnCount() - 2):
+                for column in range(
+                    1, not_none(self.treeView.model()).columnCount() - 2
+                ):
                     self.treeView.hideColumn(column)
 
-    def _create_context_menu(self, event: QContextMenuEvent) -> None:
+    def _create_context_menu(self, event: QContextMenuEvent | None) -> None:
         self.menu = QMenu(self)
         self.menu.addAction(self.actionShow_Transactions)
         self.menu.popup(QCursor.pos())

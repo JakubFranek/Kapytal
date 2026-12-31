@@ -25,6 +25,7 @@ from PyQt6.QtWidgets import (
 )
 from src.models.user_settings import user_settings
 from src.utilities.formatting import format_real
+from src.utilities.not_none import not_none
 from src.views.utilities.helper_functions import convert_datetime_format_to_qt
 from src.views.widgets.charts.date_line_chart_callout import DateLineChartCallout
 
@@ -52,7 +53,7 @@ class DateLineChartView(QChartView):
         self._chart = QChart()
         self._chart.setMinimumSize(200, 200)
         self._chart.setTitle("Chart")
-        self._chart.legend().hide()
+        not_none(self._chart.legend()).hide()
         self._chart.setAcceptHoverEvents(True)
         self._chart.setMargins(QMargins(5, 5, 5, 5))
         self._chart.setTitleFont(self._font_bold)
@@ -62,7 +63,7 @@ class DateLineChartView(QChartView):
 
         self.setScene(QGraphicsScene(self))
         self.setChart(self._chart)
-        self.scene().addItem(self._chart)
+        not_none(self.scene()).addItem(self._chart)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -135,7 +136,7 @@ class DateLineChartView(QChartView):
         self._axis_y.applyNiceNumbers()
 
     def mouseMoveEvent(self, event: QMouseEvent | None) -> None:
-        pos = self._chart.mapToValue(QPointF(event.position().toPoint()))
+        pos = self._chart.mapToValue(QPointF(not_none(event).position().toPoint()))
         x = pos.x()
         y = pos.y()
 
@@ -156,7 +157,7 @@ class DateLineChartView(QChartView):
         super().mouseMoveEvent(event)
 
     def wheelEvent(self, event: QWheelEvent | None) -> None:
-        if event.angleDelta().y() > 0:
+        if not_none(event).angleDelta().y() > 0:
             self._chart.zoomIn()
         else:
             self._chart.zoomOut()
@@ -164,8 +165,8 @@ class DateLineChartView(QChartView):
         return super().wheelEvent(event)
 
     def mouseReleaseEvent(self, event: QMouseEvent | None) -> None:
-        if event.button() == Qt.MouseButton.RightButton:
-            self.chart().zoomReset()
+        if not_none(event).button() == Qt.MouseButton.RightButton:
+            not_none(self.chart()).zoomReset()
             self._callout.hide()
             return
         self._callout.hide()

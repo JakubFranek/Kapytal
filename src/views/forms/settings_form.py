@@ -4,6 +4,7 @@ from PyQt6.QtCore import Qt, QUrl, pyqtSignal
 from PyQt6.QtGui import QDesktopServices
 from PyQt6.QtWidgets import QAbstractButton, QDialogButtonBox, QFileDialog, QWidget
 from src.models.user_settings.user_settings_class import NumberFormat
+from src.utilities.not_none import not_none
 from src.views import icons
 from src.views.base_classes.custom_widget import CustomWidget
 from src.views.ui_files.forms.Ui_settings_form import Ui_SettingsForm
@@ -128,7 +129,7 @@ class SettingsForm(CustomWidget, Ui_SettingsForm):
         self.removeBackupDirectoryButton.setEnabled(is_backup_path_selected)
 
     def finalize_setup(self) -> None:
-        self.backupsListView.selectionModel().selectionChanged.connect(
+        not_none(self.backupsListView.selectionModel()).selectionChanged.connect(
             self.signal_backup_path_selection_changed.emit
         )
 

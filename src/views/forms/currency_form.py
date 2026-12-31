@@ -82,7 +82,7 @@ class CurrencyForm(CustomWidget, Ui_CurrencyForm):
         self.actionLoad_data.setEnabled(is_exchange_rate_selected)
 
     def refresh_currency_table(self) -> None:
-        self.currencyTable.viewport().update()
+        not_none(self.currencyTable.viewport()).update()
 
     def set_history_group_box_title(self, title: str) -> None:
         self.exchangeRateHistoryGroupBox.setTitle(title)
@@ -108,15 +108,15 @@ class CurrencyForm(CustomWidget, Ui_CurrencyForm):
                 self.exchangeRateHistoryTable.horizontalHeader()
             ).setSectionResizeMode(column, QHeaderView.ResizeMode.ResizeToContents)
 
-        self.exchangeRateTable.selectionModel().selectionChanged.connect(
+        not_none(self.exchangeRateTable.selectionModel()).selectionChanged.connect(
             self.signal_exchange_rate_selection_changed.emit
         )
-        self.currencyTable.selectionModel().selectionChanged.connect(
+        not_none(self.currencyTable.selectionModel()).selectionChanged.connect(
             self.signal_currency_selection_changed.emit
         )
-        self.exchangeRateHistoryTable.selectionModel().selectionChanged.connect(
-            self.signal_data_point_selection_changed.emit
-        )
+        not_none(
+            self.exchangeRateHistoryTable.selectionModel()
+        ).selectionChanged.connect(self.signal_data_point_selection_changed.emit)
 
         self.currencyTable.sortByColumn(-1, Qt.SortOrder.AscendingOrder)
         self.exchangeRateTable.sortByColumn(-1, Qt.SortOrder.AscendingOrder)

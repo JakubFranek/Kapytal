@@ -12,6 +12,7 @@ from PyQt6.QtWidgets import (
     QMessageBox,
 )
 from src.utilities import constants
+from src.utilities.not_none import not_none
 from src.views import icons
 from src.views.dialogs.about_dialog import AboutDialog
 from src.views.ui_files.Ui_main_window import Ui_MainWindow
@@ -236,7 +237,8 @@ class MainView(QMainWindow, Ui_MainWindow):
             before_action = actions[0] if actions else None
             self.menuRecent_Files.insertAction(before_action, action)
 
-    def closeEvent(self, event: QCloseEvent) -> None:
+    def closeEvent(self, event: QCloseEvent | None) -> None:
+        event = not_none(event)
         if self._close_allowed:
             event.accept()
         else:
@@ -389,8 +391,8 @@ class MainView(QMainWindow, Ui_MainWindow):
 
         self.actionCheck_for_Updates.triggered.connect(self.signal_check_updates.emit)
 
-    def keyPressEvent(self, a0: QKeyEvent) -> None:
-        if a0.key() == Qt.Key.Key_Escape:
+    def keyPressEvent(self, a0: QKeyEvent | None) -> None:
+        if not_none(a0).key() == Qt.Key.Key_Escape:
             logging.debug(f"Closing {self.__class__.__name__}")
             self.close()
         return super().keyPressEvent(a0)

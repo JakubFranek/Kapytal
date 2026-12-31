@@ -18,6 +18,7 @@ from PyQt6.QtWidgets import (
 )
 from src.models.transaction_filters.base_transaction_filter import FilterMode
 from src.models.user_settings import user_settings
+from src.utilities.not_none import not_none
 from src.view_models.checkable_category_tree_model import CategorySelectionMode
 from src.views import icons
 from src.views.base_classes.custom_widget import CustomWidget
@@ -119,10 +120,10 @@ class TransactionFilterForm(CustomWidget, Ui_TransactionFilterForm):
         self._uuid_filter_mode_changed()
         self.uuidFilterPlainTextEdit.setFont(get_monospace_font())
 
-        self.dateFilterStartDateEdit.calendarWidget().setFirstDayOfWeek(
+        not_none(self.dateFilterStartDateEdit.calendarWidget()).setFirstDayOfWeek(
             Qt.DayOfWeek.Monday
         )
-        self.dateFilterEndDateEdit.calendarWidget().setFirstDayOfWeek(
+        not_none(self.dateFilterEndDateEdit.calendarWidget()).setFirstDayOfWeek(
             Qt.DayOfWeek.Monday
         )
 
@@ -904,7 +905,7 @@ class TransactionFilterForm(CustomWidget, Ui_TransactionFilterForm):
 
     def _create_account_filter_context_menu(
         self,
-        event: QContextMenuEvent,
+        event: QContextMenuEvent | None,
     ) -> None:
         self.menu = QMenu(self)
         self.menu.addAction(self.actionSelectAllCashAccountsBelow)

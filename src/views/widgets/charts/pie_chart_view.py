@@ -6,6 +6,7 @@ from PyQt6.QtCharts import QChart, QChartView, QPieSeries, QPieSlice
 from PyQt6.QtCore import QPointF, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QCursor, QFont, QMouseEvent, QPainter
 from src.utilities.formatting import format_percentage, format_real
+from src.utilities.not_none import not_none
 from src.views import colors
 from src.views.widgets.charts.general_chart_callout import GeneralChartCallout
 lazy from PyQt6.QtWidgets import QWidget
@@ -77,7 +78,7 @@ class PieChartView(QChartView):
 
         chart = QChart()
         chart.setAnimationOptions(QChart.AnimationOption.AllAnimations)
-        chart.legend().setVisible(False)
+        not_none(chart.legend()).setVisible(False)
         chart.addSeries(series)
 
         self.setChart(chart)

@@ -3,14 +3,15 @@ from unittest.mock import Mock
 import pytest
 from src.views.widgets import multiple_tags_selector_widget
 from src.views.widgets.multiple_tags_selector_widget import MultipleTagsSelectorWidget
+lazy from PyQt6.QtWidgets import QWidget
 lazy from pytestqt.qtbot import QtBot
 
 
 @pytest.fixture
-def widget(qtbot: QtBot) -> MultipleTagsSelectorWidget:
-    widget = MultipleTagsSelectorWidget(None, ("Food", "Car insurance", "Trip"))
-    qtbot.add_widget(widget)
-    widget.show()
+def widget(parent_widget: QWidget) -> MultipleTagsSelectorWidget:
+    tag_names = ("Food", "Car insurance", "Trip")
+    widget = MultipleTagsSelectorWidget(parent_widget, tag_names)
+    parent_widget.show()
     widget.line_edit.setFocus()
     return widget
 

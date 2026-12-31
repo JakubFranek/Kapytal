@@ -20,6 +20,7 @@ from src.models.model_objects.security_objects import (
     SecurityTransactionType,
 )
 from src.models.user_settings import user_settings
+from src.utilities.not_none import not_none
 from src.views import icons
 from src.views.base_classes.custom_dialog import CustomDialog
 from src.views.ui_files.dialogs.Ui_security_transaction_dialog import (
@@ -111,7 +112,9 @@ class SecurityTransactionDialog(CustomDialog, Ui_SecurityTransactionDialog):
         if "hh" not in display_format or "mm" not in display_format:
             display_format += " hh:mm"
         self.dateTimeEdit.setDisplayFormat(display_format)
-        self.dateTimeEdit.calendarWidget().setFirstDayOfWeek(Qt.DayOfWeek.Monday)
+        not_none(self.dateTimeEdit.calendarWidget()).setFirstDayOfWeek(
+            Qt.DayOfWeek.Monday
+        )
 
     @property
     def type_(self) -> SecurityTransactionType:

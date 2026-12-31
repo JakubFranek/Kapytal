@@ -1,4 +1,4 @@
-from PyQt6.QtCore import QPoint, QPointF, QRect, QRectF, Qt
+from PyQt6.QtCore import QPointF, QRect, QRectF, Qt
 from PyQt6.QtGui import (
     QColor,
     QFont,
@@ -12,6 +12,7 @@ from PyQt6.QtWidgets import (
     QStyleOptionGraphicsItem,
     QWidget,
 )
+from src.utilities.not_none import not_none
 lazy from PyQt6.QtCharts import QChart, QDateTimeAxis
 
 
@@ -39,7 +40,7 @@ class DateLineChartCallout(QGraphicsItem):
         self,
         painter: QPainter | None,
         option: QStyleOptionGraphicsItem | None,
-        widget: QWidget | None = ...,
+        widget: QWidget | None = None,
     ) -> None:
         path = QPainterPath()
         path.addRoundedRect(self._rect, 5, 5)
@@ -115,6 +116,7 @@ class DateLineChartCallout(QGraphicsItem):
             path.lineTo(point2)
             path = path.simplified()
 
+        painter = not_none(painter)
         painter.setBrush(QColor(255, 255, 255))
         painter.setPen(QColor(0, 0, 0))
         painter.setFont(self._font)
@@ -122,9 +124,10 @@ class DateLineChartCallout(QGraphicsItem):
         painter.drawText(self._textRect, self._text)
 
     def mousePressEvent(self, event: QGraphicsSceneMouseEvent | None) -> None:
-        event.setAccepted(True)
+        not_none(event).setAccepted(True)
 
     def mouseMoveEvent(self, event: QGraphicsSceneMouseEvent | None) -> None:
+        event = not_none(event)
         if event.buttons() & Qt.MouseButton.LeftButton:
             self.setPos(
                 self.mapToParent(
@@ -163,7 +166,7 @@ class DateLineChartCallout(QGraphicsItem):
         self.prepareGeometryChange()
         self._rect = self._textRect.adjusted(-5, -5, 5, 5)
 
-    def set_anchor(self, point: QPoint) -> None:
+    def set_anchor(self, point: QPointF) -> None:
         self._anchor = QPointF(point)
 
     def update_geometry(self) -> None:

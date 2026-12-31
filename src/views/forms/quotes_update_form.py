@@ -55,10 +55,10 @@ class QuotesUpdateForm(CustomWidget, Ui_QuotesUpdateForm):
     def table_view(self) -> QTableView:
         return self.tableView
 
-    def closeEvent(self, event: QCloseEvent) -> None:
+    def closeEvent(self, event: QCloseEvent | None) -> None:
         self.signal_exit.emit()
         if not self._close_allowed:
-            event.ignore()
+            not_none(event).ignore()
         else:
             super().closeEvent(event)
 

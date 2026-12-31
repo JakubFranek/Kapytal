@@ -5,6 +5,8 @@ import pytest
 from hypothesis import settings
 from src.utilities import constants
 lazy from PyQt6.QtCore import QLocale
+lazy from PyQt6.QtWidgets import QWidget
+lazy from pytestqt.qtbot import QtBot
 
 # Hypothesis tries 100 examples per test. Use "pytest --hypothesis-profile=dev" for a
 # quick run, or "thorough" to look for rare failures.
@@ -24,6 +26,16 @@ def _locale(request: pytest.FixtureRequest) -> None:
         QLocale.setDefault(QLocale("en_US"))
         name = "en_US.UTF-8"
     locale.setlocale(locale.LC_ALL, name)
+
+
+@pytest.fixture
+def parent_widget(qtbot: QtBot) -> QWidget:
+    """Parent of a tested widget. It has to live as long as the test, because Qt deletes
+    the children of a deleted widget."""
+
+    parent = QWidget()
+    qtbot.add_widget(parent)
+    return parent
 
 
 @pytest.fixture(autouse=True)

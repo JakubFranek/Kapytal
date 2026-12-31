@@ -19,11 +19,11 @@ from src.views.ui_files.widgets.Ui_transaction_table_widget import (
 
 
 class EventFilter(QObject):
-    def __init__(self, parent: QWidget | None = None) -> None:
-        super().__init__(parent)
-        self.table = QTableView(parent)  # dummy QTableView to test events on
+    def __init__(self) -> None:
+        super().__init__()
+        self.table = QTableView()  # dummy QTableView to test events on
 
-    def eventFilter(self, source: QObject, event: QEvent) -> bool:
+    def eventFilter(self, source: QObject, event: QEvent | None) -> bool:
         if isinstance(event, QKeyEvent):
             text_cleared_event = QKeyEvent(
                 event.type(),
@@ -85,7 +85,7 @@ class TransactionTableWidget(QWidget, Ui_TransactionTableWidget):
 
     signal_copy_uuids = pyqtSignal()
 
-    def __init__(self, parent: QWidget | None) -> None:
+    def __init__(self, parent: QWidget) -> None:
         super().__init__(parent)
         self.setupUi(self)
         not_none(self.tableView.horizontalHeader()).setResizeContentsPrecision(100)
@@ -103,7 +103,7 @@ class TransactionTableWidget(QWidget, Ui_TransactionTableWidget):
         self.tableView.addAction(self.actionRefund)
 
         # this filter disables keyboard search in QTableView
-        self.filter_ = EventFilter(parent=None)
+        self.filter_ = EventFilter()
         self.tableView.installEventFilter(self.filter_)
 
     @property
@@ -133,7 +133,7 @@ class TransactionTableWidget(QWidget, Ui_TransactionTableWidget):
         self.actionFilter_Transactions.setToolTip(text)
 
     def finalize_setup(self) -> None:
-        self.tableView.selectionModel().selectionChanged.connect(
+        not_none(self.tableView.selectionModel()).selectionChanged.connect(
             self.signal_selection_changed.emit
         )
         self.signal_selection_changed.emit()
@@ -179,7 +179,7 @@ class TransactionTableWidget(QWidget, Ui_TransactionTableWidget):
         self.tableView.setColumnHidden(column, not show)
         if show and resize:
             self.resize_table_to_contents()
-            self.tableView.viewport().update()
+            not_none(self.tableView.viewport()).update()
 
     def set_all_columns_visibility(self, *, show: bool) -> None:
         for column in TRANSACTION_TABLE_COLUMN_HEADERS:

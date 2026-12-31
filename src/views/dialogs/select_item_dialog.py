@@ -8,6 +8,7 @@ from PyQt6.QtWidgets import (
     QLineEdit,
     QWidget,
 )
+from src.utilities.not_none import not_none
 from src.view_models.simple_list_model import SimpleListModel
 from src.views import icons
 from src.views.base_classes.custom_dialog import CustomDialog
@@ -41,7 +42,9 @@ class SelectItemDialog(CustomDialog, Ui_SelectItemDialog):
             icons.magnifier, QLineEdit.ActionPosition.LeadingPosition
         )
 
-        self.listView.selectionModel().selectionChanged.connect(self._selection_changed)
+        not_none(self.listView.selectionModel()).selectionChanged.connect(
+            self._selection_changed
+        )
         self.listView.doubleClicked.connect(self._accept)
         self._selection_changed()
 
@@ -62,15 +65,16 @@ class SelectItemDialog(CustomDialog, Ui_SelectItemDialog):
             raise ValueError("Unknown role of the clicked button in the ButtonBox")
 
     def _accept(self) -> None:
-        self.selection = self._model.get_selected_item()
-        if self.selection is None:
+        selection = self._model.get_selected_item()
+        if selection is None:
             raise ValueError("Cannot accept a SelectItemDialog with no selection.")
+        self.selection = selection
         self.accept()
 
     def _selection_changed(self) -> None:
         selection = self._model.get_selected_item()
         ok_button = self.buttonBox.button(QDialogButtonBox.StandardButton.Ok)
-        ok_button.setEnabled(selection is not None)
+        not_none(ok_button).setEnabled(selection is not None)
 
 
 def ask_user_for_selection(

@@ -17,7 +17,7 @@ from src.views.widgets.transaction_table_widget import TransactionTableWidget
 from tests.models.test_record_keeper import (
     get_preloaded_record_keeper_with_various_transactions,
 )
-lazy from pytestqt.qtbot import QtBot
+lazy from PyQt6.QtWidgets import QWidget
 lazy from src.models.record_keeper import RecordKeeper
 
 ACCOUNT = "Bank Accounts/Raiffeisen CZK"
@@ -40,7 +40,7 @@ def _add_foreign_expense(record_keeper: RecordKeeper, code: str, path: str) -> N
 
 
 @pytest.fixture
-def presenter(qtbot: QtBot) -> TransactionsPresenter:
+def presenter(parent_widget: QWidget) -> TransactionsPresenter:
     """Contains all types of transactions, one in a currency without an exchange rate
     and one in a currency whose exchange rate has no data."""
 
@@ -50,8 +50,7 @@ def presenter(qtbot: QtBot) -> TransactionsPresenter:
     _add_foreign_expense(record_keeper, "YYY", ACCOUNT_EMPTY_RATE)
     record_keeper.add_exchange_rate("YYY", "CZK")
 
-    view = TransactionTableWidget(None)
-    qtbot.add_widget(view)
+    view = TransactionTableWidget(parent_widget)
     presenter = TransactionsPresenter(view, record_keeper)
     presenter.load_record_keeper(record_keeper)
     return presenter

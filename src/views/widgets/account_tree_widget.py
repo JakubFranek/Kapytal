@@ -32,7 +32,7 @@ class AccountTreeWidget(QWidget, Ui_AccountTreeWidget):
     signal_tree_expanded_state_changed = pyqtSignal()
     signal_tree_double_clicked = pyqtSignal()
 
-    def __init__(self, parent: QWidget | None) -> None:
+    def __init__(self, parent: QWidget) -> None:
         super().__init__(parent)
         self.setupUi(self)
         self.controlsHorizontalLayout.setContentsMargins(0, 0, 0, 0)
@@ -54,7 +54,7 @@ class AccountTreeWidget(QWidget, Ui_AccountTreeWidget):
         self.treeView.contextMenuEvent = self._create_context_menu
 
         self.treeView.installEventFilter(self)
-        self.treeView.viewport().installEventFilter(self)
+        not_none(self.treeView.viewport()).installEventFilter(self)
 
         not_none(self.treeView.header()).setSectionsClickable(True)
         not_none(self.treeView.header()).setSortIndicatorClearable(True)
@@ -80,7 +80,7 @@ class AccountTreeWidget(QWidget, Ui_AccountTreeWidget):
     def set_checked_account_balance(self, balance: str) -> None:
         self.checkedAccountBalanceAmountLabel.setText(balance)
 
-    def eventFilter(self, source: QObject, event: QEvent) -> bool:
+    def eventFilter(self, source: QObject, event: QEvent | None) -> bool:
         if (
             source is self.treeView
             and isinstance(event, QKeyEvent)
@@ -95,11 +95,11 @@ class AccountTreeWidget(QWidget, Ui_AccountTreeWidget):
             )
             and not self.treeView.indexAt(event.pos()).isValid()
         ):
-            self.treeView.selectionModel().clear()
+            not_none(self.treeView.selectionModel()).clear()
         return super().eventFilter(source, event)
 
     def refresh(self) -> None:
-        self.treeView.viewport().update()
+        not_none(self.treeView.viewport()).update()
 
     def expand_all(self) -> None:
         logging.debug("Expanding all AccountTree nodes")
@@ -141,7 +141,7 @@ class AccountTreeWidget(QWidget, Ui_AccountTreeWidget):
         self._enable_expand_below = enable_expand_below
         self._enable_show_securities = enable_show_securities
 
-    def _create_context_menu(self, event: QContextMenuEvent) -> None:
+    def _create_context_menu(self, event: QContextMenuEvent | None) -> None:
         self.menu = QMenu(self)
         if self._enable_add_objects:
             self.menu.addAction(self.actionAdd_Account_Group)
@@ -182,7 +182,7 @@ class AccountTreeWidget(QWidget, Ui_AccountTreeWidget):
             QHeaderView.ResizeMode.ResizeToContents,
         )
 
-        self.treeView.selectionModel().selectionChanged.connect(
+        not_none(self.treeView.selectionModel()).selectionChanged.connect(
             self.signal_selection_changed.emit
         )
 

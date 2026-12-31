@@ -5,6 +5,7 @@ lazy from decimal import Decimal
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QAbstractButton, QDialogButtonBox, QWidget
 from src.models.user_settings import user_settings
+from src.utilities.not_none import not_none
 from src.views import icons
 from src.views.base_classes.custom_dialog import CustomDialog
 from src.views.ui_files.dialogs.Ui_set_exchange_rate_dialog import (
@@ -62,7 +63,7 @@ class SetExchangeRateDialog(CustomDialog, Ui_SetExchangeRateDialog):
             user_settings.settings.general_date_format
         )
         self.dateEdit.setDisplayFormat(display_format)
-        self.dateEdit.calendarWidget().setFirstDayOfWeek(Qt.DayOfWeek.Monday)
+        not_none(self.dateEdit.calendarWidget()).setFirstDayOfWeek(Qt.DayOfWeek.Monday)
 
         self.exchangeRateDoubleSpinBox.setFocus()
 

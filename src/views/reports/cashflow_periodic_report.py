@@ -63,7 +63,7 @@ class CashFlowPeriodicReport(CustomWidget, Ui_CashFlowPeriodicReport):
         self._table_model = CashFlowTableModel(self.tableView, self._proxy_model)
         self._proxy_model.setSourceModel(self._table_model)
         self.tableView.setModel(self._proxy_model)
-        self.tableView.selectionModel().selectionChanged.connect(
+        not_none(self.tableView.selectionModel()).selectionChanged.connect(
             self.signal_selection_changed
         )
         not_none(self.tableView.horizontalHeader()).setSortIndicatorClearable(True)
@@ -162,7 +162,7 @@ class CashFlowPeriodicReport(CustomWidget, Ui_CashFlowPeriodicReport):
             except Exception as exception:
                 handle_exception(exception)
 
-    def _create_context_menu(self, event: QContextMenuEvent) -> None:
+    def _create_context_menu(self, event: QContextMenuEvent | None) -> None:
         self.menu = QMenu(self)
         self.menu.addAction(self.actionShow_Transactions)
         self.menu.popup(QCursor.pos())

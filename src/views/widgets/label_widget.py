@@ -5,6 +5,7 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+from src.utilities.not_none import not_none
 
 
 class LabelWidget(QWidget):
@@ -25,4 +26,4 @@ class LabelWidget(QWidget):
         self.vertical_layout.addWidget(self.label)
         self.vertical_layout.addSpacerItem(self.spacer2)
 
-        self.layout().setContentsMargins(0, 0, 0, 0)
+        not_none(self.layout()).setContentsMargins(0, 0, 0, 0)

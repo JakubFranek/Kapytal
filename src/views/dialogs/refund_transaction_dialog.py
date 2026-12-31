@@ -13,6 +13,7 @@ from PyQt6.QtWidgets import (
 )
 from src.models.model_objects.currency_objects import CashAmount
 from src.models.user_settings import user_settings
+from src.utilities.not_none import not_none
 from src.views import icons
 from src.views.base_classes.custom_dialog import CustomDialog
 from src.views.ui_files.dialogs.Ui_refund_transaction_dialog import (
@@ -84,7 +85,9 @@ class RefundTransactionDialog(CustomDialog, Ui_RefundTransactionDialog):
         if "hh" not in display_format or "mm" not in display_format:
             display_format += " hh:mm"
         self.dateTimeEdit.setDisplayFormat(display_format)
-        self.dateTimeEdit.calendarWidget().setFirstDayOfWeek(Qt.DayOfWeek.Monday)
+        not_none(self.dateTimeEdit.calendarWidget()).setFirstDayOfWeek(
+            Qt.DayOfWeek.Monday
+        )
 
     @property
     def account_path(self) -> str:

@@ -52,8 +52,8 @@ class SecurityAccountForm(CustomWidget, Ui_TableViewForm):
             QHeaderView.ResizeMode.Stretch,
         )
 
-        style = self.style()
-        last_section_text = self.tableView.model().headerData(
+        style = not_none(self.style())
+        last_section_text = not_none(self.tableView.model()).headerData(
             SecurityAccountTableColumn.AMOUNT_BASE,
             Qt.Orientation.Horizontal,
             Qt.ItemDataRole.DisplayRole,

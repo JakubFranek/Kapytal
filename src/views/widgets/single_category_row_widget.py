@@ -3,6 +3,7 @@ lazy from collections.abc import Collection
 from PyQt6.QtCore import QSignalBlocker, Qt, pyqtSignal
 from PyQt6.QtGui import QAction
 from PyQt6.QtWidgets import QHBoxLayout, QToolButton, QWidget
+from src.utilities.not_none import not_none
 from src.views import icons
 from src.views.widgets.smart_combo_box import SmartComboBox
 
@@ -10,7 +11,7 @@ from src.views.widgets.smart_combo_box import SmartComboBox
 class SingleCategoryRowWidget(QWidget):
     signal_split_categories = pyqtSignal()
 
-    def __init__(self, parent: QWidget | None) -> None:
+    def __init__(self, parent: QWidget) -> None:
         super().__init__(parent)
 
         self.combo_box = SmartComboBox(parent=self)
@@ -27,7 +28,7 @@ class SingleCategoryRowWidget(QWidget):
         self.horizontal_layout.addWidget(self.combo_box)
         self.horizontal_layout.addWidget(self.split_tool_button)
 
-        self.layout().setContentsMargins(0, 0, 0, 0)
+        not_none(self.layout()).setContentsMargins(0, 0, 0, 0)
 
         self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
         self.setFocusProxy(self.combo_box)
@@ -63,4 +64,4 @@ class SingleCategoryRowWidget(QWidget):
         )
 
     def _set_placeholder_text(self, text: str) -> None:
-        self.combo_box.lineEdit().setPlaceholderText(text)
+        not_none(self.combo_box.lineEdit()).setPlaceholderText(text)
