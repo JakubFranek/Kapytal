@@ -702,8 +702,9 @@ class CashTransactionDialog(CustomDialog, Ui_CashTransactionDialog):
             if len(self._category_rows) == 1:
                 self._category_rows[0].enable_split(enable=not is_amount_none)
                 self._category_rows[0].require_category(required=not is_amount_none)
-            if len(self._tag_rows) == 1:
-                self._tag_rows[0].enable_split(enable=not is_amount_none)
+            tag_row = self._tag_rows[0]
+            if isinstance(tag_row, SingleTagRowWidget):
+                tag_row.enable_split(enable=not is_amount_none)
 
         old_category_amounts = [
             row.amount
