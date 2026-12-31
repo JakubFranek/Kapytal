@@ -12,7 +12,6 @@ from src.models.custom_exceptions import InvalidCharacterError
 from src.models.model_objects.attributes import AttributeType, Category, CategoryType
 from src.models.model_objects.cash_objects import (
     CashAccount,
-    CashTransaction,
     CashTransactionType,
 )
 from src.models.model_objects.currency_objects import CashAmount, Currency
@@ -22,6 +21,7 @@ from src.models.model_objects.security_objects import (
 )
 from src.models.record_keeper import AlreadyExistsError, NotFoundError, RecordKeeper
 from src.models.user_settings import user_settings
+from src.utilities.not_none import not_none
 from tests.models.test_assets.composites import (
     attribute_names,
     currencies,
@@ -81,7 +81,7 @@ def test_set_base_currency() -> None:
     record_keeper.add_currency("EUR", 2)
     record_keeper.add_currency("DKK", 2)
     record_keeper.set_base_currency("EUR")
-    base_currency: Currency = record_keeper.base_currency
+    base_currency = not_none(record_keeper.base_currency)
     assert base_currency.code == "EUR"
 
 
@@ -253,9 +253,9 @@ def test_add_cash_account(
         path, currency_code, initial_balance, iban=IBANS_VALID[0]
     )
     parent_group = record_keeper.account_groups[0] if parent_name else None
-    cash_account: CashAccount = record_keeper.accounts[0]
+    cash_account = record_keeper.cash_accounts[0]
     assert cash_account.name == name
-    assert cash_account in record_keeper.cash_accounts
+    assert cash_account in record_keeper.accounts
     assert cash_account.currency.code == currency_code.upper()
     assert cash_account.initial_balance == CashAmount(
         initial_balance, cash_account.currency
@@ -277,9 +277,9 @@ def test_add_security_account(
         record_keeper.add_account_group(parent_name)
     record_keeper.add_security_account(path)
     parent_group = record_keeper.account_groups[0] if parent_name else None
-    security_account: SecurityAccount = record_keeper.accounts[0]
+    security_account = record_keeper.security_accounts[0]
     assert security_account.name == name
-    assert security_account in record_keeper.security_accounts
+    assert security_account in record_keeper.accounts
     assert security_account.parent == parent_group
 
 
@@ -293,7 +293,7 @@ def test_add_security_account(
 def test_add_cash_transaction(
     description: str,
     datetime_: datetime,
-    transaction_type: str,
+    transaction_type: CashTransactionType,
     payee_name: str,
     data: st.DataObject,
 ) -> None:
@@ -607,7 +607,7 @@ def test_get_attribute_invalid_type_type(type_: Any) -> None:
 
 def test_add_refund() -> None:
     record_keeper = get_preloaded_record_keeper_with_expense()
-    refunded_transaction: CashTransaction = record_keeper.transactions[0]
+    refunded_transaction = record_keeper.cash_transactions[0]
     record_keeper.add_refund(
         "Refund!",
         datetime.now(user_settings.settings.time_zone),
@@ -617,21 +617,21 @@ def test_add_refund() -> None:
         (("Food and Drink/Groceries", Decimal(1000)),),
         (("Test Tag", Decimal(1000)),),
     )
-    refunded_transaction = record_keeper.transactions[0]
     refund = record_keeper.transactions[1]
     assert refund in refunded_transaction.refunds
 
 
 def test_add_refund_invalid_uuid_type() -> None:
     record_keeper = get_preloaded_record_keeper_with_expense()
-    refunded_transaction: CashTransaction = record_keeper.transactions[0]
+    refunded_transaction = record_keeper.cash_transactions[0]
+    uuid: Any = "xxx"
     with pytest.raises(
         TypeError, match=r"Parameter 'uuids' must be a Collection of UUID objects"
     ):
         record_keeper.add_refund(
             description="Refund!",
             datetime_=datetime.now(user_settings.settings.time_zone),
-            refunded_transaction_uuid="xxx",
+            refunded_transaction_uuid=uuid,
             refunded_account_path="Bank Accounts/Raiffeisen CZK",
             category_path_amount_pairs=(("Food and Drink/Groceries", Decimal(1000)),),
             tag_name_amount_pairs=(("Test Tag", Decimal(1000)),),
@@ -641,7 +641,7 @@ def test_add_refund_invalid_uuid_type() -> None:
 
 def test_add_refund_uuid_not_found() -> None:
     record_keeper = get_preloaded_record_keeper_with_expense()
-    refunded_transaction: CashTransaction = record_keeper.transactions[0]
+    refunded_transaction = record_keeper.cash_transactions[0]
     with pytest.raises(ValueError, match=r"not exist"):
         record_keeper.add_refund(
             description="Refund!",
@@ -747,7 +747,7 @@ def test_add_security_transaction(
 ) -> None:
     record_keeper = get_preloaded_record_keeper()
     security = data.draw(st.sampled_from(record_keeper.securities))
-    shares = data.draw(st.integers(min_value=1, max_value=Decimal("1e10")))
+    shares = data.draw(st.integers(min_value=1, max_value=10**10))
     security_account_path = data.draw(
         st.sampled_from(
             [
@@ -794,7 +794,7 @@ def test_add_security_transfer(
 ) -> None:
     record_keeper = get_preloaded_record_keeper()
     security = data.draw(st.sampled_from(record_keeper.securities))
-    shares = data.draw(st.integers(min_value=1, max_value=1e10))
+    shares = data.draw(st.integers(min_value=1, max_value=10**10))
     account_sender_path = data.draw(
         st.sampled_from(
             [

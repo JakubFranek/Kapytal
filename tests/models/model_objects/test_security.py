@@ -66,7 +66,7 @@ def test_name_too_short(
     name: str,
     symbol: str,
     type_: str,
-    shares_unit: Decimal,
+    shares_unit: Any,
     currency: Currency,
 ) -> None:
     with pytest.raises(NameLengthError):
@@ -85,7 +85,7 @@ def test_name_too_long(
     symbol: str,
     type_: str,
     currency: Currency,
-    shares_unit: Decimal,
+    shares_unit: Any,
 ) -> None:
     with pytest.raises(NameLengthError):
         Security(name, symbol, type_, currency, shares_unit)
@@ -99,7 +99,7 @@ def test_name_too_long(
     shares_unit=valid_decimals(min_value=Decimal("1e-10"), max_value=1),
 )
 def test_type_invalid_type(
-    name: str, symbol: str, type_: Any, currency: Currency, shares_unit: Decimal
+    name: str, symbol: str, type_: Any, currency: Currency, shares_unit: Any
 ) -> None:
     with pytest.raises(TypeError, match=r"Security.type_ must be a string."):
         Security(name, symbol, type_, currency, shares_unit)
@@ -113,7 +113,7 @@ def test_type_invalid_type(
     shares_unit=valid_decimals(min_value=Decimal("1e-10"), max_value=1),
 )
 def test_type_too_short(
-    name: str, symbol: str, type_: str, currency: Currency, shares_unit: Decimal
+    name: str, symbol: str, type_: str, currency: Currency, shares_unit: Any
 ) -> None:
     with pytest.raises(ValueError, match=r"Security.type_ length must be within"):
         Security(name, symbol, type_, currency, shares_unit)
@@ -127,7 +127,7 @@ def test_type_too_short(
     shares_unit=valid_decimals(min_value=Decimal("1e-10"), max_value=1),
 )
 def test_type_too_long(
-    name: str, symbol: str, type_: str, currency: Currency, shares_unit: Decimal
+    name: str, symbol: str, type_: str, currency: Currency, shares_unit: Any
 ) -> None:
     with pytest.raises(ValueError, match=r"Security.type_ length must be within"):
         Security(name, symbol, type_, currency, shares_unit)
@@ -141,7 +141,7 @@ def test_type_too_long(
     shares_unit=valid_decimals(min_value=Decimal("1e-10"), max_value=1),
 )
 def test_symbol_invalid_type(
-    name: str, symbol: str, type_: str, currency: Currency, shares_unit: Decimal
+    name: str, symbol: str, type_: str, currency: Currency, shares_unit: Any
 ) -> None:
     with pytest.raises(TypeError, match=r"Security.symbol must be a string."):
         Security(name, symbol, type_, currency, shares_unit)
@@ -155,7 +155,7 @@ def test_symbol_invalid_type(
     shares_unit=valid_decimals(min_value=Decimal("1e-10"), max_value=1),
 )
 def test_symbol_too_long(
-    name: str, symbol: str, type_: str, currency: Currency, shares_unit: Decimal
+    name: str, symbol: str, type_: str, currency: Currency, shares_unit: Any
 ) -> None:
     with pytest.raises(ValueError, match=r"Security.symbol length must be within"):
         Security(name, symbol, type_, currency, shares_unit)
@@ -169,7 +169,7 @@ def test_symbol_too_long(
     shares_unit=valid_decimals(min_value=Decimal("1e-10"), max_value=1),
 )
 def test_symbol_invalid_chars(
-    name: str, symbol: str, type_: str, currency: Currency, shares_unit: Decimal
+    name: str, symbol: str, type_: str, currency: Currency, shares_unit: Any
 ) -> None:
     assume(any(char not in Security.SYMBOL_ALLOWED_CHARS for char in symbol))
     with pytest.raises(InvalidCharacterError):
@@ -184,7 +184,7 @@ def test_symbol_invalid_chars(
     shares_unit=valid_decimals(min_value=Decimal("1e-10"), max_value=1),
 )
 def test_currency_invalid_type(
-    name: str, symbol: str, type_: str, currency: Any, shares_unit: Decimal
+    name: str, symbol: str, type_: str, currency: Any, shares_unit: Any
 ) -> None:
     with pytest.raises(TypeError, match=r"Security.currency must be a Currency."):
         Security(name, symbol, type_, currency, shares_unit)
@@ -296,7 +296,7 @@ def test_set_and_delete_price(
     date_=everything_except(date),
     price=valid_decimals(min_value=0),
 )
-def test_set_price_invalid_date_type(date_: Any, price: Decimal) -> None:
+def test_set_price_invalid_date_type(date_: Any, price: Any) -> None:
     security = get_security()
     with pytest.raises(TypeError, match=r"Parameter 'date_' must be a date."):
         security.set_price(date_, price)
@@ -334,7 +334,7 @@ def test_eq_different_types(security: Security, other: Any) -> None:
     data=st.data(),
 )
 def test_set_prices(currency: Currency, data: st.DataObject) -> None:
-    data = data.draw(
+    rates = data.draw(
         st.lists(
             st.tuples(
                 dates(),
@@ -350,9 +350,7 @@ def test_set_prices(currency: Currency, data: st.DataObject) -> None:
             unique_by=lambda x: x[0],
         )
     )
-    data_prep: list[tuple[date, CashAmount]] = []
-    for date_, rate in data:
-        data_prep.append((date_, CashAmount(rate, currency)))
+    data_prep = [(date_, CashAmount(rate, currency)) for date_, rate in rates]
 
     security = Security("NAME", "SYMB", "TYPE", currency, 1)
     security.set_prices(data_prep)

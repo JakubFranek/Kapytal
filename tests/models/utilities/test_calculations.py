@@ -68,20 +68,18 @@ def test_calculate_category_stats() -> None:
     assert category_child_stats.known_balance.value_rounded == -2 - 4
 
 
-def get_transactions() -> list[CashTransaction]:
+def get_transactions() -> list[CashTransaction | RefundTransaction]:
     account = CashAccount("Account", currency, currency.zero_amount)
-    transactions = []
-    transactions.append(
-        CashTransaction(
-            description="",
-            datetime_=datetime.now(user_settings.settings.time_zone),
-            type_=CashTransactionType.EXPENSE,
-            account=account,
-            payee=payee,
-            category_amount_pairs=[(category_expense, CashAmount(1, currency))],
-            tag_amount_pairs=[(tag, CashAmount(1, currency))],
-        )
+    refunded_transaction = CashTransaction(
+        description="",
+        datetime_=datetime.now(user_settings.settings.time_zone),
+        type_=CashTransactionType.EXPENSE,
+        account=account,
+        payee=payee,
+        category_amount_pairs=[(category_expense, CashAmount(1, currency))],
+        tag_amount_pairs=[(tag, CashAmount(1, currency))],
     )
+    transactions: list[CashTransaction | RefundTransaction] = [refunded_transaction]
     transactions.append(
         CashTransaction(
             description="",
@@ -159,7 +157,7 @@ def get_transactions() -> list[CashTransaction]:
             datetime_=datetime.now(user_settings.settings.time_zone)
             + timedelta(days=375),
             account=account,
-            refunded_transaction=transactions[0],
+            refunded_transaction=refunded_transaction,
             payee=payee,
             category_amount_pairs=[(category_expense, CashAmount(1, currency))],
             tag_amount_pairs=[(tag, CashAmount(1, currency))],

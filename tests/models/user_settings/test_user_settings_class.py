@@ -295,7 +295,7 @@ def test_transaction_table_column_order_invalid_type(columns: Any) -> None:
 
 def test_transaction_table_column_order_invalid_member_type() -> None:
     settings = UserSettings()
-    columns = [True, (), {}, 1.0]
+    columns: Any = [True, (), {}, 1.0]
     with pytest.raises(TypeError, match=r"TransactionTableColumn"):
         settings.transaction_table_column_order = columns
 

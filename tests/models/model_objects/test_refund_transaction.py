@@ -135,7 +135,7 @@ def test_invalid_refunded_transaction_type(
             refunded_transaction=transaction,
             category_amount_pairs=[],
             tag_amount_pairs=[],
-            payee=None,
+            payee=Attribute("Payee", AttributeType.PAYEE),
         )
 
 
@@ -152,7 +152,7 @@ def test_invalid_refunded_transaction_type_enum(
             refunded_transaction=transaction,
             category_amount_pairs=[],
             tag_amount_pairs=[],
-            payee=None,
+            payee=Attribute("Payee", AttributeType.PAYEE),
         )
 
 
@@ -457,7 +457,7 @@ def test_invalid_pair_type() -> None:
     refunded_account = get_refunded_account()
 
     datetime_ = refunded_transaction.datetime_ + timedelta(days=1)
-    category_amount_pairs = (
+    category_amount_pairs: Any = (
         [cat_1, currency.zero_amount],
         (cat_2, CashAmount(50, currency)),
         (cat_3, currency.zero_amount),
@@ -645,37 +645,41 @@ def test_change_account(data: st.DataObject) -> None:
 def test_add_remove_tags() -> None:
     refund = get_preloaded_refund()
     with pytest.raises(InvalidOperationError):
-        refund.add_tags(None)
+        refund.add_tags([tag_1])
     with pytest.raises(InvalidOperationError):
-        refund.remove_tags(None)
+        refund.remove_tags([tag_1])
 
 
 def test_edit_refunded_transaction_type_fail() -> None:
     refund = get_preloaded_refund()
     refunded_transaction = refund.refunded_transaction
+    new_value: Any = "x"
     with pytest.raises(InvalidOperationError):
-        refunded_transaction.set_attributes(type_="x")
+        refunded_transaction.set_attributes(type_=new_value)
 
 
 def test_edit_refunded_transaction_account_fail() -> None:
     refund = get_preloaded_refund()
     refunded_transaction = refund.refunded_transaction
+    new_value: Any = "x"
     with pytest.raises(InvalidOperationError):
-        refunded_transaction.set_attributes(account="x")
+        refunded_transaction.set_attributes(account=new_value)
 
 
 def test_edit_refunded_transaction_category_amount_pairs_fail() -> None:
     refund = get_preloaded_refund()
     refunded_transaction = refund.refunded_transaction
+    new_value: Any = "x"
     with pytest.raises(InvalidOperationError):
-        refunded_transaction.set_attributes(category_amount_pairs="x")
+        refunded_transaction.set_attributes(category_amount_pairs=new_value)
 
 
 def test_edit_refunded_transaction_tag_amount_pairs_fail() -> None:
     refund = get_preloaded_refund()
     refunded_transaction = refund.refunded_transaction
+    new_value: Any = "x"
     with pytest.raises(InvalidOperationError):
-        refunded_transaction.set_attributes(tag_amount_pairs="x")
+        refunded_transaction.set_attributes(tag_amount_pairs=new_value)
 
 
 @given(unrelated_account=cash_accounts())
@@ -788,7 +792,7 @@ def get_refunded_account() -> CashAccount:
     return CashAccount("Refunded Account", currency, currency.zero_amount)
 
 
-def get_valid_category_amount_pairs() -> tuple[tuple[Category, Decimal], ...]:
+def get_valid_category_amount_pairs() -> tuple[tuple[Category, CashAmount], ...]:
     return (
         (cat_1, currency.zero_amount),
         (cat_2, CashAmount(50, currency)),
@@ -796,7 +800,7 @@ def get_valid_category_amount_pairs() -> tuple[tuple[Category, Decimal], ...]:
     )
 
 
-def get_valid_tag_amount_pairs() -> tuple[tuple[Attribute, Decimal], ...]:
+def get_valid_tag_amount_pairs() -> tuple[tuple[Attribute, CashAmount], ...]:
     return (
         (tag_1, CashAmount(50, currency)),
         (tag_2, CashAmount(50, currency)),

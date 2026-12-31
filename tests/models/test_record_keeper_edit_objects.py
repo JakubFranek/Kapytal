@@ -728,7 +728,7 @@ def test_edit_cash_transactions_multiple_currencies_invalid_category_amounts() -
         pytest.raises(ValueError, match=r"Category amounts must be None"),
     ):
         record_keeper.edit_cash_transactions(
-            uuids, category_path_amount_pairs=cash_transactions[0].category_amount_pairs
+            uuids, category_path_amount_pairs=[("Food", Decimal(1))]
         )
 
 
@@ -746,7 +746,7 @@ def test_edit_cash_transactions_multiple_currencies_invalid_tag_amounts() -> Non
         pytest.raises(ValueError, match=r"Tag amounts must be None"),
     ):
         record_keeper.edit_cash_transactions(
-            uuids, tag_name_amount_pairs=cash_transactions[0].tag_amount_pairs
+            uuids, tag_name_amount_pairs=[("Tag", Decimal(1))]
         )
 
 

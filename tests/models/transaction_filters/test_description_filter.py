@@ -19,7 +19,7 @@ def check_transaction(filter_: DescriptionFilter, transaction: Transaction) -> b
     if filter_.mode == FilterMode.OFF:
         return True
     flags = re.IGNORECASE if filter_.ignore_case else 0
-    return re.search(filter_.regex_pattern, transaction.description, flags)
+    return bool(re.search(filter_.regex_pattern, transaction.description, flags))
 
 
 @given(pattern=st.text(), mode=st.sampled_from(FilterMode), ignore_case=st.booleans())

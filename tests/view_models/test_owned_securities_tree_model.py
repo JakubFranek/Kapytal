@@ -7,6 +7,7 @@ from PyQt6.QtWidgets import QTreeView, QWidget
 from src.models.model_objects.security_objects import SecurityTransactionType
 from src.models.statistics.security_stats import SecurityStatsData
 from src.models.user_settings import user_settings
+from src.utilities.not_none import not_none
 from src.view_models.securities_overview_tree_model import SecuritiesOverviewTreeModel
 from tests.models.test_record_keeper import (
     get_preloaded_record_keeper_with_various_transactions,
@@ -32,7 +33,7 @@ def test_owned_securities_tree_model(qtbot: QtBot, qtmodeltester: ModelTester) -
         SecurityStatsData(
             record_keeper.securities,
             record_keeper.security_accounts,
-            record_keeper.base_currency,
+            not_none(record_keeper.base_currency),
         )
     )
     proxy.setSourceModel(model)

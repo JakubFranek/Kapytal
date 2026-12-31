@@ -66,7 +66,7 @@ def test_creation(
 def test_currency_incorrect_type(
     name: str,
     currency: Any,
-    initial_balance: Decimal,
+    initial_balance: Any,
 ) -> None:
     with pytest.raises(TypeError, match=r"CashAccount.currency must be a Currency."):
         CashAccount(name, currency, initial_balance)

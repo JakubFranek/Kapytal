@@ -10,6 +10,7 @@ from PyQt6.QtCore import QDateTime, QEvent, QPointF, Qt
 from PyQt6.QtGui import QColor, QMouseEvent
 from src.models.model_objects.currency_objects import CashAmount, Currency
 from src.models.statistics.cashflow_stats import CashFlowStats
+from src.utilities.not_none import not_none
 from src.views import colors
 from src.views.colors import ColorRanges
 from src.views.widgets.charts.cash_flow_periodic_chart_view import (
@@ -37,7 +38,7 @@ def _create_pie_chart(qtbot: QtBot, *data: tuple[float, str]) -> PieChartView:
 
 
 def _get_pie_series(view: PieChartView) -> QPieSeries:
-    series = view.chart().series()[0]
+    series = not_none(view.chart()).series()[0]
     assert isinstance(series, QPieSeries)
     return series
 

@@ -34,6 +34,8 @@ lazy from src.models.base_classes.transaction import Transaction
 def check_transaction(filter_: CashAmountFilter, transaction: Transaction) -> bool:
     if filter_.mode == FilterMode.OFF:
         return True
+    assert filter_.minimum is not None
+    assert filter_.maximum is not None
     if not isinstance(transaction, CashRelatedTransaction):
         return True
     if filter_.mode == FilterMode.KEEP:
@@ -43,7 +45,7 @@ def check_transaction(filter_: CashAmountFilter, transaction: Transaction) -> bo
             amounts = (transaction.amount_sent, transaction.amount_received)
         else:
             raise TypeError(f"Unexpected transaction type: {type(transaction)}")
-        amounts = tuple(amount.convert(filter_._currency) for amount in amounts)
+        amounts = tuple(amount.convert(filter_.minimum.currency) for amount in amounts)
         return any(filter_.minimum <= amount <= filter_.maximum for amount in amounts)
     if isinstance(transaction, CategorizedCashTransaction | SecurityTransaction):
         amounts = (transaction.amount,)
@@ -51,7 +53,7 @@ def check_transaction(filter_: CashAmountFilter, transaction: Transaction) -> bo
         amounts = (transaction.amount_sent, transaction.amount_received)
     else:
         raise TypeError(f"Unexpected transaction type: {type(transaction)}")
-    amounts = tuple(amount.convert(filter_._currency) for amount in amounts)
+    amounts = tuple(amount.convert(filter_.minimum.currency) for amount in amounts)
     return any(
         amount < filter_.minimum or amount > filter_.maximum for amount in amounts
     )

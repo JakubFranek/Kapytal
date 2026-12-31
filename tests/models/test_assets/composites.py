@@ -446,9 +446,9 @@ def security_transactions(
     type_ = draw(st.sampled_from(SecurityTransactionType))
 
     if amount_per_share.value_normalized != 0:
-        max_shares = Decimal("1e9") // amount_per_share.value_normalized
+        max_shares = int(Decimal(10**9) // amount_per_share.value_normalized)
     else:
-        max_shares = Decimal("1e9")
+        max_shares = 10**9
     if max_shares == 0:
         max_shares = 1
     shares = draw(
@@ -485,7 +485,7 @@ def security_transfers(draw: st.DrawFn) -> SecurityTransfer:
 
 @st.composite
 def share_decimals(
-    draw: st.DrawFn, decimals: int, min_value: int = 1, max_value: int = 1e6
+    draw: st.DrawFn, decimals: int, min_value: int = 1, max_value: int = 10**6
 ) -> Decimal:
     unit = Decimal(f"1e{-decimals}")
     multiplier = draw(st.integers(min_value=min_value, max_value=max_value))
@@ -542,7 +542,7 @@ def tagless_filters(draw: st.DrawFn) -> TaglessFilter:
 
 @st.composite
 def transactions(draw: st.DrawFn) -> tuple[Transaction, ...]:
-    transactions = draw(
+    transactions: list[Transaction] = draw(
         st.lists(
             st.one_of(
                 cash_transactions(),
@@ -631,7 +631,7 @@ def uuid_filters(
     if uuids_to_draw_from is not None and len(uuids_to_draw_from) > 0:
         uuids = draw(
             st.lists(
-                st.sampled_from(uuids_to_draw_from),
+                st.sampled_from(list(uuids_to_draw_from)),
                 max_size=len(uuids_to_draw_from),
             )
         )

@@ -3,6 +3,7 @@ import sys
 from datetime import datetime, timedelta
 from decimal import Decimal
 from itertools import permutations
+from typing import Any
 from unittest.mock import Mock
 
 import pytest
@@ -29,6 +30,8 @@ from src.models.statistics.security_stats import (
     calculate_total_irr,
 )
 from src.models.user_settings import user_settings
+
+NO_PARENT: Any = None  # not needed for the values of one account
 
 
 @pytest.fixture(autouse=True)
@@ -505,7 +508,7 @@ def test_security_account_stats() -> None:
         cash_account,
     )
 
-    stats = SecurityAccountStats(security, account, eur, None)
+    stats = SecurityAccountStats(security, account, eur, NO_PARENT)
 
     assert stats.name == account.path
     assert (
@@ -899,7 +902,7 @@ def test_security_account_stats_simple() -> None:
         cash_account,
     )
 
-    stats = SecurityAccountStats(security, account, usd, None)
+    stats = SecurityAccountStats(security, account, usd, NO_PARENT)
 
     assert stats.name == account.path
     assert (
@@ -968,7 +971,7 @@ def test_security_account_stats_simple_dividend() -> None:
         cash_account,
     )
 
-    stats = SecurityAccountStats(security, account, usd, None)
+    stats = SecurityAccountStats(security, account, usd, NO_PARENT)
 
     assert stats.name == account.path
     assert (
@@ -1048,7 +1051,7 @@ def test_security_account_stats_simple_dividend_twice() -> None:
         cash_account,
     )
 
-    stats = SecurityAccountStats(security, account, usd, None)
+    stats = SecurityAccountStats(security, account, usd, NO_PARENT)
 
     assert stats.name == account.path
     assert (
@@ -1138,7 +1141,7 @@ def test_security_account_stats_simple_dividend_twice_and_sold() -> None:
         cash_account,
     )
 
-    stats = SecurityAccountStats(security, account, usd, None)
+    stats = SecurityAccountStats(security, account, usd, NO_PARENT)
 
     assert stats.name == account.path
     assert (

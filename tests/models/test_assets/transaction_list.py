@@ -56,6 +56,15 @@ payee_alza = Attribute("Alza", AttributeType.PAYEE)
 payee_employer = Attribute("Employer", AttributeType.PAYEE)
 
 
+electronics_expense = CashTransaction(
+    "Electronics",
+    datetime(2023, 2, 1, tzinfo=user_settings.settings.time_zone),
+    CashTransactionType.EXPENSE,
+    cash_account_1,
+    payee_alza,
+    ((category_food, CashAmount(15000, CZK)),),
+    ((tag_1, CashAmount(15000, CZK)),),
+)
 transaction_list: list[Transaction] = []
 transaction_list.append(
     CashTransaction(
@@ -68,17 +77,7 @@ transaction_list.append(
         ((tag_1, CashAmount(100, CZK)),),
     )
 )
-transaction_list.append(
-    CashTransaction(
-        "Electronics",
-        datetime(2023, 2, 1, tzinfo=user_settings.settings.time_zone),
-        CashTransactionType.EXPENSE,
-        cash_account_1,
-        payee_alza,
-        ((category_food, CashAmount(15000, CZK)),),
-        ((tag_1, CashAmount(15000, CZK)),),
-    )
-)
+transaction_list.append(electronics_expense)
 transaction_list.append(
     CashTransaction(
         "Groceries and household items",
@@ -109,7 +108,7 @@ transaction_list.append(
         "Refund of Electronics",
         datetime(2023, 2, 15, tzinfo=user_settings.settings.time_zone),
         cash_account_1,
-        transaction_list[1],
+        electronics_expense,
         payee_alza,
         ((category_food, CashAmount(15000, CZK)),),
         ((tag_1, CashAmount(15000, CZK)),),

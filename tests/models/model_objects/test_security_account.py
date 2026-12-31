@@ -94,8 +94,8 @@ def test_get_shares_invalid_type(
     currency_b=currencies(),
     price_a=valid_decimals(min_value=0, max_value=1e6),
     price_b=valid_decimals(min_value=0, max_value=1e6),
-    shares_a=st.integers(min_value=1, max_value=1e6),
-    shares_b=st.integers(min_value=1, max_value=1e6),
+    shares_a=st.integers(min_value=1, max_value=10**6),
+    shares_b=st.integers(min_value=1, max_value=10**6),
     exchange_rate=valid_decimals(min_value=Decimal("0.01"), max_value=1e6, decimals=2),
 )
 def test_get_balance(
@@ -218,8 +218,8 @@ def test_get_balance_with_date(
     currency=currencies(),
     price_a=valid_decimals(min_value=0, max_value=1e6),
     price_b=valid_decimals(min_value=0, max_value=1e6),
-    shares_a=st.integers(min_value=1, max_value=1e6),
-    shares_b=st.integers(min_value=1, max_value=1e6),
+    shares_a=st.integers(min_value=1, max_value=10**6),
+    shares_b=st.integers(min_value=1, max_value=10**6),
 )
 def test_get_balance_same_currency_securities(
     currency: Currency,
