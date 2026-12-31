@@ -328,7 +328,7 @@ class TransactionFilterForm(CustomWidget, Ui_TransactionFilterForm):
 
     @cash_amount_filter_minimum.setter
     def cash_amount_filter_minimum(self, amount: Decimal) -> None:
-        self.cashAmountFilterMinimumDoubleSpinBox.setValue(amount)
+        self.cashAmountFilterMinimumDoubleSpinBox.setValue(float(amount))
 
     @property
     def cash_amount_filter_maximum(self) -> Decimal:
@@ -336,7 +336,7 @@ class TransactionFilterForm(CustomWidget, Ui_TransactionFilterForm):
 
     @cash_amount_filter_maximum.setter
     def cash_amount_filter_maximum(self, amount: Decimal) -> None:
-        self.cashAmountFilterMaximumDoubleSpinBox.setValue(amount)
+        self.cashAmountFilterMaximumDoubleSpinBox.setValue(float(amount))
 
     @property
     def currency_filter_mode(self) -> FilterMode:
@@ -404,7 +404,7 @@ class TransactionFilterForm(CustomWidget, Ui_TransactionFilterForm):
         self.uuidFilterModeComboBox.setCurrentText(mode.name)
 
     @property
-    def uuids(self) -> tuple[str]:
+    def uuids(self) -> tuple[str, ...]:
         uuids = self.uuidFilterPlainTextEdit.toPlainText().split(",")
         uuids = [uuid.strip() for uuid in uuids if uuid.strip()]
         return tuple(uuids)

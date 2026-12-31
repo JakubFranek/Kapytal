@@ -1,6 +1,6 @@
 import logging
 from pathlib import Path
-lazy from collections.abc import Collection
+lazy from collections.abc import Sequence
 
 from PyQt6.QtCore import Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QAction, QCloseEvent, QIcon, QKeyEvent
@@ -214,7 +214,7 @@ class MainView(QMainWindow, Ui_MainWindow):
                 f"Kapytal v{constants.VERSION} - " + str(current_file_path) + star_str
             )
 
-    def set_recent_files_menu(self, recent_files: Collection[str]) -> None:
+    def set_recent_files_menu(self, recent_files: Sequence[str]) -> None:
         if len(recent_files) == 0:
             self.menuRecent_Files.setEnabled(False)
             return

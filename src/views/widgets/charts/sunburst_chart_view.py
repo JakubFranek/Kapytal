@@ -126,7 +126,7 @@ class SunburstSlice(QPieSlice):
             _label = node.label
         else:
             _label = node.get_short_label(force=True)
-        super().__init__(label=_label, value=node.value, parent=parent)
+        super().__init__(_label, node.value, parent)
         self.node = node
 
 

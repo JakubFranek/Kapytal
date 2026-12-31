@@ -1,4 +1,4 @@
-lazy from collections.abc import Collection
+lazy from collections.abc import Sequence
 
 from PyQt6.QtCore import QSortFilterProxyModel, Qt, pyqtSignal
 from PyQt6.QtGui import QContextMenuEvent, QCursor
@@ -89,7 +89,7 @@ class CashFlowPeriodicReport(CustomWidget, Ui_CashFlowPeriodicReport):
         self.tableView.contextMenuEvent = self._create_context_menu
         self.tableView.doubleClicked.connect(self._table_view_double_clicked)
 
-    def load_stats(self, stats: Collection[CashFlowStats]) -> None:
+    def load_stats(self, stats: Sequence[CashFlowStats]) -> None:
         self._table_model.pre_reset_model()
         self._table_model.load_cash_flow_stats(stats)
         self._table_model.post_reset_model()
@@ -123,7 +123,7 @@ class CashFlowPeriodicReport(CustomWidget, Ui_CashFlowPeriodicReport):
     def set_show_transactions_action_state(self, *, enable: bool) -> None:
         self.actionShow_Transactions.setEnabled(enable)
 
-    def get_selected_transactions(self) -> tuple[list[Transaction], str, str]:
+    def get_selected_transactions(self) -> tuple[tuple[Transaction, ...], str, str]:
         return self._table_model.get_selected_transactions()
 
     def _calculate_table_view_size(self) -> tuple[int, int]:

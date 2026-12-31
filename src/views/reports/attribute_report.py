@@ -1,5 +1,5 @@
 from enum import Enum, auto
-lazy from collections.abc import Collection, Mapping, Sequence
+lazy from collections.abc import Mapping, Sequence
 
 from PyQt6.QtCore import QSignalBlocker, Qt, pyqtSignal
 from PyQt6.QtGui import QContextMenuEvent, QCursor
@@ -17,7 +17,6 @@ from src.views.widgets.charts.stacked_bar_chart_view import (
     StackedBarChartView,
     create_data_series,
 )
-lazy from src.models.model_objects.currency_objects import Currency
 lazy from src.models.statistics.attribute_stats import AttributeStats
 lazy from src.views.widgets.charts.stacked_bar_chart_view import DataSeries
 
@@ -169,7 +168,7 @@ class AttributeReport(CustomWidget, Ui_AttributeReport):
     def set_show_transactions_action_state(self, *, enable: bool) -> None:
         self.actionShow_Transactions.setEnabled(enable)
 
-    def _setup_pie_comboboxes(self, periods: Collection[str]) -> None:
+    def _setup_pie_comboboxes(self, periods: Sequence[str]) -> None:
         with QSignalBlocker(self.piePeriodComboBox):
             for period in periods:
                 self.piePeriodComboBox.addItem(period)
@@ -190,7 +189,7 @@ class AttributeReport(CustomWidget, Ui_AttributeReport):
             if not item.known_balance.is_nan()
         ]
         try:
-            currency: Currency = _periodic_stats[selected_period][0].balance.currency
+            currency = _periodic_stats[selected_period][0].known_balance.currency
             decimals = currency.decimals
             currency_code = currency.code
         except IndexError:
@@ -211,7 +210,7 @@ class AttributeReport(CustomWidget, Ui_AttributeReport):
             else self._expense_periodic_stats
         )
         bar_data = _convert_attribute_stats_to_bar_data(data)
-        period_names = (key for key in data if key not in {"Total", "Average"})
+        period_names = [key for key in data if key not in {"Total", "Average"}]
         self.bar_chart_view.load_data(bar_data, period_names=period_names)
 
     def _show_hide_periods(self) -> None:

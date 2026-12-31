@@ -176,7 +176,7 @@ class CategoryReport(CustomWidget, Ui_CategoryReport):
     def set_show_transactions_action_state(self, *, enable: bool) -> None:
         self.actionShow_Transactions.setEnabled(enable)
 
-    def _setup_sunburst_combobox(self, periods: Collection[str]) -> None:
+    def _setup_sunburst_combobox(self, periods: Sequence[str]) -> None:
         with QSignalBlocker(self.periodComboBox):
             for period in periods:
                 self.periodComboBox.addItem(period)
@@ -203,7 +203,7 @@ class CategoryReport(CustomWidget, Ui_CategoryReport):
             else self._expense_periodic_stats
         )
         bar_data = _convert_category_stats_to_bar_data(data)
-        period_names = (key for key in data if key not in {"Total", "Average"})
+        period_names = [key for key in data if key not in {"Total", "Average"}]
         self.bar_chart_view.load_data(bar_data, period_names=period_names)
 
     def _show_hide_periods(self) -> None:
