@@ -175,17 +175,20 @@ def get_exception_display_info(exception: Exception) -> tuple[str, str]:
 def get_exception_info(
     exc_type: type[BaseException],
     exc_value: BaseException,
-    exc_traceback: TracebackType,
+    exc_traceback: TracebackType | None,
 ) -> tuple[
     str,
     str,
     str,
 ]:
     stack_summary = traceback.extract_tb(exc_traceback)
-    file_name, line, _, _ = stack_summary.pop()
+    if stack_summary:
+        file_name = Path(stack_summary[-1].filename).name
+        line = str(stack_summary[-1].lineno)
+    else:  # raised by PyQt, e.g. if an overridden method returns a wrong type
+        file_name = line = "unknown"
     exc_details_list = traceback.format_exception(exc_type, exc_value, exc_traceback)
     exc_details = "".join(exc_details_list)
-    file_name = Path(file_name).name
 
     return file_name, line, exc_details
 
