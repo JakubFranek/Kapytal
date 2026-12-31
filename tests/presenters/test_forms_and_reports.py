@@ -5,7 +5,13 @@ lazy from collections.abc import Callable
 
 import pytest
 from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import QApplication, QMessageBox, QWidget
+from PyQt6.QtWidgets import (
+    QAbstractItemView,
+    QApplication,
+    QMessageBox,
+    QTreeView,
+    QWidget,
+)
 from src.models.model_objects.attributes import CategoryType
 from src.models.model_objects.currency_objects import CashAmount
 from src.models.record_keeper import RecordKeeper
@@ -441,6 +447,83 @@ def test_reports_refuse_discarding_date_filter(
 
     (message,) = messages
     assert "mode=DISCARD is not supported" in message
+
+
+def _get_view_of_report(report: Any) -> QAbstractItemView:
+    return getattr(report, "treeView", None) or report.tableView
+
+
+@pytest.mark.parametrize(
+    ("signal", "later_signal"),
+    [
+        ("signal_net_worth_accounts_report", "signal_net_worth_time_report"),
+        ("signal_net_worth_asset_type_report", "signal_net_worth_accounts_report"),
+        ("signal_net_worth_time_report", "signal_net_worth_accounts_report"),
+        ("signal_tag_monthly_report", "signal_tag_annual_report"),
+        ("signal_category_monthly_report", "signal_category_annual_report"),
+        ("signal_cash_flow_annual_report", "signal_cash_flow_total_report"),
+    ],
+)
+def test_older_report_keeps_working(
+    load_file: Callable[[str], MainPresenter], signal: str, later_signal: str
+) -> None:
+    """A report does not use the data of another one which was opened later."""
+
+    presenter = load_file("normal")
+    getattr(presenter._view, signal).emit()
+    report: Any = presenter._view.findChild(REPORTS[signal])
+    item_view = _get_view_of_report(report)
+    model = not_none(item_view.model())
+    rows = get_rows(model)
+
+    getattr(presenter._view, later_signal).emit()
+
+    assert get_rows(model) == rows
+    if isinstance(item_view, QTreeView):
+        item_view.collapseAll()
+        item_view.expand(model.index(0, 0))
+        item_view.collapse(model.index(0, 0))
+    if hasattr(report, "searchLineEdit"):
+        report.searchLineEdit.setText("no such text")
+        assert model.rowCount() == 0
+        report.searchLineEdit.clear()
+    if hasattr(report, "signal_show_transactions"):
+        table_presenter = (
+            presenter._transactions_presenter.transaction_table_form_presenter
+        )
+        item_view.setCurrentIndex(model.index(0, 1))
+        assert report.actionShow_Transactions.isEnabled()
+        report.signal_show_transactions.emit()
+        assert table_presenter._form.parent() is report
+        assert table_presenter._model.rowCount() > 0
+
+
+@pytest.mark.parametrize(
+    ("signal", "later_signal"),
+    [
+        ("signal_tag_monthly_report", "signal_tag_annual_report"),
+        ("signal_category_monthly_report", "signal_category_annual_report"),
+    ],
+)
+def test_click_on_chart_of_older_report(
+    load_file: Callable[[str], MainPresenter], signal: str, later_signal: str
+) -> None:
+    """The periods of a report do not have to exist in the one opened later."""
+
+    presenter = load_file("normal")
+    getattr(presenter._view, signal).emit()
+    report: Any = presenter._view.findChild(REPORTS[signal])
+    period = next(iter(report._expense_periodic_stats))
+    stats = report._expense_periodic_stats[period][0]
+    item = stats.category.path if "category" in signal else stats.attribute.name
+    getattr(presenter._view, later_signal).emit()
+
+    report.barTypeComboBox.setCurrentText("Expense")
+    report.signal_bar_clicked.emit(period, item)
+
+    form = presenter._transactions_presenter.transaction_table_form_presenter._form
+    assert form.parent() is report
+    assert form.windowTitle().endswith(f"{item}, {period}")
 
 
 def test_click_on_pie_slice_without_transactions(
