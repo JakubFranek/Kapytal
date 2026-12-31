@@ -304,7 +304,7 @@ class SecurityTransferDialogPresenter(TransactionDialogPresenter):
             else:
                 self._dialog.set_shares_suffix("")
                 return
-        except Exception:
+        except ValueError:  # no such Security in the Account at that time
             self._dialog.set_shares_suffix("")
             return
 

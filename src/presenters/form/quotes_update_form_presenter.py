@@ -147,6 +147,7 @@ class QuotesUpdateFormPresenter:
             date_, rate = get_latest_quote(exchange_rate_ticker)
             logging.debug(f"Downloaded {exchange_rate} quote: {rate} on {date_}")
         except Exception:
+            logging.debug(f"No quote of {exchange_rate_ticker}", exc_info=True)
             try:
                 exchange_rate_ticker = (
                     exchange_rate.primary_currency.code

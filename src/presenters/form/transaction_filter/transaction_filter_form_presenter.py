@@ -630,7 +630,7 @@ class TransactionFilterFormPresenter:
         for uuid_string in self._form.uuids:
             try:
                 UUID(uuid_string)
-            except Exception:
+            except ValueError:
                 display_error_message(
                     "<html>Invalid UUID format specified in UUID Filter:<br/>"
                     f"<tt>{uuid_string}</tt>",
