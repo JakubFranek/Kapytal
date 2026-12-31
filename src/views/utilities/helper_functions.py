@@ -8,6 +8,7 @@ lazy from PyQt6.QtGui import QKeyEvent, QWheelEvent
 
 _qdatetimeedit_original_key_press_event = QDateTimeEdit.keyPressEvent
 _qdatetimeedit_original_wheel_event = QDateTimeEdit.wheelEvent
+_qdoublespinbox_original_text_from_value = QDoubleSpinBox.textFromValue
 
 
 def calculate_table_width(table: QTableView) -> int:
@@ -21,7 +22,23 @@ def get_spinbox_value_as_decimal(spinbox: QDoubleSpinBox) -> Decimal:
     The box stores a float. repr() gives the shortest number which leads to this float,
     so 1.1 with 18 decimals is not read as 1.100000000000000089."""
 
-    return Decimal(f"{Decimal(repr(spinbox.value())):.{spinbox.decimals()}f}")
+    return Decimal(_format_float(spinbox.value(), spinbox.decimals()))
+
+
+def _format_float(value: float, decimals: int) -> str:
+    return f"{Decimal(repr(value)):.{decimals}f}"
+
+
+def exact_textFromValue(self: QDoubleSpinBox, value: float) -> str:
+    """Shows the same digits as get_spinbox_value_as_decimal() reads. The separators
+    are left as Qt writes them."""
+
+    text = _qdoublespinbox_original_text_from_value(self, value)
+    digits = [char for char in _format_float(value, self.decimals()) if char.isdigit()]
+    if len(digits) != sum(char.isdigit() for char in text):
+        return text
+    remaining_digits = iter(digits)
+    return "".join(next(remaining_digits) if c.isdigit() else c for c in text)
 
 
 def set_spinbox_value(spinbox: QDoubleSpinBox, value: Decimal, decimals: int) -> None:

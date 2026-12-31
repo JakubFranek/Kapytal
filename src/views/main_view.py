@@ -4,12 +4,19 @@ lazy from collections.abc import Collection
 
 from PyQt6.QtCore import Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QAction, QCloseEvent, QIcon, QKeyEvent
-from PyQt6.QtWidgets import QDateTimeEdit, QFileDialog, QMainWindow, QMessageBox
+from PyQt6.QtWidgets import (
+    QDateTimeEdit,
+    QDoubleSpinBox,
+    QFileDialog,
+    QMainWindow,
+    QMessageBox,
+)
 from src.utilities import constants
 from src.views import icons
 from src.views.dialogs.about_dialog import AboutDialog
 from src.views.ui_files.Ui_main_window import Ui_MainWindow
 from src.views.utilities.helper_functions import (
+    exact_textFromValue,
     overflowing_keyPressEvent,
     overflowing_wheelEvent,
 )
@@ -250,6 +257,7 @@ class MainView(QMainWindow, Ui_MainWindow):
     def _initial_setup(self) -> None:
         QDateTimeEdit.keyPressEvent = overflowing_keyPressEvent
         QDateTimeEdit.wheelEvent = overflowing_wheelEvent
+        QDoubleSpinBox.textFromValue = exact_textFromValue
         icons.setup()
 
         self.setupUi(self)
