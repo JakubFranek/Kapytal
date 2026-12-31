@@ -4,6 +4,7 @@ from PyQt6.QtCore import QSortFilterProxyModel, Qt, pyqtSignal
 from PyQt6.QtGui import QContextMenuEvent, QCursor
 from PyQt6.QtWidgets import QMenu, QWidget
 from src.presenters.utilities.handle_exception import handle_exception
+from src.utilities.not_none import not_none
 from src.view_models.cash_flow_table_model import CashFlowTableModel
 from src.views import icons
 from src.views.base_classes.custom_widget import CustomWidget
@@ -65,7 +66,7 @@ class CashFlowPeriodicReport(CustomWidget, Ui_CashFlowPeriodicReport):
         self.tableView.selectionModel().selectionChanged.connect(
             self.signal_selection_changed
         )
-        self.tableView.horizontalHeader().setSortIndicatorClearable(True)
+        not_none(self.tableView.horizontalHeader()).setSortIndicatorClearable(True)
 
         for key in STR_TO_CHART_DATA:
             self.dataSelectorComboBox.addItem(key)
@@ -130,10 +131,10 @@ class CashFlowPeriodicReport(CustomWidget, Ui_CashFlowPeriodicReport):
         should fit it inside the parent widget. Returns (width, height)"""
 
         table = self.tableView
-        horizontal_header_length = table.horizontalHeader().length()
-        vertical_header_length = table.verticalHeader().length()
-        vertical_header_width = table.verticalHeader().width()
-        horizontal_header_height = table.horizontalHeader().height()
+        horizontal_header_length = not_none(table.horizontalHeader()).length()
+        vertical_header_length = not_none(table.verticalHeader()).length()
+        vertical_header_width = not_none(table.verticalHeader()).width()
+        horizontal_header_height = not_none(table.horizontalHeader()).height()
         width = horizontal_header_length + vertical_header_width + 140
         height = vertical_header_length + horizontal_header_height + 80
         if height < MINIMUM_TABLE_HEIGHT:

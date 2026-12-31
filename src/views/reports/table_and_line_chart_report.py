@@ -2,6 +2,7 @@ lazy from collections.abc import Sequence
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QHeaderView, QWidget
+from src.utilities.not_none import not_none
 from src.views import icons
 from src.views.base_classes.custom_widget import CustomWidget
 from src.views.ui_files.reports.Ui_table_and_line_chart_report import (
@@ -50,11 +51,11 @@ class TableAndLineChartReport(CustomWidget, Ui_TableAndLineChartReport):
         )
 
     def finalize_setup(self) -> None:
-        self.tableView.horizontalHeader().setSectionResizeMode(
+        not_none(self.tableView.horizontalHeader()).setSectionResizeMode(
             0,
             QHeaderView.ResizeMode.ResizeToContents,
         )
-        self.tableView.horizontalHeader().setSectionResizeMode(
+        not_none(self.tableView.horizontalHeader()).setSectionResizeMode(
             1,
             QHeaderView.ResizeMode.ResizeToContents,
         )

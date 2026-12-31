@@ -5,6 +5,7 @@ from PyQt6.QtCore import QSignalBlocker, Qt, pyqtSignal
 from PyQt6.QtGui import QContextMenuEvent, QCursor
 from PyQt6.QtWidgets import QHeaderView, QLineEdit, QMenu, QWidget
 from src.models.model_objects.attributes import AttributeType
+from src.utilities.not_none import not_none
 from src.views import colors, icons
 from src.views.base_classes.custom_widget import CustomWidget
 from src.views.dialogs.busy_dialog import busy_indicator
@@ -128,7 +129,7 @@ class AttributeReport(CustomWidget, Ui_AttributeReport):
 
     def finalize_setup(self) -> None:
         for column in range(self.tableView.model().columnCount()):
-            self.tableView.horizontalHeader().setSectionResizeMode(
+            not_none(self.tableView.horizontalHeader()).setSectionResizeMode(
                 column,
                 QHeaderView.ResizeMode.ResizeToContents,
             )

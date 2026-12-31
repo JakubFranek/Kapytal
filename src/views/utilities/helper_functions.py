@@ -3,6 +3,7 @@ from decimal import Decimal
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QDateTimeEdit, QDoubleSpinBox, QTableView
+from src.utilities.not_none import not_none
 from src.utilities.number_utils import get_decimal_exponent
 lazy from PyQt6.QtGui import QKeyEvent, QWheelEvent
 
@@ -12,7 +13,10 @@ _qdoublespinbox_original_text_from_value = QDoubleSpinBox.textFromValue
 
 
 def calculate_table_width(table: QTableView) -> int:
-    return table.horizontalHeader().length() + table.verticalHeader().width()
+    return (
+        not_none(table.horizontalHeader()).length()
+        + not_none(table.verticalHeader()).width()
+    )
 
 
 def get_spinbox_value_as_decimal(spinbox: QDoubleSpinBox) -> Decimal:

@@ -1,5 +1,6 @@
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QHeaderView, QLineEdit, QWidget
+from src.utilities.not_none import not_none
 from src.views import icons
 from src.views.base_classes.custom_widget import CustomWidget
 from src.views.constants import PayeeTableColumn
@@ -42,16 +43,16 @@ class PayeeForm(CustomWidget, Ui_PayeeForm):
         self.actionShow_Transactions.setEnabled(show_transactions)
 
     def finalize_setup(self) -> None:
-        self.tableView.horizontalHeader().setStretchLastSection(False)
-        self.tableView.horizontalHeader().setSectionResizeMode(
+        not_none(self.tableView.horizontalHeader()).setStretchLastSection(False)
+        not_none(self.tableView.horizontalHeader()).setSectionResizeMode(
             PayeeTableColumn.NAME,
             QHeaderView.ResizeMode.ResizeToContents,
         )
-        self.tableView.horizontalHeader().setSectionResizeMode(
+        not_none(self.tableView.horizontalHeader()).setSectionResizeMode(
             PayeeTableColumn.TRANSACTIONS,
             QHeaderView.ResizeMode.ResizeToContents,
         )
-        self.tableView.horizontalHeader().setSectionResizeMode(
+        not_none(self.tableView.horizontalHeader()).setSectionResizeMode(
             PayeeTableColumn.BALANCE,
             QHeaderView.ResizeMode.Stretch,
         )
@@ -62,7 +63,7 @@ class PayeeForm(CustomWidget, Ui_PayeeForm):
             Qt.Orientation.Horizontal,
             Qt.ItemDataRole.DisplayRole,
         )
-        self.tableView.horizontalHeader().setMinimumSectionSize(
+        not_none(self.tableView.horizontalHeader()).setMinimumSectionSize(
             style.pixelMetric(style.PixelMetric.PM_HeaderMarkSize)
             + style.pixelMetric(style.PixelMetric.PM_HeaderGripMargin) * 2
             + self.fontMetrics().horizontalAdvance(last_section_text)

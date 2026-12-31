@@ -2,6 +2,7 @@ from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QContextMenuEvent, QCursor
 from PyQt6.QtWidgets import QHeaderView, QLineEdit, QMenu, QTreeView, QWidget
 from src.models.model_objects.attributes import CategoryType
+from src.utilities.not_none import not_none
 from src.views import icons
 from src.views.base_classes.custom_widget import CustomWidget
 from src.views.constants import CategoryTreeColumn
@@ -36,9 +37,9 @@ class CategoryForm(CustomWidget, Ui_CategoryForm):
         self.expenseTreeView.contextMenuEvent = self._create_context_menu
         self.incomeAndExpenseTreeView.contextMenuEvent = self._create_context_menu
 
-        self.incomeTreeView.header().setSortIndicatorClearable(True)
-        self.expenseTreeView.header().setSortIndicatorClearable(True)
-        self.incomeAndExpenseTreeView.header().setSortIndicatorClearable(True)
+        not_none(self.incomeTreeView.header()).setSortIndicatorClearable(True)
+        not_none(self.expenseTreeView.header()).setSortIndicatorClearable(True)
+        not_none(self.incomeAndExpenseTreeView.header()).setSortIndicatorClearable(True)
 
         self.tabWidget.currentChanged.connect(self.signal_tab_changed.emit)
 
@@ -88,39 +89,39 @@ class CategoryForm(CustomWidget, Ui_CategoryForm):
             self.signal_tree_selection_changed.emit
         )
 
-        self.incomeTreeView.header().setSectionResizeMode(
+        not_none(self.incomeTreeView.header()).setSectionResizeMode(
             CategoryTreeColumn.NAME,
             QHeaderView.ResizeMode.ResizeToContents,
         )
-        self.incomeTreeView.header().setSectionResizeMode(
+        not_none(self.incomeTreeView.header()).setSectionResizeMode(
             CategoryTreeColumn.TRANSACTIONS,
             QHeaderView.ResizeMode.ResizeToContents,
         )
-        self.incomeTreeView.header().setSectionResizeMode(
+        not_none(self.incomeTreeView.header()).setSectionResizeMode(
             CategoryTreeColumn.BALANCE,
             QHeaderView.ResizeMode.Stretch,
         )
-        self.expenseTreeView.header().setSectionResizeMode(
+        not_none(self.expenseTreeView.header()).setSectionResizeMode(
             CategoryTreeColumn.NAME,
             QHeaderView.ResizeMode.ResizeToContents,
         )
-        self.expenseTreeView.header().setSectionResizeMode(
+        not_none(self.expenseTreeView.header()).setSectionResizeMode(
             CategoryTreeColumn.TRANSACTIONS,
             QHeaderView.ResizeMode.ResizeToContents,
         )
-        self.expenseTreeView.header().setSectionResizeMode(
+        not_none(self.expenseTreeView.header()).setSectionResizeMode(
             CategoryTreeColumn.BALANCE,
             QHeaderView.ResizeMode.Stretch,
         )
-        self.incomeAndExpenseTreeView.header().setSectionResizeMode(
+        not_none(self.incomeAndExpenseTreeView.header()).setSectionResizeMode(
             CategoryTreeColumn.NAME,
             QHeaderView.ResizeMode.ResizeToContents,
         )
-        self.incomeAndExpenseTreeView.header().setSectionResizeMode(
+        not_none(self.incomeAndExpenseTreeView.header()).setSectionResizeMode(
             CategoryTreeColumn.TRANSACTIONS,
             QHeaderView.ResizeMode.ResizeToContents,
         )
-        self.incomeAndExpenseTreeView.header().setSectionResizeMode(
+        not_none(self.incomeAndExpenseTreeView.header()).setSectionResizeMode(
             CategoryTreeColumn.BALANCE,
             QHeaderView.ResizeMode.Stretch,
         )

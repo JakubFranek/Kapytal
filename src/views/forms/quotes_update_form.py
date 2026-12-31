@@ -1,5 +1,6 @@
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QHeaderView, QLineEdit, QTableView, QWidget
+from src.utilities.not_none import not_none
 from src.views import icons
 from src.views.base_classes.custom_widget import CustomWidget
 from src.views.constants import QuotesUpdateTableColumn
@@ -45,7 +46,7 @@ class QuotesUpdateForm(CustomWidget, Ui_QuotesUpdateForm):
         )
 
     def finalize_setup(self) -> None:
-        self.tableView.horizontalHeader().setSectionResizeMode(
+        not_none(self.tableView.horizontalHeader()).setSectionResizeMode(
             QuotesUpdateTableColumn.ITEM,
             QHeaderView.ResizeMode.ResizeToContents,
         )

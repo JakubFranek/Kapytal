@@ -9,6 +9,7 @@ from PyQt6.QtWidgets import (
     QMenu,
     QWidget,
 )
+from src.utilities.not_none import not_none
 from src.views import colors, icons
 from src.views.base_classes.custom_widget import CustomWidget
 from src.views.dialogs.busy_dialog import busy_indicator
@@ -134,7 +135,7 @@ class CategoryReport(CustomWidget, Ui_CategoryReport):
 
     def finalize_setup(self) -> None:
         for column in range(self.treeView.model().columnCount()):
-            self.treeView.header().setSectionResizeMode(
+            not_none(self.treeView.header()).setSectionResizeMode(
                 column, QHeaderView.ResizeMode.ResizeToContents
             )
         self.treeView.selectionModel().selectionChanged.connect(

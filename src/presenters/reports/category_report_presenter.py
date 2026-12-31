@@ -15,6 +15,7 @@ from src.models.statistics.category_stats import (
 )
 from src.models.statistics.common_classes import TransactionBalance
 from src.presenters.utilities.preparing_report import preparing_report
+from src.utilities.not_none import not_none
 from src.view_models.periodic_category_stats_tree_model import (
     PeriodicCategoryStatsTreeModel,
 )
@@ -145,7 +146,7 @@ class CategoryReportPresenter:
         self._proxy.setRecursiveFilteringEnabled(True)
         self._proxy.setFilterRole(Qt.ItemDataRole.UserRole + 1)
         self._report.treeView.setModel(self._proxy)
-        self._report.treeView.header().setSortIndicatorClearable(True)
+        not_none(self._report.treeView.header()).setSortIndicatorClearable(True)
         self._report.treeView.sortByColumn(-1, Qt.SortOrder.AscendingOrder)
 
         income_periodic_stats: dict[str, list[CategoryStats]] = {}

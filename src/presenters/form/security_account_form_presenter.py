@@ -1,4 +1,5 @@
 from PyQt6.QtCore import QSortFilterProxyModel, Qt
+from src.utilities.not_none import not_none
 from src.view_models.security_account_table_model import SecurityAccountTableModel
 from src.views.constants import SecurityAccountTableColumn
 from src.views.forms.security_account_form import SecurityAccountForm
@@ -53,6 +54,12 @@ class SecurityAccountFormPresenter:
         should fit it inside the parent widget. Returns (width, height)"""
 
         table = self._view.table_view
-        width = table.horizontalHeader().length() + table.verticalHeader().width()
-        height = table.verticalHeader().length() + table.horizontalHeader().height()
+        width = (
+            not_none(table.horizontalHeader()).length()
+            + not_none(table.verticalHeader()).width()
+        )
+        height = (
+            not_none(table.verticalHeader()).length()
+            + not_none(table.horizontalHeader()).height()
+        )
         return width + 35, height + 40
