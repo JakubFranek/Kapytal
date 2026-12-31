@@ -38,6 +38,7 @@ Effort: S = under half a day, M = 1-2 days, L = longer.
 | B15 | Saving a security transaction rounds its price to the decimals in the settings | Confirmed (Qt) | Medium | S |
 | B16 | The pie chart of the payee and tag reports ignores the mouse | Confirmed (reproduced) | Medium | S |
 | B17 | Dialogs change amounts slightly if a currency or security has 14 or more decimals | Confirmed (reproduced) | Medium | S |
+| B18 | Changing the shared amount of several transactions quits the app if their only tag is split | Confirmed (reproduced) | Medium | S |
 
 Section 3 lists smaller bugs, section 4 performance and section 5 elegance.
 
@@ -189,6 +190,16 @@ A box stores a `float`, which is exact for about 15 digits. Currencies and secur
 - **Several transfers:** while no account is selected, `CashTransferDialog` uses the most decimals of *all* accounts ([cash_transfer_dialog.py:186-191](../../../src/views/dialogs/cash_transfer_dialog.py#L186-L191)). One account in a currency with 14 or more decimals is enough: a shared amount of 300.10 CZK becomes 300.10000000000002.
 
 **Fix:** let `get_spinbox_value_as_decimal` ([helper_functions.py:17](../../../src/views/utilities/helper_functions.py#L17)) keep at most 15 significant digits. This corrects what is saved, but the box still shows the noise. For several transfers, also use the *fewest* decimals of the edited accounts, as the security dialogs do since step 2.12.
+
+### B18. Changing the shared amount of several transactions quits the app if their only tag is split
+
+**Confirmed (reproduced). Risk:** Medium (quits the app without saving, but needs several steps). **Effort:** S. Found during step 5.6.
+
+Steps: edit several cash transactions which have the same amount and one common tag, press Split Tags, then change the amount.
+
+`_amount_changed` ([cash_transaction_dialog.py:706](../../../src/views/dialogs/cash_transaction_dialog.py#L706)) enables the split button of the tag row if there is exactly one row. After splitting a single tag, this row is a `SplitTagRowWidget`, which has no such button, so it raises `AttributeError`. Categories are not affected, because they are always split into at least two rows.
+
+**Fix:** check the type of the row and not the number of rows.
 
 ## 3. Smaller issues
 
