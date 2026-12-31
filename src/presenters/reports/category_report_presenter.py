@@ -27,6 +27,7 @@ lazy from src.models.base_classes.transaction import Transaction
 lazy from src.models.model_objects.attributes import Category
 lazy from src.models.model_objects.currency_objects import Currency
 lazy from src.models.record_keeper import RecordKeeper
+lazy from src.models.statistics.category_stats import CategoryBalance
 lazy from src.presenters.widget.transactions_presenter import TransactionsPresenter
 lazy from src.views.main_view import MainView
 
@@ -312,7 +313,7 @@ def _filter_transactions(
 
 
 def separate_income_and_expense_stats(
-    category_stats: dict[Category, TransactionBalance] | tuple[CategoryStats, ...],
+    category_stats: dict[Category, CategoryBalance] | tuple[CategoryStats, ...],
     currency: Currency,
     divisor: int = 1,
 ) -> tuple[tuple[CategoryStats, ...], tuple[CategoryStats, ...]]:
@@ -352,8 +353,8 @@ def separate_stats(
     currency: Currency,
     divisor: int = 1,
 ) -> None:
-    income_data = TransactionBalance(currency.zero_amount)
-    expense_data = TransactionBalance(currency.zero_amount)
+    income_data: CategoryBalance = TransactionBalance(currency.zero_amount)
+    expense_data: CategoryBalance = TransactionBalance(currency.zero_amount)
     for transaction in transactions:
         date_ = transaction.date_
         amount = transaction.get_amount_for_category(category, total=True).convert(

@@ -11,6 +11,8 @@ from src.models.statistics.common_classes import TransactionBalance
 lazy from src.models.model_objects.attributes import Category
 lazy from src.models.model_objects.currency_objects import CashAmount, Currency
 
+type CategoryBalance = TransactionBalance[CategorizedCashTransaction]
+
 
 @dataclass
 class CategoryStats:
@@ -47,29 +49,29 @@ class CategoryStats:
 def calculate_periodic_totals_and_averages(
     periodic_stats: Mapping[str, Sequence[CategoryStats]], currency: Currency
 ) -> tuple[
-    dict[str, TransactionBalance],
-    dict[str, TransactionBalance],
-    dict[str, TransactionBalance],
-    dict[Category, TransactionBalance],
-    dict[Category, TransactionBalance],
+    dict[str, CategoryBalance],
+    dict[str, CategoryBalance],
+    dict[str, CategoryBalance],
+    dict[Category, CategoryBalance],
+    dict[Category, CategoryBalance],
 ]:
     """Returns a tuple of (period_totals, period_income_totals, period_expense_totals,
     category_averages, category_totals)"""
 
-    period_totals: dict[str, TransactionBalance] = {}
-    period_income_totals: dict[str, TransactionBalance] = {}
-    period_expense_totals: dict[str, TransactionBalance] = {}
-    category_averages: dict[Category, TransactionBalance] = {}
-    category_totals: dict[Category, TransactionBalance] = {
+    period_totals: dict[str, CategoryBalance] = {}
+    period_income_totals: dict[str, CategoryBalance] = {}
+    period_expense_totals: dict[str, CategoryBalance] = {}
+    category_averages: dict[Category, CategoryBalance] = {}
+    category_totals: dict[Category, CategoryBalance] = {
         stat.category: TransactionBalance(currency.zero_amount)
         for stats in periodic_stats.values()
         for stat in stats
     }
 
     for period, stats in periodic_stats.items():
-        income_balance = TransactionBalance(currency.zero_amount)
-        expense_balance = TransactionBalance(currency.zero_amount)
-        total_balance = TransactionBalance(currency.zero_amount)
+        income_balance: CategoryBalance = TransactionBalance(currency.zero_amount)
+        expense_balance: CategoryBalance = TransactionBalance(currency.zero_amount)
+        total_balance: CategoryBalance = TransactionBalance(currency.zero_amount)
 
         for stat in stats:
             total_balance.transactions = total_balance.transactions.union(
@@ -78,8 +80,8 @@ def calculate_periodic_totals_and_averages(
 
             if stat.category.parent is None:
                 total_balance.balance += stat.balance
-                income_data = TransactionBalance(currency.zero_amount)
-                expense_data = TransactionBalance(currency.zero_amount)
+                income_data: CategoryBalance = TransactionBalance(currency.zero_amount)
+                expense_data: CategoryBalance = TransactionBalance(currency.zero_amount)
 
                 for transaction in stat.transactions:
                     date_ = transaction.date_
