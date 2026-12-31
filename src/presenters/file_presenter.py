@@ -268,7 +268,6 @@ class FilePresenter:
         if encryption_session is None:
             return False  # Password required, but not provided
 
-        self._back_up_file(path)
         self._open_file(path, encryption_session, as_template=as_template)
         return True
 
@@ -412,6 +411,7 @@ class FilePresenter:
             f"Payees: {len(record_keeper.payees)}"
         )
         self._busy_indicator.close()
+        self._back_up_file(path)
 
     def _worker_operation_failed(self) -> None:
         self._view.set_item_view_update_state(enabled=True)
