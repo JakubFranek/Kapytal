@@ -78,9 +78,7 @@ class TypeFilter(BaseTransactionFilter):
         return self._type_names
 
     @property
-    def transaction_types(
-        self,
-    ) -> frozenset[type[Transaction] | CashTransactionType | SecurityTransactionType]:
+    def transaction_types(self) -> frozenset[type[Transaction]]:
         return frozenset(self._transaction_types)
 
     @property

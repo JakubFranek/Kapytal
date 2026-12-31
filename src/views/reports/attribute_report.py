@@ -1,5 +1,5 @@
 from enum import Enum, auto
-lazy from collections.abc import Collection, Sequence
+lazy from collections.abc import Collection, Mapping, Sequence
 
 from PyQt6.QtCore import QSignalBlocker, Qt, pyqtSignal
 from PyQt6.QtGui import QContextMenuEvent, QCursor
@@ -236,7 +236,7 @@ class AttributeReport(CustomWidget, Ui_AttributeReport):
 
 
 def _convert_attribute_stats_to_bar_data(
-    stats: dict[str, Sequence[AttributeStats]],
+    stats: Mapping[str, Sequence[AttributeStats]],
 ) -> tuple[DataSeries, ...]:
     if not stats["Total"]:
         return ()

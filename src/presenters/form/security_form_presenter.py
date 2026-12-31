@@ -3,6 +3,7 @@ import logging
 from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
+lazy from collections.abc import Collection
 
 from dateutil.relativedelta import relativedelta
 from PyQt6.QtCore import QSortFilterProxyModel, Qt
@@ -635,7 +636,7 @@ class SecurityFormPresenter:
         )
 
     def _calculate_security_returns(
-        self, securities: list[Security]
+        self, securities: Collection[Security]
     ) -> dict[Security, dict[str, Decimal]]:
         today = datetime.now(user_settings.settings.time_zone).date()
         periods = {
