@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Self
-lazy from collections.abc import Collection
+lazy from collections.abc import Collection, Mapping, Sequence
 lazy from collections.abc import Set as AbstractSet
 
 from PyQt6.QtCore import QAbstractTableModel, QModelIndex, QSortFilterProxyModel, Qt
@@ -43,7 +43,7 @@ class PeriodicAttributeStatsTableModel(QAbstractTableModel):
 
     def load_periodic_attribute_stats(
         self,
-        periodic_stats: dict[str, tuple[AttributeStats, ...]],
+        periodic_stats: Mapping[str, Sequence[AttributeStats]],
         periodic_totals: dict[str, AttributeBalance],
         attribute_averages: dict[Attribute, AttributeBalance],
         attribute_totals: dict[Attribute, AttributeBalance],

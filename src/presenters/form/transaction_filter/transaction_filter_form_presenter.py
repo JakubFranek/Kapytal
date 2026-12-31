@@ -108,7 +108,7 @@ def get_type_names(
     return tuple(type_names_)
 
 
-def order_subset(reference_list: Iterable, subset_list: list) -> list:
+def order_subset[T](reference_list: Iterable[T], subset_list: Iterable[T]) -> list[T]:
     index_dict = {item: index for index, item in enumerate(reference_list)}
     return sorted(subset_list, key=lambda x: index_dict[x])
 
@@ -681,8 +681,7 @@ class TransactionFilterFormPresenter:
             else:
                 logging.info("User chose to cancel Transaction Filter acceptance")
                 return False
-        related_types = types.intersection(related_types)
-        if not related_types:
+        if types.isdisjoint(related_types):
             display_error_message(
                 (
                     f"{filter_name} has been activated but none of the "

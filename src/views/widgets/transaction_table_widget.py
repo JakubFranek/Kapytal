@@ -1,5 +1,5 @@
 import logging
-lazy from collections.abc import Sequence
+lazy from collections.abc import Collection, Sequence
 
 from PyQt6.QtCore import QEvent, QObject, Qt, pyqtSignal
 from PyQt6.QtGui import QAction, QContextMenuEvent, QCursor, QKeyEvent
@@ -124,7 +124,7 @@ class TransactionTableWidget(QWidget, Ui_TransactionTableWidget):
         if value:
             self.actionAuto_Column_Mode.setEnabled(False)
 
-    def set_filter_tooltip(self, active_filters: str) -> None:
+    def set_filter_tooltip(self, active_filters: Collection[str]) -> None:
         text = "Filter Transactions"
         if active_filters:
             text += "\n\nActive Filters:"

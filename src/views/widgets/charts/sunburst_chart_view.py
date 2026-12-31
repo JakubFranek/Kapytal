@@ -1,7 +1,6 @@
 from functools import partial
 from typing import Self
 lazy from collections.abc import Sequence
-lazy from decimal import Decimal
 
 from PyQt6.QtCharts import QChart, QChartView, QPieSeries, QPieSlice
 from PyQt6.QtCore import QPointF, Qt, pyqtSignal
@@ -47,7 +46,7 @@ class SunburstNode:
         self,
         label: str,
         path: str,
-        value: float | Decimal,
+        value: float,
         unit: str,
         decimals: int,
         children: list[Self],

@@ -2,7 +2,6 @@ import hashlib
 import html
 import logging
 import shutil
-import sys
 import traceback
 from collections import defaultdict
 from datetime import datetime
@@ -155,18 +154,13 @@ def get_datetime_from_file_path(path: Path) -> datetime:
     )
 
 
-def get_exception_display_info(exception: Exception) -> tuple[str, str] | None:
+def get_exception_display_info(exception: Exception) -> tuple[str, str]:
     exc_traceback = exception.__traceback__
     exc_type = type(exception)
     exc_value = exception
 
     if exc_traceback is None:
         raise ValueError("Exception traceback is None.")
-
-    # Ignore KeyboardInterrupt (special case)
-    if issubclass(exc_type, KeyboardInterrupt):
-        sys.__excepthook__(exc_type, exc_value, exc_traceback)
-        return None
 
     filename, line, exc_details = get_exception_info(exc_type, exc_value, exc_traceback)
 

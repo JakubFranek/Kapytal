@@ -14,6 +14,7 @@ from src.presenters.utilities.check_for_nonexistent_attributes import (
 )
 from src.presenters.utilities.handle_exception import handle_exception
 from src.presenters.utilities.validate_inputs import validate_datetime
+from src.utilities.not_none import not_none
 from src.views.dialogs.cash_transfer_dialog import CashTransferDialog, EditMode
 from src.views.utilities.handle_exception import display_error_message
 lazy from src.models.base_classes.account import Account
@@ -141,8 +142,8 @@ class CashTransferDialogPresenter(TransactionDialogPresenter):
         self._dialog.exec()
 
     def _add_cash_transfer(self, *, close: bool) -> None:
-        sender_path = self._dialog.sender_path
-        recipient_path = self._dialog.recipient_path
+        sender_path = not_none(self._dialog.sender_path)
+        recipient_path = not_none(self._dialog.recipient_path)
         datetime_ = self._dialog.datetime_
         if datetime_ is None:
             raise ValueError("Expected datetime_, received None.")
@@ -162,7 +163,7 @@ class CashTransferDialogPresenter(TransactionDialogPresenter):
                 "Sent and received amounts must be positive.", title="Warning"
             )
             return
-        tag_names = self._dialog.tag_names
+        tag_names = not_none(self._dialog.tag_names)
 
         if not check_for_nonexistent_attributes(
             tag_names, self._record_keeper.tags, AttributeType.TAG, self._dialog

@@ -14,6 +14,7 @@ from src.models.statistics.security_stats import SecurityStatsData
 from src.models.user_settings import user_settings
 from src.presenters.utilities.event import Event
 from src.presenters.utilities.handle_exception import handle_exception
+from src.utilities.not_none import not_none
 from src.view_models.securities_overview_tree_model import (
     COLUMNS_DETAILED,
     COLUMNS_DIVIDEND,
@@ -98,7 +99,7 @@ class SecurityFormPresenter:
         if not self._reset_self:
             return
 
-        self.view.securityTableView.viewport().update()  # forces redraw
+        not_none(self.view.securityTableView.viewport()).update()  # forces redraw
 
         if self.view.isVisible() and self.view.is_overview_tab_selected:
             self.update_overview_model_data()
@@ -277,7 +278,7 @@ class SecurityFormPresenter:
             last_value = Decimal(0)
         today = datetime.now(user_settings.settings.time_zone).date()
 
-        self._dialog = SetSecurityPriceDialog(
+        self._price_dialog = SetSecurityPriceDialog(
             date_=today,
             max_date=today,
             value=last_value,
@@ -286,9 +287,9 @@ class SecurityFormPresenter:
             currency_code=security.currency.code,
             edit=False,
         )
-        self._dialog.signal_ok.connect(self._set_price)
+        self._price_dialog.signal_ok.connect(self._set_price)
         logging.debug("Running SetSecurityPriceDialog (add data point)")
-        self._dialog.exec()
+        self._price_dialog.exec()
 
     def _run_edit_price_dialog(self) -> None:
         selected_data_points = self._price_table_model.get_selected_values()
@@ -300,7 +301,7 @@ class SecurityFormPresenter:
 
         date_, value = selected_data_points[0]
 
-        self._dialog = SetSecurityPriceDialog(
+        self._price_dialog = SetSecurityPriceDialog(
             date_=date_,
             max_date=datetime.now(user_settings.settings.time_zone).date(),
             value=value,
@@ -309,19 +310,19 @@ class SecurityFormPresenter:
             currency_code=security.currency.code,
             edit=True,
         )
-        self._dialog.signal_ok.connect(self._set_price)
+        self._price_dialog.signal_ok.connect(self._set_price)
         logging.debug("Running SetSecurityPriceDialog (add data point)")
-        self._dialog.exec()
+        self._price_dialog.exec()
 
     def _set_price(self) -> None:
         security = self._security_table_model.get_selected_item()
         if security is None:
             raise ValueError("A Security must be selected to set its price.")
 
-        value = self._dialog.value.normalize()
-        date_ = self._dialog.date_
-        if self._dialog.edit:
-            date_edited = self._dialog.original_date != date_
+        value = self._price_dialog.value.normalize()
+        date_ = self._price_dialog.date_
+        if self._price_dialog.edit:
+            date_edited = self._price_dialog.original_date != date_
         else:
             date_edited = False
 
@@ -329,7 +330,7 @@ class SecurityFormPresenter:
             date_edited
             and date_ in security.price_history
             and not ask_yes_no_question(
-                self._dialog,
+                self._price_dialog,
                 f"There already is a value on "
                 f"{date_.strftime(user_settings.settings.general_date_format)}. "
                 "Replace it?",
@@ -344,7 +345,7 @@ class SecurityFormPresenter:
         try:
             security.set_price(date_, CashAmount(value, security.currency))
             if date_edited:
-                security.delete_price(self._dialog.original_date)
+                security.delete_price(self._price_dialog.original_date)
         except Exception as exception:
             handle_exception(exception)
             return
@@ -371,7 +372,7 @@ class SecurityFormPresenter:
             self._price_table_model.load_data(new_data_points, security.price_decimals)
             self._price_table_proxy.invalidate()  # moves the row if sorted by value
 
-        self._dialog.close()
+        self._price_dialog.close()
         self._update_chart(security)
         self.update_security_model_data()
         self.update_overview_model_data()
@@ -429,10 +430,10 @@ class SecurityFormPresenter:
             raise InvalidOperationError(
                 "A Security must be selected to load data points."
             )
-        self._dialog = LoadDataDialog(self.view, security.name)
-        self._dialog.signal_ok.connect(self._load_data)
+        self._load_data_dialog = LoadDataDialog(self.view, security.name)
+        self._load_data_dialog.signal_ok.connect(self._load_data)
         logging.info(f"Running LoadDataDialog: {security.name}")
-        self._dialog.exec()
+        self._load_data_dialog.exec()
 
     def _load_data(self) -> None:
         security = self._security_table_model.get_selected_item()
@@ -441,8 +442,8 @@ class SecurityFormPresenter:
                 "A Security must be selected to load data points."
             )
 
-        _path = self._dialog.path
-        conflict_resolution_mode = self._dialog.conflict_resolution_mode
+        _path = self._load_data_dialog.path
+        conflict_resolution_mode = self._load_data_dialog.conflict_resolution_mode
         path = Path(_path)
 
         logging.debug(f"Loading {security!s} data from {path!s}")
@@ -483,7 +484,7 @@ class SecurityFormPresenter:
         self._update_price_table_and_chart(security)
         self.update_security_model_data()
         self.update_overview_model_data()
-        self._dialog.close()
+        self._load_data_dialog.close()
         self._reset_self = False
         self.event_data_changed()
         self._reset_self = True
@@ -665,18 +666,18 @@ class SecurityFormPresenter:
 
         # add annualized Total period to returns
         for security in securities:
-            try:
-                return_total = returns[security]["Total"] / 100
-                days = (security.latest_date - security.earliest_date).days
-                if days == 0:
-                    returns[security]["Total p.a."] = Decimal(0)
-                    continue
-                exponent = Decimal(365) / Decimal(days)
-                returns[security]["Total p.a."] = 100 * (
-                    ((1 + return_total) ** exponent) - 1
-                )
-            except TypeError:
+            if security.latest_date is None or security.earliest_date is None:
                 returns[security]["Total p.a."] = Decimal("NaN")
+                continue
+            return_total = returns[security]["Total"] / 100
+            days = (security.latest_date - security.earliest_date).days
+            if days == 0:
+                returns[security]["Total p.a."] = Decimal(0)
+                continue
+            exponent = Decimal(365) / Decimal(days)
+            returns[security]["Total p.a."] = 100 * (
+                ((1 + return_total) ** exponent) - 1
+            )
 
         return returns
 

@@ -1,6 +1,6 @@
 import unicodedata
 from decimal import Decimal
-lazy from collections.abc import Collection, Sequence
+lazy from collections.abc import Collection, Mapping, Sequence
 lazy from uuid import UUID
 
 from PyQt6.QtCore import QAbstractTableModel, QModelIndex, QSortFilterProxyModel, Qt
@@ -85,7 +85,7 @@ class TransactionTableModel(QAbstractTableModel):
         self._proxy_viewside = proxy_viewside
         self._proxy_sourceside = proxy_sourceside
 
-        self._transaction_uuid_dict: dict[UUID, Transaction] = {}
+        self._transaction_uuid_dict: Mapping[UUID, Transaction] = {}
         self._transactions: tuple[Transaction, ...] = ()
         self._row_count = 0
         self._base_currency: Currency | None = None
@@ -105,12 +105,12 @@ class TransactionTableModel(QAbstractTableModel):
         return self._base_currency
 
     @base_currency.setter
-    def base_currency(self, currency: Currency) -> None:
+    def base_currency(self, currency: Currency | None) -> None:
         self._base_currency = currency
         self._sort_values = {}
 
     @property
-    def transaction_uuid_dict(self) -> dict[UUID, Transaction]:
+    def transaction_uuid_dict(self) -> Mapping[UUID, Transaction]:
         return self._transaction_uuid_dict
 
     @property
@@ -126,7 +126,7 @@ class TransactionTableModel(QAbstractTableModel):
     def load_data(
         self,
         transactions: Collection[Transaction],
-        transaction_uuid_dict: dict[UUID, Transaction],
+        transaction_uuid_dict: Mapping[UUID, Transaction],
         base_currency: Currency | None,
     ) -> None:
         """Transactions should be sorted in descending manner upon initial load!"""

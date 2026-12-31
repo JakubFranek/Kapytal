@@ -144,8 +144,8 @@ class AttributeReport(CustomWidget, Ui_AttributeReport):
 
     def load_stats(
         self,
-        income_periodic_stats: dict[str, Collection[AttributeStats]],
-        expense_periodic_stats: dict[str, Collection[AttributeStats]],
+        income_periodic_stats: Mapping[str, Sequence[AttributeStats]],
+        expense_periodic_stats: Mapping[str, Sequence[AttributeStats]],
     ) -> None:
         self._income_periodic_stats = income_periodic_stats
         self._expense_periodic_stats = expense_periodic_stats

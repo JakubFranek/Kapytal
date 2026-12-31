@@ -3,6 +3,7 @@ import logging
 from PyQt6.QtCore import QSortFilterProxyModel, Qt
 from src.models.model_objects.account_group import AccountGroup
 from src.models.transaction_filters.base_transaction_filter import FilterMode
+from src.utilities.not_none import not_none
 from src.view_models.checkable_account_tree_model import CheckableAccountTreeModel
 from src.views.forms.transaction_filter_form import (
     AccountFilterMode,
@@ -89,9 +90,9 @@ class AccountFilterPresenter:
         self._form.signal_accounts_select_all_security_accounts_below.connect(
             self._select_all_security_accounts_below
         )
-        self._form.account_tree_view.selectionModel().selectionChanged.connect(
-            self._selection_changed
-        )
+        not_none(
+            self._form.account_tree_view.selectionModel()
+        ).selectionChanged.connect(self._selection_changed)
 
     def _expand_all_below_current_selection(self) -> None:
         indexes = self._form.account_tree_view.selectedIndexes()

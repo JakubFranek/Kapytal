@@ -47,7 +47,7 @@ class EncryptionSession:
         return self._password_bytes is not None
 
     @property
-    def password(self) -> str | None:
+    def password(self) -> bytes | None:
         return self._password_bytes
 
     @password.setter
@@ -93,8 +93,8 @@ class LoadFileWorker(QObject):
     failed = pyqtSignal()
     progress = pyqtSignal(int)
 
-    def __init__(self, parent: QObject | None = None) -> None:
-        super().__init__(parent)
+    def __init__(self) -> None:
+        super().__init__()
         self.path: Path
         self.as_template: bool
         self.encryption_session: EncryptionSession
@@ -137,8 +137,8 @@ class SaveFileWorker(QObject):
     status_text = pyqtSignal(str)
     progress_unknown = pyqtSignal()
 
-    def __init__(self, parent: QObject | None = None) -> None:
-        super().__init__(parent)
+    def __init__(self) -> None:
+        super().__init__()
         self.path: Path
         self.record_keeper: RecordKeeper
         self.encryption_session: EncryptionSession

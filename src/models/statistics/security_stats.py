@@ -20,6 +20,7 @@ from src.models.model_objects.security_objects import (
     SharesType,
 )
 from src.models.user_settings import user_settings
+from src.utilities.not_none import not_none
 
 
 class SecurityStatsItem(ABC):
@@ -37,7 +38,7 @@ class SecurityStatsData:
         self,
         securities: Collection[Security],
         accounts: Collection[SecurityAccount],
-        base_currency: Currency,
+        base_currency: Currency | None,  # there are no Securities if it is None
     ) -> None:
         self.securities = tuple(securities)
         self.accounts = frozenset(accounts)
@@ -45,7 +46,7 @@ class SecurityStatsData:
 
         _security_stats: list[SecurityStats] = []
         for security in self.securities:
-            stats = SecurityStats(security, accounts, base_currency)
+            stats = SecurityStats(security, accounts, not_none(base_currency))
             _security_stats.append(stats)
 
         _security_stats_by_type: dict[str, list[SecurityStats]] = {}

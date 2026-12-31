@@ -149,8 +149,8 @@ class CategoryReport(CustomWidget, Ui_CategoryReport):
 
     def load_stats(
         self,
-        income_periodic_stats: dict[str, Sequence[CategoryStats]],
-        expense_periodic_stats: dict[str, Sequence[CategoryStats]],
+        income_periodic_stats: Mapping[str, Sequence[CategoryStats]],
+        expense_periodic_stats: Mapping[str, Sequence[CategoryStats]],
         base_currency: Currency,
     ) -> None:
         self._income_periodic_stats = income_periodic_stats

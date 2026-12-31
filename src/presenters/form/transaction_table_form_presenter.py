@@ -32,6 +32,7 @@ from src.presenters.dialog.security_transfer_dialog_presenter import (
 from src.presenters.dialog.transaction_tags_dialog_presenter import (
     TransactionTagsDialogPresenter,
 )
+from src.presenters.utilities.are_all_instances import are_all_instances
 from src.presenters.utilities.event import Event
 from src.utilities.not_none import not_none
 from src.view_models.transaction_table_model import SEARCH_ROLE, TransactionTableModel
@@ -228,27 +229,19 @@ class TransactionTableFormPresenter:
         if len(transactions) == 0:
             raise InvalidOperationError("Cannot edit zero Transactions.")
 
-        if all(
-            isinstance(transaction, CashTransaction) for transaction in transactions
-        ):
+        if are_all_instances(transactions, CashTransaction):
             self._cash_transaction_dialog_presenter.run_edit_dialog(transactions)
             return
-        if all(isinstance(transaction, CashTransfer) for transaction in transactions):
+        if are_all_instances(transactions, CashTransfer):
             self._cash_transfer_dialog_presenter.run_edit_dialog(transactions)
             return
-        if all(
-            isinstance(transaction, RefundTransaction) for transaction in transactions
-        ):
+        if are_all_instances(transactions, RefundTransaction):
             self._refund_transaction_dialog_presenter.run_edit_dialog(transactions)
             return
-        if all(
-            isinstance(transaction, SecurityTransaction) for transaction in transactions
-        ):
+        if are_all_instances(transactions, SecurityTransaction):
             self._security_transaction_dialog_presenter.run_edit_dialog(transactions)
             return
-        if all(
-            isinstance(transaction, SecurityTransfer) for transaction in transactions
-        ):
+        if are_all_instances(transactions, SecurityTransfer):
             self._security_transfer_dialog_presenter.run_edit_dialog(transactions)
             return
 

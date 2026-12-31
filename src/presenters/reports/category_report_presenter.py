@@ -5,9 +5,9 @@ lazy from collections.abc import Callable, Collection
 from PyQt6.QtCore import QSortFilterProxyModel, Qt
 from src.models.custom_exceptions import InvalidOperationError
 from src.models.model_objects.cash_objects import (
+    CashTransaction,
     CashTransactionType,
     CategorizedCashTransaction,
-    RefundTransaction,
 )
 from src.models.statistics.category_stats import (
     CategoryStats,
@@ -292,12 +292,12 @@ class CategoryReportPresenter:
             return
 
         # needed to prevent crash when filtering when any cell is selected
-        report.view.treeView.selectionModel().clearSelection()
+        not_none(report.view.treeView.selectionModel()).clearSelection()
 
         report.proxy.setFilterWildcard(pattern)
 
         # needed to prevent selecting cells when filtering unpredictably
-        report.view.treeView.selectionModel().clearSelection()
+        not_none(report.view.treeView.selectionModel()).clearSelection()
 
         report.view.treeView.expandAll()
 
@@ -316,9 +316,9 @@ def separate_income_and_expense_stats(
     category_stats: dict[Category, CategoryBalance] | tuple[CategoryStats, ...],
     currency: Currency,
     divisor: int = 1,
-) -> tuple[tuple[CategoryStats, ...], tuple[CategoryStats, ...]]:
-    income_stats = []
-    expense_stats = []
+) -> tuple[list[CategoryStats], list[CategoryStats]]:
+    income_stats: list[CategoryStats] = []
+    expense_stats: list[CategoryStats] = []
     if isinstance(category_stats, dict):
         for category, transactions_balance in category_stats.items():
             separate_stats(
@@ -361,12 +361,12 @@ def separate_stats(
             currency, date_
         )
         if (
-            isinstance(transaction, RefundTransaction)
-            or transaction.type_ == CashTransactionType.INCOME
+            isinstance(transaction, CashTransaction)
+            and transaction.type_ == CashTransactionType.EXPENSE
         ):
-            income_data.add_transaction_balance({transaction}, amount)
-        else:
             expense_data.add_transaction_balance({transaction}, amount)
+        else:
+            income_data.add_transaction_balance({transaction}, amount)
     if len(income_data) > 0:
         income_stats_item = CategoryStats(
             category, 0, 0, income_data.balance / divisor, income_data.transactions

@@ -602,17 +602,17 @@ class CurrencyFormPresenter:
 
         # add annualized Total period to returns
         for exchange_rate in exchange_rates:
-            try:
-                return_total = returns[exchange_rate]["Total"] / 100
-                days = (exchange_rate.latest_date - exchange_rate.earliest_date).days
-                if days == 0:
-                    returns[exchange_rate]["Total p.a."] = Decimal(0)
-                    continue
-                exponent = Decimal(365) / Decimal(days)
-                returns[exchange_rate]["Total p.a."] = 100 * (
-                    ((1 + return_total) ** exponent) - 1
-                )
-            except TypeError:
+            if exchange_rate.latest_date is None or exchange_rate.earliest_date is None:
                 returns[exchange_rate]["Total p.a."] = Decimal("NaN")
+                continue
+            return_total = returns[exchange_rate]["Total"] / 100
+            days = (exchange_rate.latest_date - exchange_rate.earliest_date).days
+            if days == 0:
+                returns[exchange_rate]["Total p.a."] = Decimal(0)
+                continue
+            exponent = Decimal(365) / Decimal(days)
+            returns[exchange_rate]["Total p.a."] = 100 * (
+                ((1 + return_total) ** exponent) - 1
+            )
 
         return returns
