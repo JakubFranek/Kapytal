@@ -21,11 +21,13 @@ from src.views.dialogs.security_transfer_dialog import EditMode, SecurityTransfe
 from src.views.utilities.handle_exception import display_error_message
 lazy from src.models.base_classes.account import Account
 
+MIN_ACCOUNTS = 2  # the sender and the recipient
+
 
 class SecurityTransferDialogPresenter(TransactionDialogPresenter):
     def run_add_dialog(self, selected_accounts: Collection[Account]) -> None:
         logging.debug("Running SecurityTransferDialog (edit_mode=ADD)")
-        if len(self._record_keeper.security_accounts) < 2:
+        if len(self._record_keeper.security_accounts) < MIN_ACCOUNTS:
             display_error_message(
                 "Create at least two Security Accounts before creating a "
                 "Security Transfer.",
@@ -40,11 +42,12 @@ class SecurityTransferDialogPresenter(TransactionDialogPresenter):
             for account in selected_accounts
             if isinstance(account, SecurityAccount)
         )
-        if len(_selected_security_accounts) == 1:
-            self._dialog.sender_path = _selected_security_accounts[0].path
-        elif len(_selected_security_accounts) == 2:
-            self._dialog.sender_path = _selected_security_accounts[0].path
-            self._dialog.recipient_path = _selected_security_accounts[1].path
+        match _selected_security_accounts:
+            case [sender]:
+                self._dialog.sender_path = sender.path
+            case [sender, recipient]:
+                self._dialog.sender_path = sender.path
+                self._dialog.recipient_path = recipient.path
 
         self._dialog.datetime_ = datetime.now(user_settings.settings.time_zone).replace(
             hour=0, minute=0, second=0, microsecond=0

@@ -44,7 +44,7 @@ lazy from src.models.base_classes.transaction import Transaction
 
 
 def _serialize(record_keeper: RecordKeeper) -> dict[str, Any]:
-    return record_keeper.serialize(lambda *args, **kwargs: None)
+    return record_keeper.serialize(lambda *_, **__: None)
 
 
 def _save_and_load(record_keeper: RecordKeeper) -> RecordKeeper:
@@ -55,7 +55,7 @@ def _save_and_load(record_keeper: RecordKeeper) -> RecordKeeper:
     serialized = _serialize(record_keeper)
     encoded = json.dumps(serialized, cls=CustomJSONEncoder)
     data = json.loads(encoded, cls=CustomJSONDecoder)
-    decoded = RecordKeeper.deserialize(data, lambda *args, **kwargs: None)
+    decoded = RecordKeeper.deserialize(data, lambda *_, **__: None)
     assert _serialize(decoded) == serialized
     return decoded
 
@@ -580,7 +580,7 @@ def test_record_keeper_transactions_invalid_datatype() -> None:
             {},
             {},
             {},
-            lambda *args, **kwargs: None,
+            lambda *_, **__: None,
         )
 
 
@@ -648,17 +648,17 @@ def test_user_settings_missing_keys() -> None:
 
 def test_record_keeper_with_extra_data() -> None:
     record_keeper = RecordKeeper()
-    serialized = record_keeper.serialize(lambda *args, **kwargs: None)
+    serialized = record_keeper.serialize(lambda *_, **__: None)
     data = {
         "version": "0.0.0",
         "datetime_saved": datetime.now(user_settings.settings.time_zone),
-        "data": record_keeper.serialize(lambda *args, **kwargs: None),
+        "data": record_keeper.serialize(lambda *_, **__: None),
     }
     serialized = json.dumps(data, cls=CustomJSONEncoder)
     decoded = json.loads(serialized, cls=CustomJSONDecoder)
     decoded = RecordKeeper.deserialize(
         decoded["data"],
-        lambda *args, **kwargs: None,
+        lambda *_, **__: None,
     )
 
     assert isinstance(decoded, RecordKeeper)

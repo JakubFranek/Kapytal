@@ -452,7 +452,7 @@ class SecurityFormPresenter:
             with path.open("r") as file:
                 reader = csv.reader(file)
                 for _date, _value in reader:
-                    date_ = datetime.strptime(_date, "%Y-%m-%d").date()
+                    date_ = date.strptime(_date, "%Y-%m-%d")
                     value = CashAmount(_value, security.currency)
                     data.append((date_, value))
         except Exception as exception:

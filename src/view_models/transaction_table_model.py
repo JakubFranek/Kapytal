@@ -1,5 +1,6 @@
 import unicodedata
 from decimal import Decimal
+from typing import override
 lazy from collections.abc import Collection, Mapping, Sequence
 lazy from uuid import UUID
 
@@ -142,6 +143,7 @@ class TransactionTableModel(QAbstractTableModel):
             return 0
         return self._row_count
 
+    @override
     def columnCount(self, parent: QModelIndex | None = None) -> int:
         if not hasattr(self, "_column_count"):
             self._column_count = len(TRANSACTION_TABLE_COLUMN_HEADERS)
@@ -533,7 +535,8 @@ class TransactionTableModel(QAbstractTableModel):
         if isinstance(transaction, CashTransfer):
             return "Cash Transfer"
         if isinstance(transaction, RefundTransaction):
-            return f"Refund ({format_percentage(100 * transaction.refund_ratio, decimals=0)})"
+            ratio = format_percentage(100 * transaction.refund_ratio, decimals=0)
+            return f"Refund ({ratio})"
         if isinstance(transaction, SecurityTransfer):
             return "Security Transfer"
         raise TypeError("Unexpected Transaction type.")

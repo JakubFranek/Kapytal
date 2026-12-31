@@ -86,9 +86,10 @@ extend-immutable-calls = ["PyQt6.QtCore.QModelIndex"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S101", "ANN401", "SLF001", "PLR2004", "FBT001"]
-"src/views/*" = ["FBT003", "N802"]
+"src/views/*" = ["FBT001", "FBT003", "N802"] # signals of Qt pass booleans by position
 "src/view_models/*" = ["N802"]
 "main.py" = ["E402"] # imports not at top
+"packaging/scripts/*" = ["INP001", "S603", "T201"] # console scripts, not a package
 
 [dependency-groups]
 dev = [

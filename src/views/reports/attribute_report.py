@@ -224,7 +224,7 @@ class AttributeReport(CustomWidget, Ui_AttributeReport):
                 for column in range(not_none(self.tableView.model()).columnCount() - 2):
                     self.tableView.hideColumn(column)
 
-    def _create_context_menu(self, event: QContextMenuEvent | None) -> None:
+    def _create_context_menu(self, _: QContextMenuEvent | None) -> None:
         self.menu = QMenu(self)
         self.menu.addAction(self.actionShow_Transactions)
         self.menu.popup(QCursor.pos())

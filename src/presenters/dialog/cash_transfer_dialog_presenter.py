@@ -35,11 +35,12 @@ class CashTransferDialogPresenter(TransactionDialogPresenter):
         _selected_cash_accounts = tuple(
             account for account in selected_accounts if isinstance(account, CashAccount)
         )
-        if len(_selected_cash_accounts) == 1:
-            self._dialog.sender_path = _selected_cash_accounts[0].path
-        elif len(_selected_cash_accounts) == 2:
-            self._dialog.sender_path = _selected_cash_accounts[0].path
-            self._dialog.recipient_path = _selected_cash_accounts[1].path
+        match _selected_cash_accounts:
+            case [sender]:
+                self._dialog.sender_path = sender.path
+            case [sender, recipient]:
+                self._dialog.sender_path = sender.path
+                self._dialog.recipient_path = recipient.path
 
         self._dialog.datetime_ = datetime.now(user_settings.settings.time_zone).replace(
             hour=0, minute=0, second=0, microsecond=0

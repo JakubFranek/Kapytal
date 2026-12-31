@@ -1,3 +1,5 @@
+from typing import override
+
 from PyQt6.QtCore import QPointF, QRect, QRectF, Qt
 from PyQt6.QtGui import (
     QColor,
@@ -45,6 +47,7 @@ class GeneralChartCallout(QGraphicsItem):
 
         return rect
 
+    @override
     def paint(
         self,
         painter: QPainter | None,

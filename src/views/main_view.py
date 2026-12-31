@@ -334,7 +334,7 @@ class MainView(QMainWindow, Ui_MainWindow):
         )
 
         self.actionShow_Hide_Account_Tree.triggered.connect(
-            lambda checked: self.signal_show_account_tree.emit(checked)
+            self.signal_show_account_tree.emit
         )
         self.actionShow_Hide_Transaction_Table.triggered.connect(
             self.signal_show_transaction_table.emit

@@ -162,7 +162,7 @@ class CashFlowPeriodicReport(CustomWidget, Ui_CashFlowPeriodicReport):
             except Exception as exception:
                 handle_exception(exception)
 
-    def _create_context_menu(self, event: QContextMenuEvent | None) -> None:
+    def _create_context_menu(self, _: QContextMenuEvent | None) -> None:
         self.menu = QMenu(self)
         self.menu.addAction(self.actionShow_Transactions)
         self.menu.popup(QCursor.pos())

@@ -9,6 +9,7 @@ def upgrade_all() -> None:
         [sys.executable, "-m", "pip", "list", "--outdated", "--format=json"],
         capture_output=True,
         text=True,
+        check=False,
     )
 
     try:
@@ -26,7 +27,9 @@ def upgrade_all() -> None:
     for pkg in outdated:
         name = pkg["name"]
         print(f"  → {name}")
-        subprocess.run([sys.executable, "-m", "pip", "install", "--upgrade", name])
+        subprocess.run(
+            [sys.executable, "-m", "pip", "install", "--upgrade", name], check=False
+        )
 
     print("\nDone!")
 

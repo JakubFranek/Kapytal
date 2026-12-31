@@ -186,9 +186,7 @@ class MainPresenter:
         )
 
     def _setup_event_observers(self) -> None:
-        self._file_presenter.event_load_record_keeper.append(
-            lambda record_keeper: self._load_record_keeper(record_keeper)
-        )
+        self._file_presenter.event_load_record_keeper.append(self._load_record_keeper)
 
         self._transactions_presenter.event_account_tree_check_all_items.append(
             lambda: self._account_tree_presenter.set_check_state_all(visible=True)
@@ -262,9 +260,7 @@ class MainPresenter:
         self._view.signal_open_category_template_cz.connect(
             lambda: self._load_template(constants.template_category_cz_file_path)
         )
-        self._view.signal_open_recent_file.connect(
-            lambda path: self._file_presenter.load_from_file(path)
-        )
+        self._view.signal_open_recent_file.connect(self._file_presenter.load_from_file)
         self._view.signal_clear_recent_files.connect(
             self._file_presenter.clear_recent_paths
         )
@@ -330,7 +326,10 @@ class MainPresenter:
     def _update_report_presenter_filter_end_datetime(self) -> None:
         """Update the end datetime of the ReportPresenter for Time Report purposes."""
 
-        datetime_filter = self._transactions_presenter.transaction_filter_form_presenter.transaction_filter.datetime_filter
+        filter_presenter = (
+            self._transactions_presenter.transaction_filter_form_presenter
+        )
+        datetime_filter = filter_presenter.transaction_filter.datetime_filter
         end_date = (
             datetime_filter.end if datetime_filter.mode != FilterMode.OFF else None
         )

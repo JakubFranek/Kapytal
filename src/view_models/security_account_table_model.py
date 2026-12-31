@@ -1,4 +1,5 @@
 import unicodedata
+from typing import override
 lazy from decimal import Decimal
 
 from PyQt6.QtCore import QAbstractTableModel, QModelIndex, QSortFilterProxyModel, Qt
@@ -70,6 +71,7 @@ class SecurityAccountTableModel(QAbstractTableModel):
             return 0
         return len(self._securities)
 
+    @override
     def columnCount(self, parent: QModelIndex | None = None) -> int:
         if not hasattr(self, "_column_count"):
             self._column_count = len(COLUMN_HEADERS)

@@ -1,4 +1,5 @@
 import logging
+from typing import override
 lazy from collections.abc import Collection, Sequence
 
 from PyQt6.QtCore import QEvent, QObject, Qt, pyqtSignal
@@ -23,6 +24,7 @@ class EventFilter(QObject):
         super().__init__()
         self.table = QTableView()  # dummy QTableView to test events on
 
+    @override
     def eventFilter(self, source: QObject, event: QEvent | None) -> bool:
         if isinstance(event, QKeyEvent):
             text_cleared_event = QKeyEvent(
@@ -416,12 +418,7 @@ class TransactionTableWidget(QWidget, Ui_TransactionTableWidget):
             header.moveSection(current_index, target_index)
         self.actionSave_Column_Order.setEnabled(False)
 
-    def _header_section_moved(
-        self,
-        section: int,
-        old_index: int,
-        new_index: int,
-    ) -> None:
+    def _header_section_moved(self) -> None:
         self.actionSave_Column_Order.setEnabled(True)
 
     def column_order_saved(self) -> None:

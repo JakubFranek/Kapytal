@@ -1,6 +1,5 @@
 import logging
 from contextlib import nullcontext
-from typing import Any
 
 from PyQt6.QtCore import QSortFilterProxyModel, Qt
 from src.models.custom_exceptions import NotFoundError
@@ -455,8 +454,8 @@ class CategoryFormPresenter:
 
     def _transaction_table_form_data_changed(
         self,
-        *_: Any,
-        **__: Any,
+        *_: object,
+        **__: object,
     ) -> None:
         self._recalculate_data = True
 

@@ -1,7 +1,7 @@
 import logging
 import unicodedata
 from contextlib import suppress
-from typing import Any, Self
+from typing import Self
 from uuid import UUID
 lazy from collections.abc import Sequence
 
@@ -96,11 +96,14 @@ class AccountTreeNode:
             return False
         return self.uuid == other.uuid
 
+    def __hash__(self) -> int:
+        return hash(self.uuid)
+
     def set_check_state(self, *, checked: bool) -> None:
         """Sets check state of this node and its children, and updates the parents."""
 
         check_state = convert_bool_to_checkstate(checked=checked)
-        self._set_check_state_recursive(check_state)
+        self.set_check_state_recursive(check_state)
         if self.parent is not None:
             self.parent.update_check_state()
 
@@ -109,10 +112,10 @@ class AccountTreeNode:
             self.check_state = check_state
             self.event_signal_changed(str(self.uuid))
 
-    def _set_check_state_recursive(self, check_state: Qt.CheckState) -> None:
+    def set_check_state_recursive(self, check_state: Qt.CheckState) -> None:
         self._set_check_state(check_state)
         for child in self.children:
-            child._set_check_state_recursive(check_state)
+            child.set_check_state_recursive(check_state)
 
     def check_accounts_below(self, type_: type[Account]) -> None:
         for child in self.children:
@@ -251,9 +254,7 @@ class AccountTreeModel(TreeModel):
 
         for node in nodes:
             node.event_signal_changed.clear()
-            node.event_signal_changed.append(
-                lambda uuid_string: self._node_check_state_changed(uuid_string)
-            )
+            node.event_signal_changed.append(self._node_check_state_changed)
 
     def get_checked_accounts(self) -> frozenset[Account]:
         uuids = {
@@ -327,7 +328,7 @@ class AccountTreeModel(TreeModel):
     def setData(
         self,
         index: QModelIndex,
-        value: Any,
+        value: object,
         role: int = Qt.ItemDataRole.EditRole,
     ) -> bool:
         if role == Qt.ItemDataRole.CheckStateRole:

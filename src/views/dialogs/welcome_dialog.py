@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+from typing import override
 
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QAction, QCloseEvent, QIcon, QPixmap
@@ -84,6 +85,7 @@ class WelcomeDialog(CustomDialog, Ui_WelcomeDialog):
 
         self.menu_demo_template = None
 
+    @override
     def closeEvent(self, a0: QCloseEvent | None) -> None:
         self.signal_close.emit()  # needed to re-enable MainView
 

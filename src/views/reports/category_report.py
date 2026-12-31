@@ -221,7 +221,7 @@ class CategoryReport(CustomWidget, Ui_CategoryReport):
                 ):
                     self.treeView.hideColumn(column)
 
-    def _create_context_menu(self, event: QContextMenuEvent | None) -> None:
+    def _create_context_menu(self, _: QContextMenuEvent | None) -> None:
         self.menu = QMenu(self)
         self.menu.addAction(self.actionShow_Transactions)
         self.menu.popup(QCursor.pos())
