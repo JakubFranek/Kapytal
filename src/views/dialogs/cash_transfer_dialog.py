@@ -155,7 +155,7 @@ class CashTransferDialog(CustomDialog, Ui_CashTransferDialog):
 
     @amount_sent.setter
     def amount_sent(self, amount: Decimal) -> None:
-        self.sentDoubleSpinBox.setValue(amount)
+        self.sentDoubleSpinBox.setValue(float(amount))
 
     @property
     def amount_received(self) -> Decimal | None:
@@ -163,7 +163,7 @@ class CashTransferDialog(CustomDialog, Ui_CashTransferDialog):
 
     @amount_received.setter
     def amount_received(self, amount: Decimal) -> None:
-        self.receivedDoubleSpinBox.setValue(amount)
+        self.receivedDoubleSpinBox.setValue(float(amount))
 
     @property
     def tag_names(self) -> tuple[str, ...] | None:
@@ -217,12 +217,18 @@ class CashTransferDialog(CustomDialog, Ui_CashTransferDialog):
             self.receivedDoubleSpinBox.setValue(float(self.amount_sent or 0))
             return
 
+        sent = self.amount_sent
+        received = self.amount_received
+        if sent is None or received is None:
+            self.exchangeRateLineEdit.setText("Undefined")
+            return
+
         try:
-            rate_primary = self.amount_received / self.amount_sent
-            rate_secondary = self.amount_sent / self.amount_received
+            rate_primary = received / sent
+            rate_secondary = sent / received
             rate_primary = round(rate_primary, recipient.currency.decimals + 2)
             rate_secondary = round(rate_secondary, sender.currency.decimals + 2)
-        except InvalidOperation, DivisionByZero, TypeError:
+        except InvalidOperation, DivisionByZero:
             self.exchangeRateLineEdit.setText("Undefined")
             return
 

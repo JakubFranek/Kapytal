@@ -54,7 +54,7 @@ class RefundRowWidget(QWidget):
 
     @amount.setter
     def amount(self, value: Decimal) -> None:
-        self.double_spin_box.setValue(value)
+        self.double_spin_box.setValue(float(value))
 
     @property
     def text(self) -> str:
@@ -62,11 +62,11 @@ class RefundRowWidget(QWidget):
 
     def set_max(self, value: Decimal) -> None:
         with QSignalBlocker(self.double_spin_box):
-            self.double_spin_box.setMaximum(value)
+            self.double_spin_box.setMaximum(float(value))
 
     def set_min(self, value: Decimal) -> None:
         with QSignalBlocker(self.double_spin_box):
-            self.double_spin_box.setMinimum(value)
+            self.double_spin_box.setMinimum(float(value))
 
     def set_spinbox_enabled(self, *, enable: bool) -> None:
         self.double_spin_box.setEnabled(enable)

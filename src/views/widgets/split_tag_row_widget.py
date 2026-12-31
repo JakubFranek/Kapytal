@@ -109,7 +109,7 @@ class SplitTagRowWidget(QWidget):
 
     @amount.setter
     def amount(self, value: Decimal) -> None:
-        self.double_spin_box.setValue(value)
+        self.double_spin_box.setValue(float(value))
 
     @property
     def currency_code(self) -> str:
@@ -134,7 +134,7 @@ class SplitTagRowWidget(QWidget):
 
     @maximum_amount.setter
     def maximum_amount(self, maximum: Decimal) -> None:
-        self.double_spin_box.setMaximum(maximum)
+        self.double_spin_box.setMaximum(float(maximum))
 
     def __repr__(self) -> str:
         return f"SplitTagRowWidget('{self.tag_name}')"

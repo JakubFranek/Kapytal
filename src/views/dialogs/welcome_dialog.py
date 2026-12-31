@@ -112,7 +112,7 @@ class WelcomeDialog(CustomDialog, Ui_WelcomeDialog):
         button.setLayout(QGridLayout())
         button.setMinimumHeight(height)
 
-        label = QLabel(text=text)
+        label = QLabel(text)
         label.setAlignment(Qt.AlignmentFlag.AlignCenter | Qt.AlignmentFlag.AlignVCenter)
         label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
         not_none(button.layout()).addWidget(label)

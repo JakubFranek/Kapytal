@@ -214,7 +214,7 @@ class RefundTransactionDialog(CustomDialog, Ui_RefundTransactionDialog):
             row = RefundRowWidget(
                 self, category.path, self.currency_code, self._decimals, icons.category
             )
-            row.set_min(0)
+            row.set_min(Decimal(0))
             max_amount = self._refunded_transaction.get_max_refundable_for_category(
                 category, self._edited_refund
             ).value_rounded
@@ -252,7 +252,7 @@ class RefundTransactionDialog(CustomDialog, Ui_RefundTransactionDialog):
         for row in self._category_rows:
             total_amount += row.amount
 
-        self.amountDoubleSpinBox.setValue(total_amount)
+        self.amountDoubleSpinBox.setValue(float(total_amount))
 
         refund_amount = CashAmount(self.amount, self._refunded_transaction.currency)
         for tag, _ in self._refunded_transaction.tag_amount_pairs:

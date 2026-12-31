@@ -50,7 +50,7 @@ def set_spinbox_value(spinbox: QDoubleSpinBox, value: Decimal, decimals: int) ->
     It would be rounded otherwise."""
 
     spinbox.setDecimals(max(decimals, get_decimal_exponent(value.normalize())))
-    spinbox.setValue(value)
+    spinbox.setValue(float(value))
 
 
 def get_optional_decimal(spinbox: QDoubleSpinBox) -> Decimal | None:

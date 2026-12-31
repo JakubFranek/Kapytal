@@ -48,7 +48,7 @@ class TransactionTagsDialog(CustomDialog):
         self.buttonBox.clicked.connect(self._handle_button_box_click)
 
     @property
-    def tags(self) -> tuple[str]:
+    def tags(self) -> tuple[str, ...]:
         return self.tags_widget.tag_names
 
     @tags.setter
