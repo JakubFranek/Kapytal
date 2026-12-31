@@ -2,7 +2,6 @@ from contextlib import contextmanager
 lazy from collections.abc import Generator
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import QApplication, QDialog, QWidget
 from src.views import icons
 from src.views.ui_files.dialogs.Ui_busy_dialog import Ui_BusyDialog
@@ -17,8 +16,6 @@ class BusyDialog(QDialog, Ui_BusyDialog):
         self.setupUi(self)
         self.setWindowModality(Qt.WindowModality.ApplicationModal)
         self.setWindowFlag(Qt.WindowType.FramelessWindowHint)
-        if not isinstance(icons.hourglass, QIcon):
-            raise TypeError("icons.hourglass is not a QIcon")
         self.iconLabel.setPixmap(icons.hourglass.pixmap(16, 16))
 
     def close(self) -> bool:
