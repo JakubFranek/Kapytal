@@ -481,6 +481,21 @@ def test_load_with_failing_backup_folders(
     _assert_backed_up_with_warning(app, tmp_path / "a.json", backup_folders)
 
 
+@pytest.mark.parametrize("content", ["{", '{"data": {}}'])
+def test_unreadable_file_is_not_backed_up(
+    app: App, tmp_path: Path, backup_folders: list[Path], content: str
+) -> None:
+    """Opening a damaged file again and again must not push out the good backups."""
+
+    path = tmp_path / "a.json"
+    path.write_text(content)
+
+    app.load(path)
+
+    assert len(app.errors) == 1
+    assert not backup_folders[1].exists()
+
+
 def test_save_with_failing_backup_folders(
     app: App, tmp_path: Path, backup_folders: list[Path]
 ) -> None:
