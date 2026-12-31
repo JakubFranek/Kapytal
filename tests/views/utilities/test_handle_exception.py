@@ -78,3 +78,19 @@ def test_exception_text_is_escaped(error_message: Mock) -> None:
 
     display_info = get_exception_display_info(exception)
     assert escaped_text in display_info[0]
+
+
+@pytest.mark.usefixtures("qapp")
+def test_exception_without_traceback_is_shown(
+    error_message: Mock, caplog: pytest.LogCaptureFixture
+) -> None:
+    """PyQt raises such an exception if an overridden method returns a wrong type."""
+
+    exception = TypeError("invalid result from rowCount()")
+
+    with pytest.raises(SystemExit):
+        handle_exception.handle_uncaught_exception(TypeError, exception, None)
+
+    text = error_message.call_args.kwargs["text"]
+    assert "invalid result from rowCount()" in text
+    assert "Uncaught exception" in caplog.text
