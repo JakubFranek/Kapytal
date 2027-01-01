@@ -92,6 +92,42 @@ def test_get_latest_quote_skips_missing_prices(monkeypatch: pytest.MonkeyPatch) 
 
 
 @pytest.mark.parametrize(
+    ("quoted_in", "currency", "expected"),
+    [
+        ("GBp", "GBP", "1.265"),  # as sent for VOD.L on 2026-12-30
+        ("ZAc", "ZAR", "1.265"),
+        ("ILA", "ILS", "1.265"),
+        ("GBP", "GBP", "126.5"),
+        ("EUR", "EUR", "126.5"),
+        ("EUR", None, "126.5"),
+    ],
+)
+def test_get_latest_quote_currency(
+    monkeypatch: pytest.MonkeyPatch, quoted_in: str, currency: str | None, expected: str
+) -> None:
+    """Some exchanges quote in pence or cents, which are converted to the currency."""
+
+    meta = {"currency": quoted_in}
+    _set_response(monkeypatch, _chart([_result(126.5)[0] | {"meta": meta}]))
+
+    assert get_latest_quote("ABC", currency)[1] == Decimal(expected)
+
+
+@pytest.mark.parametrize(
+    "extra", [{"meta": {"currency": "USD"}}, {"meta": {"currency": None}}, {}]
+)
+def test_get_latest_quote_in_another_currency(
+    monkeypatch: pytest.MonkeyPatch, extra: dict[str, object]
+) -> None:
+    """A price in another or unknown currency is refused."""
+
+    _set_response(monkeypatch, _chart([_result(126.5)[0] | extra]))
+
+    with pytest.raises(QuoteUpdateError, match=r"'ABC' is in .*, not in GBP"):
+        get_latest_quote("ABC", "GBP")
+
+
+@pytest.mark.parametrize(
     "data",
     [
         _chart(None),

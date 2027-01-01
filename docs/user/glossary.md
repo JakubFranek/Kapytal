@@ -633,7 +633,7 @@ Under the hood, all [Account Items](#account-item), [Securities](#security-) and
 
 ### Update Quotes Form ![Icon](../../resources/icons/icons-github/arrow-circle-double.png)
 
-Update Quotes Form is a [Form](#form) used to fetch latest [Security](#security-) price and [Exchange Rate](#exchange-rate-) data from Yahoo Finance. Only Securities with non-empty symbol strings are eligible for price update. The Security symbol must match the symbol used for the given Security on Yahoo Finance.
+Update Quotes Form is a [Form](#form) used to fetch latest [Security](#security-) price and [Exchange Rate](#exchange-rate-) data from Yahoo Finance. Only Securities with non-empty symbol strings are eligible for price update. The Security symbol must match the symbol used for the given Security on Yahoo Finance. The quote must be in the [Currency](#currency-) of the Security, otherwise it is refused. Quotes in pence, such as those from London, are converted automatically.
 
 Please note the first quote download after starting Kapytal can take a while (but usually less than 1 minute).
 

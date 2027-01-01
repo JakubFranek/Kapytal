@@ -113,14 +113,14 @@ class QuotesUpdateFormPresenter:
 
     def _download_security_quote(self, security: Security) -> None:
         try:
-            date_, price = get_latest_quote(security.symbol)
+            date_, price = get_latest_quote(security.symbol, security.currency.code)
             price = CashAmount(price, security.currency)
             logging.debug(
                 f"Downloaded {security.symbol} quote: "
                 f"{price.to_str_normalized()} on {date_}"
             )
-        except QuoteUpdateError:
-            self._failed_quotes.append(security.symbol)
+        except QuoteUpdateError as exception:
+            self._failed_quotes.append(str(exception))
             data = (security, "Error!", "Error!")
             self._model.load_single_data(data)
             return
