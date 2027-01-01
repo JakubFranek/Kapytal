@@ -357,21 +357,9 @@ def test_set_prices(currency: Currency, data: st.DataObject) -> None:
     security = Security("NAME", "SYMB", "TYPE", currency, 1)
     security.set_prices(data_prep)
 
-    if len(data_prep) != 0:
-        latest_date = max(date_ for date_, _ in data_prep)
-        latest_rate = None
-        for date_, rate in data_prep:
-            if date_ == latest_date:
-                latest_rate = rate
-                break
-        assert security.price == latest_rate
-        assert security.price_history[latest_date] == latest_rate
-
-    else:
-        latest_date = None
-        latest_rate = Decimal("NaN")
-        assert security._latest_price.is_nan()
-
+    latest_date, latest_rate = max(data_prep, key=lambda pair: pair[0])
+    assert security.price == latest_rate
+    assert security.price_history[latest_date] == latest_rate
     assert security.latest_date == latest_date
 
 

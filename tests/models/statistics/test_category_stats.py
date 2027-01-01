@@ -23,7 +23,7 @@ from src.models.statistics.category_stats import (
 from src.models.user_settings import user_settings
 
 
-def test_calculate_attribute_stats() -> None:
+def test_calculate_category_stats() -> None:
     currency = Currency("USD", 2)
     cash_account = CashAccount("Test CashAccount", currency, currency.zero_amount)
 
@@ -329,7 +329,7 @@ def test_calculate_category_stats_no_base_currency() -> None:
     assert category_stats[category_2a].category == category_2a
 
 
-def test_calculate_attribute_stats_with_refund() -> None:
+def test_calculate_category_stats_with_refund() -> None:
     currency = Currency("USD", 2)
     cash_account = CashAccount("Test CashAccount", currency, currency.zero_amount)
 

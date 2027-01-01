@@ -29,7 +29,6 @@ category_income = Category("Cat Income", CategoryType.INCOME)
 tag = Attribute("Tag 1", AttributeType.TAG)
 tag_dummy = Attribute("Dummy", AttributeType.TAG)
 currency = Currency("CZK", 2)
-account = CashAccount("Account", currency, currency.zero_amount)
 
 
 def test_calculate_attribute_stats() -> None:
@@ -70,6 +69,7 @@ def test_calculate_category_stats() -> None:
 
 
 def get_transactions() -> list[CashTransaction]:
+    account = CashAccount("Account", currency, currency.zero_amount)
     transactions = []
     transactions.append(
         CashTransaction(

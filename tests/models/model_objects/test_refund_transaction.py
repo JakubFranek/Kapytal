@@ -129,13 +129,13 @@ def test_invalid_refunded_transaction_type(
         TypeError, match=r"Refunded transaction must be a CashTransaction."
     ):
         RefundTransaction(
-            "",
-            datetime.now(user_settings.settings.time_zone),
-            account,
-            transaction,
-            [],
-            [],
-            None,
+            description="",
+            datetime_=datetime.now(user_settings.settings.time_zone),
+            account=account,
+            refunded_transaction=transaction,
+            category_amount_pairs=[],
+            tag_amount_pairs=[],
+            payee=None,
         )
 
 
@@ -146,13 +146,13 @@ def test_invalid_refunded_transaction_type_enum(
     assume(transaction.type_ != CashTransactionType.EXPENSE)
     with pytest.raises(InvalidCashTransactionTypeError):
         RefundTransaction(
-            "",
-            datetime.now(user_settings.settings.time_zone),
-            account,
-            transaction,
-            [],
-            [],
-            None,
+            description="",
+            datetime_=datetime.now(user_settings.settings.time_zone),
+            account=account,
+            refunded_transaction=transaction,
+            category_amount_pairs=[],
+            tag_amount_pairs=[],
+            payee=None,
         )
 
 
@@ -162,13 +162,13 @@ def test_invalid_datetime_value() -> None:
     payee = refunded_transaction.payee
     with pytest.raises(RefundPrecedesTransactionError):
         RefundTransaction(
-            "",
-            datetime_,
-            refunded_transaction.account,
-            refunded_transaction,
-            [],
-            [],
-            payee,
+            description="",
+            datetime_=datetime_,
+            account=refunded_transaction.account,
+            refunded_transaction=refunded_transaction,
+            category_amount_pairs=[],
+            tag_amount_pairs=[],
+            payee=payee,
         )
 
 
@@ -183,13 +183,13 @@ def test_invalid_account_type(account: Any) -> None:
         TypeError, match=r"RefundTransaction.account must be a CashAccount."
     ):
         RefundTransaction(
-            "",
-            datetime_,
-            account,
-            refunded_transaction,
-            category_amount_pairs,
-            tag_amount_pairs,
-            payee,
+            description="",
+            datetime_=datetime_,
+            account=account,
+            refunded_transaction=refunded_transaction,
+            category_amount_pairs=category_amount_pairs,
+            tag_amount_pairs=tag_amount_pairs,
+            payee=payee,
         )
 
 
@@ -203,13 +203,13 @@ def test_invalid_account_currency(account: CashAccount) -> None:
     payee = refunded_transaction.payee
     with pytest.raises(CurrencyError):
         RefundTransaction(
-            "",
-            datetime_,
-            account,
-            refunded_transaction,
-            category_amount_pairs,
-            tag_amount_pairs,
-            payee,
+            description="",
+            datetime_=datetime_,
+            account=account,
+            refunded_transaction=refunded_transaction,
+            category_amount_pairs=category_amount_pairs,
+            tag_amount_pairs=tag_amount_pairs,
+            payee=payee,
         )
 
 

@@ -53,7 +53,7 @@ def test_remove_account_does_not_exist() -> None:
         record_keeper.remove_account("")
 
 
-def test_remove_account_has_children() -> None:
+def test_remove_account_has_transactions() -> None:
     record_keeper = RecordKeeper()
     record_keeper.add_account_group("PARENT", None)
     parent = record_keeper.account_groups[0]

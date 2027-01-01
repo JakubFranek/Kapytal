@@ -2,6 +2,7 @@ from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from types import NoneType
 from typing import Any
+lazy from collections.abc import Callable
 
 import pytest
 from hypothesis import assume, given
@@ -694,8 +695,11 @@ def get_security() -> Security:
     )
 
 
-@pytest.mark.parametrize("transaction", [get_buy(), get_sell()])
-def test_get_amount_for_tag_not_dividend(transaction: SecurityTransaction) -> None:
+@pytest.mark.parametrize("get_transaction", [get_buy, get_sell])
+def test_get_amount_for_tag_not_dividend(
+    get_transaction: Callable[[], SecurityTransaction],
+) -> None:
+    transaction = get_transaction()
     assert transaction.tags == frozenset()
 
     tag = Attribute("test", AttributeType.TAG)

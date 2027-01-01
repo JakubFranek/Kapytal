@@ -211,13 +211,6 @@ def test_filter_discard_premade_transactions_all_types() -> None:
 def test_filter_type_names_custom() -> None:
     filter_ = TypeFilter(valid_types, FilterMode.KEEP)
 
-    type_names = []
-    for type_ in valid_types:
-        if isinstance(type_, Enum):
-            type_names.append(type_.name)
-        else:
-            type_names.append(type_.__name__)
-
     assert filter_.type_names == tuple(TYPE_NAME_DICT[type_] for type_ in filter_.types)
 
 

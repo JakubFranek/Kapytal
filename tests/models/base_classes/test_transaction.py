@@ -1,8 +1,9 @@
 from collections.abc import Collection
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from types import NoneType
 from typing import Any
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 import pytest
 from hypothesis import given
@@ -148,3 +149,54 @@ def test_replace_tag_not_found() -> None:
     assert transaction.tags == frozenset((tag_1,))
     with pytest.raises(NotFoundError):
         transaction.replace_tag(tag_2, tag_3)
+
+
+def test_chronological_key_follows_the_time() -> None:
+    """The key is kept for reuse, so it must be dropped when the time changes."""
+
+    earlier = datetime(2024, 1, 1, tzinfo=UTC)
+    later = earlier + timedelta(microseconds=1)
+    moved = ConcreteTransaction("moved", later)
+    other = ConcreteTransaction("other", later)
+    assert moved.chronological_key != other.chronological_key
+
+    moved.set_attributes(datetime_=earlier)
+    assert moved.chronological_key < other.chronological_key
+
+    moved.set_attributes(datetime_=later + timedelta(microseconds=1))
+    assert moved.chronological_key > other.chronological_key
+
+
+def test_chronological_key_across_time_zones() -> None:
+    """Keys are sorted by the moment, not by the time on the local clock."""
+
+    tokyo = datetime(2024, 1, 2, 1, tzinfo=ZoneInfo("Asia/Tokyo"))
+    prague = datetime(2024, 1, 1, 18, tzinfo=ZoneInfo("Europe/Prague"))
+    new_york = datetime(2024, 1, 1, 12, 30, tzinfo=ZoneInfo("America/New_York"))
+    transactions = [
+        ConcreteTransaction("", datetime_) for datetime_ in (new_york, tokyo, prague)
+    ]
+
+    transactions.sort(key=lambda transaction: transaction.chronological_key)
+
+    assert [transaction.datetime_ for transaction in transactions] == [
+        tokyo,
+        prague,
+        new_york,
+    ]
+
+
+def test_chronological_key_of_equal_times() -> None:
+    """Transactions of the same moment are sorted by UUID, so their order is the same
+    each time and does not depend on the time zone or on the order of creation."""
+
+    prague = datetime(2024, 1, 1, 18, tzinfo=ZoneInfo("Europe/Prague"))
+    transactions = []
+    for number, time_zone in ((3, UTC), (1, prague.tzinfo), (2, UTC)):
+        transaction = ConcreteTransaction("", prague.astimezone(time_zone))
+        transaction._uuid = UUID(int=number)
+        transactions.append(transaction)
+
+    transactions.sort(key=lambda transaction: transaction.chronological_key)
+
+    assert [transaction.uuid.int for transaction in transactions] == [1, 2, 3]
