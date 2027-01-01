@@ -35,6 +35,7 @@ Effort: S = under half a day, M = 1-2 days, L = longer.
 | B15 | Changing an open payee, tag or category form after an exchange rate went missing quits the app | Confirmed | Medium | S-M |
 | B16 | An exchange rate or security without data stops the payee, category and asset type reports | Confirmed | Medium | S |
 | B17 | Quitting leaves the main window open, so the app often crashes while it exits | Confirmed (reproduced) | Medium | S |
+| B18 | The net worth tree shows the full balance of partly checked groups | Confirmed (reproduced) | Low-Medium | S |
 
 Section 3 lists smaller bugs, section 4 performance and section 5 elegance.
 
@@ -185,6 +186,14 @@ QTimer.singleShot(0, self.signal_exit.emit)
 ```
 
 `_quit` can then close the window normally. `test_quit_refused_by_another_window` expects the question immediately after `close()`, so it has to wait for the event loop. Giving the model a parent would not be enough, because the window would still be open at exit.
+
+### B18. The net worth tree shows the full balance of partly checked groups
+
+**Confirmed (reproduced). Risk:** Low-Medium (wrong number in a report). **Effort:** S. Found during step 4.1.
+
+The tree of the net worth report by accounts uses the balance of the whole group ([account_tree_model.py:144](../../../src/view_models/account_tree_model.py#L144), [L169](../../../src/view_models/account_tree_model.py#L169)), but the chart next to it adds up only the checked accounts. If only account B (10 CZK) of the group `Bank` is checked and A has 1 CZK, the tree shows 11 CZK for `Bank` and the chart 10 CZK. In the main window, the full balance is right.
+
+**Fix:** let the report pass the balance of the checked accounts to its model.
 
 ## 3. Smaller issues
 

@@ -176,7 +176,7 @@ After steps 2.1 to 2.11 and 3.1 to 3.5 (full suite, without coverage): **1,450 p
 | [ ] | **4.5** Stable and cached currency routes | 02-B16, P2 | Medium | S-M |
 | [ ] | **4.6** Rows move to their new sort position | 03-B10, P3 | Medium | M |
 | [ ] | **4.7** Backup pruning, timestamp parsing and damaged settings | 01-H9, N4, N5, 00-H10 | Medium | S |
-| [ ] | **4.8** Everything small that is left, one branch per audit | 04-B14, B15, 08-B2, B3 and the other L items | Low | M |
+| [ ] | **4.8** Everything small that is left, one branch per audit | 04-B14, B15, B18, 08-B2, B3 and the other L items | Low | M |
 
 05-L1 and 05-L5 in step 4.8 need your decision, see section 10.
 

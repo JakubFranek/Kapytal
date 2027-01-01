@@ -27,10 +27,6 @@ class AccountFilterPresenter:
     def checked_accounts(self) -> tuple[Account, ...]:
         return self._model.checked_accounts
 
-    @property
-    def checked_account_items(self) -> tuple[Account | AccountGroup, ...]:
-        return self._model.checked_account_items
-
     def load_record_keeper(self, record_keeper: RecordKeeper) -> None:
         self._record_keeper = record_keeper
         self._accounts = record_keeper.accounts
@@ -46,6 +42,7 @@ class AccountFilterPresenter:
             return
 
         if account_filter.mode == FilterMode.OFF:
+            self._model.select_all()
             return
         if account_filter.mode == FilterMode.KEEP:
             self._model.load_checked_accounts(account_filter.accounts)

@@ -153,7 +153,7 @@ class TransactionFilterFormPresenter:
         self._transaction_filter = self._get_default_filter()
 
         self._form.signal_ok.connect(self._form_accepted)
-        self._form.signal_close.connect(self._form_closed)
+        self._form.signal_close.connect(self._form.close)
         self._form.signal_restore_defaults.connect(self._restore_defaults)
         self._form.signal_help.connect(self._show_help)
         self._update_form_from_filter(self._transaction_filter)
@@ -177,21 +177,25 @@ class TransactionFilterFormPresenter:
 
     @property
     def checked_accounts(self) -> frozenset[Account]:
-        if self._form.account_filter_mode == AccountFilterMode.ACCOUNT_TREE:
+        """Accounts of the applied filter, not of the check boxes in the form."""
+        if self._account_filter_mode == AccountFilterMode.ACCOUNT_TREE:
             return self._account_tree_checked_accounts
-        if self._transaction_filter.account_filter.mode == FilterMode.OFF:
-            return frozenset(self._record_keeper.accounts)
-        return self._account_filter_presenter.checked_accounts
+        all_accounts = frozenset(self._record_keeper.accounts)
+        account_filter = self._transaction_filter.account_filter
+        if account_filter.mode == FilterMode.OFF:
+            return all_accounts
+        return all_accounts & account_filter.accounts_set  # some may be deleted
 
     @property
     def checked_account_items(self) -> frozenset[Account | AccountGroup]:
-        if self._form.account_filter_mode == AccountFilterMode.ACCOUNT_TREE:
-            if not hasattr(self, "_account_tree_checked_items"):
-                return frozenset()
-            return self._account_tree_checked_items
-        if self._transaction_filter.account_filter.mode == FilterMode.OFF:
-            return frozenset(self._record_keeper.account_items)
-        return self._account_filter_presenter.checked_account_items
+        """Checked Accounts and all AccountGroups which contain them."""
+        items: set[Account | AccountGroup] = set()
+        for account in self.checked_accounts:
+            item: Account | AccountGroup | None = account
+            while item is not None:
+                items.add(item)
+                item = item.parent
+        return frozenset(items)
 
     def update_account_tree_checked_items(
         self, account_items: Collection[Account | AccountGroup]
@@ -200,8 +204,7 @@ class TransactionFilterFormPresenter:
             account for account in account_items if isinstance(account, Account)
         )
         self._account_tree_checked_accounts = frozenset(accounts)
-        self._account_tree_checked_items = frozenset(account_items)
-        if self._form.account_filter_mode == AccountFilterMode.ACCOUNT_TREE:
+        if self._account_filter_mode == AccountFilterMode.ACCOUNT_TREE:
             previous_filter = copy(self._transaction_filter)
             all_accounts = len(self._record_keeper.accounts) == len(accounts)
             filter_mode = FilterMode.OFF if all_accounts else FilterMode.KEEP
@@ -209,17 +212,23 @@ class TransactionFilterFormPresenter:
             if previous_filter != self._transaction_filter:
                 self.event_filter_changed()
 
-    def load_record_keeper(
-        self,
-        record_keeper: RecordKeeper,
-    ) -> None:
-        self._account_filter_presenter.load_record_keeper(record_keeper)
-        self._tag_filter_presenter.load_record_keeper(record_keeper)
-        self._payee_filter_presenter.load_record_keeper(record_keeper)
-        self._category_filter_presenter.load_record_keeper(record_keeper)
-        self._currency_filter_presenter.load_record_keeper(record_keeper)
-        self._security_filter_presenter.load_record_keeper(record_keeper)
+    def load_record_keeper(self, record_keeper: RecordKeeper) -> None:
+        """Loads the data of another file and resets the filter, which refers to objects
+        of the previous file. Does not fire event_filter_changed."""
 
+        self._record_keeper = record_keeper
+        self._load_models()
+        self._account_tree_checked_accounts = frozenset(record_keeper.accounts)
+        self._account_filter_mode = AccountFilterMode.ACCOUNT_TREE
+        self._setup_default_filter()
+        self._transaction_filter = self._get_default_filter()
+        self._update_form()
+
+    def update_models(self) -> None:
+        """Loads changed data of the current file. The filter is kept."""
+
+        self._load_models()
+        record_keeper = self._record_keeper
         if (
             self._transaction_filter.cash_amount_filter.currency
             != record_keeper.base_currency
@@ -252,19 +261,8 @@ class TransactionFilterFormPresenter:
                     title="Warning",
                 )
 
-        self._record_keeper = record_keeper
-
-    def reset_filter_to_default(self) -> None:
-        previous_filter = self._transaction_filter
-        self._setup_default_filter()
-        self._transaction_filter = self._get_default_filter()
-        self._update_form_from_filter(self._transaction_filter)
-        if previous_filter != self._transaction_filter:
-            logging.debug("TransactionFilter reset to default")
-            self.event_filter_changed()
-
     def show_form(self) -> None:
-        self._update_form_from_filter(self._transaction_filter)
+        self._update_form()
         self._form.show_form()
 
     def show_only_uuids(self, uuids: Collection[UUID]) -> None:
@@ -290,17 +288,34 @@ class TransactionFilterFormPresenter:
             f"{tuple(uuids)}"
         )
         self._transaction_filter = self._get_default_filter()
-        self._form.account_filter_mode = AccountFilterMode.ACCOUNT_TREE
+        self._account_filter_mode = AccountFilterMode.ACCOUNT_TREE
         self.event_account_tree_check_all_items()
         self._transaction_filter.set_uuid_filter(uuids, FilterMode.KEEP)
         self.event_filter_changed()
 
+    def _load_models(self) -> None:
+        for presenter in (
+            self._account_filter_presenter,
+            self._tag_filter_presenter,
+            self._payee_filter_presenter,
+            self._category_filter_presenter,
+            self._currency_filter_presenter,
+            self._security_filter_presenter,
+        ):
+            presenter.load_record_keeper(self._record_keeper)
+
     def _update_filter_from_form(self) -> None:
         new_filter = self._get_transaction_filter_from_form()
+        self._account_filter_mode = self._form.account_filter_mode
         if self._transaction_filter != new_filter:
             self._log_filter_differences(new_filter)
             self._transaction_filter = new_filter
             self.event_filter_changed()
+
+    def _update_form(self) -> None:
+        """Shows the applied filter, and drops changes which were not applied."""
+        self._form.account_filter_mode = self._account_filter_mode
+        self._update_form_from_filter(self._transaction_filter)
 
     def _form_accepted(self) -> None:
         if not self._check_filter_form_sanity():
@@ -310,11 +325,6 @@ class TransactionFilterFormPresenter:
         except Exception as exception:
             handle_exception(exception)
             return
-        self._account_filter_mode = self._form.account_filter_mode
-        self._form.close()
-
-    def _form_closed(self) -> None:
-        self._form.account_filter_mode = self._account_filter_mode
         self._form.close()
 
     def _get_transaction_filter_from_form(self) -> TransactionFilter:
