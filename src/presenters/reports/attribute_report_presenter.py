@@ -267,7 +267,7 @@ class AttributeReportPresenter:
             if stats.attribute.name == name:
                 transactions = stats.transactions
                 break
-        if transactions is None:
+        if len(transactions) == 0:
             return
 
         self._show_transaction_table(transactions, title)

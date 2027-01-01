@@ -84,6 +84,7 @@ class SecurityTransactionDialogPresenter(TransactionDialogPresenter):
         self._dialog.signal_request_shares_suffix_update.connect(
             lambda: self._update_shares_suffix(())
         )
+        self._update_shares_suffix(())
         self._dialog.exec()
 
     def run_edit_dialog(self, transactions: Sequence[SecurityTransaction]) -> None:
@@ -188,6 +189,10 @@ class SecurityTransactionDialogPresenter(TransactionDialogPresenter):
         security_account_path = self._dialog.security_account_path
         cash_account_path = self._dialog.cash_account_path
         tag_names = self._dialog.tag_names
+
+        if security_name is None:
+            display_error_message("Select a Security first.", title="Warning")
+            return
 
         if not check_for_nonexistent_attributes(
             tag_names, self._record_keeper.tags, AttributeType.TAG, self._dialog
@@ -326,6 +331,10 @@ class SecurityTransactionDialogPresenter(TransactionDialogPresenter):
 
         security_name = self._dialog.security_name
         security_account_path = self._dialog.security_account_path
+        datetime_ = self._dialog.datetime_
+        if datetime_ is None:
+            self._dialog.set_shares_suffix("")
+            return
 
         try:
             security = self._record_keeper.get_security_by_name(security_name)
@@ -338,7 +347,7 @@ class SecurityTransactionDialogPresenter(TransactionDialogPresenter):
 
         try:
             _shares_in_account = security_account.get_shares_for_datetime(
-                security, self._dialog.datetime_
+                security, datetime_
             )
             if self._dialog.edit_mode == EditMode.ADD:
                 shares = _shares_in_account
@@ -347,6 +356,7 @@ class SecurityTransactionDialogPresenter(TransactionDialogPresenter):
                 if edited_transaction.security == security and (
                     edited_transaction.security_account == security_account
                     and edited_transaction.type_ == SecurityTransactionType.SELL
+                    and edited_transaction.datetime_ <= datetime_
                 ):
                     shares = edited_transaction.shares + _shares_in_account
                 else:

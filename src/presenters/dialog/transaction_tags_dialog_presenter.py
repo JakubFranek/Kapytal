@@ -8,6 +8,7 @@ from src.presenters.utilities.check_for_nonexistent_attributes import (
 from src.presenters.utilities.event import Event
 from src.presenters.utilities.handle_exception import handle_exception
 from src.views.dialogs.transaction_tags_dialog import TransactionTagsDialog
+from src.views.utilities.handle_exception import display_error_message
 lazy from PyQt6.QtWidgets import QWidget
 lazy from src.models.base_classes.transaction import Transaction
 lazy from src.models.record_keeper import RecordKeeper
@@ -76,10 +77,13 @@ class TransactionTagsDialogPresenter:
     def _remove_tags(self) -> None:
         tag_names = self._dialog.tags
 
-        if not check_for_nonexistent_attributes(
-            tag_names, self._record_keeper.tags, AttributeType.TAG, self._dialog
-        ):
-            logging.debug("Dialog aborted")
+        existing_names = {tag.name for tag in self._record_keeper.tags}
+        unknown_names = [name for name in tag_names if name not in existing_names]
+        if unknown_names:
+            display_error_message(
+                f"The following Tags do not exist: {', '.join(unknown_names)}",
+                title="Warning",
+            )
             return
 
         uuids = [transaction.uuid for transaction in self._transactions]

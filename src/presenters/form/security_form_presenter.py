@@ -324,6 +324,19 @@ class SecurityFormPresenter:
         else:
             date_edited = False
 
+        if (
+            date_edited
+            and date_ in security.price_history
+            and not ask_yes_no_question(
+                self._dialog,
+                f"There already is a value on "
+                f"{date_.strftime(user_settings.settings.general_date_format)}. "
+                "Replace it?",
+                "Overwrite data point?",
+            )
+        ):
+            return
+
         logging.info(
             f"Setting {security} price: {value} on {date_.strftime('%Y-%m-%d')}"
         )

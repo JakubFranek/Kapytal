@@ -1,6 +1,6 @@
 import logging
 
-from PyQt6.QtCore import QSortFilterProxyModel, Qt
+from PyQt6.QtCore import QModelIndex, QSortFilterProxyModel, Qt
 from src.models.custom_exceptions import InvalidOperationError
 from src.models.model_objects.account_group import AccountGroup
 from src.models.model_objects.cash_objects import CashAccount
@@ -37,6 +37,7 @@ class AccountTreePresenter:
     def __init__(self, view: AccountTreeWidget, record_keeper: RecordKeeper) -> None:
         self._view = view
         self._record_keeper = record_keeper
+        self._expanded_before_search: list[AccountGroup] | None = None
 
         self._initialize_models()
 
@@ -321,8 +322,27 @@ class AccountTreePresenter:
     def _filter(self, pattern: str) -> None:
         if ("[" in pattern and "]" not in pattern) or "[]" in pattern:
             return
+        if pattern and self._expanded_before_search is None:
+            self._expanded_before_search = self._get_expanded_groups()
         self._proxy.setFilterWildcard(pattern)
-        self._view.treeView.expandAll()
+        if pattern:
+            self._view.treeView.expandAll()
+        elif self._expanded_before_search is not None:
+            self._view.treeView.collapseAll()
+            for group in self._expanded_before_search:
+                if group in self._record_keeper.account_groups:
+                    self._view.treeView.expand(self._get_proxy_index(group))
+            self._expanded_before_search = None
+
+    def _get_expanded_groups(self) -> list[AccountGroup]:
+        return [
+            group
+            for group in self._record_keeper.account_groups
+            if self._view.treeView.isExpanded(self._get_proxy_index(group))
+        ]
+
+    def _get_proxy_index(self, item: Account | AccountGroup) -> QModelIndex:
+        return self._proxy.mapFromSource(self._model.get_index_from_item(item))
 
     def _show_security_account_contents(self) -> None:
         selected_item = self._model.get_selected_item()

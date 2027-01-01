@@ -161,6 +161,10 @@ class SecurityTransferDialogPresenter(TransactionDialogPresenter):
         recipient_path = self._dialog.recipient_path
         tag_names = self._dialog.tag_names
 
+        if security_name is None:
+            display_error_message("Select a Security first.", title="Warning")
+            return
+
         if not check_for_nonexistent_attributes(
             tag_names, self._record_keeper.tags, AttributeType.TAG, self._dialog
         ):
@@ -268,6 +272,10 @@ class SecurityTransferDialogPresenter(TransactionDialogPresenter):
     def _update_shares_suffix(self, transactions: Sequence[SecurityTransfer]) -> None:
         security_name = self._dialog.security_name
         sender_path = self._dialog.sender_path
+        datetime_ = self._dialog.datetime_
+        if datetime_ is None:
+            self._dialog.set_shares_suffix("")
+            return
 
         try:
             security = self._record_keeper.get_security_by_name(security_name)
@@ -277,15 +285,14 @@ class SecurityTransferDialogPresenter(TransactionDialogPresenter):
             return
 
         try:
-            _shares_in_account = sender.get_shares_for_datetime(
-                security, self._dialog.datetime_
-            )
+            _shares_in_account = sender.get_shares_for_datetime(security, datetime_)
             if self._dialog.edit_mode == EditMode.ADD:
                 shares = _shares_in_account
             elif self._dialog.edit_mode == EditMode.EDIT_SINGLE:
                 edited_transaction = transactions[0]
                 if edited_transaction.security == security and (
                     edited_transaction.sender == sender
+                    and edited_transaction.datetime_ <= datetime_
                 ):
                     shares = edited_transaction.shares + _shares_in_account
                 else:

@@ -790,3 +790,98 @@ def test_lower_amount_of_split_cash_transaction_to_zero(editor: Editor) -> None:
 
     dialog.amountDoubleSpinBox.setValue(90)
     assert [amount for _, amount in dialog.category_amount_pairs] == [30, 30, 30]
+
+
+@pytest.mark.parametrize("kind", ["security_transactions", "security_transfers"])
+def test_available_shares_before_the_original_date(editor: Editor, kind: str) -> None:
+    """The edited shares were not gone yet on an earlier day, so they are added to
+    the available shares only on their original date and later."""
+
+    record_keeper = editor.record_keeper
+    if kind == "security_transactions":
+        record_keeper.add_security_transaction(
+            "sale",
+            DATETIME + timedelta(days=50),
+            SecurityTransactionType.SELL,
+            "Three",
+            4,
+            5,
+            "X",
+            "E",
+        )
+    else:
+        record_keeper.add_security_transfer(
+            "transfer", DATETIME + timedelta(days=50), "Three", 4, "X", "Y"
+        )
+    dialog = editor.open(kind, [-1])
+    assert dialog.sharesDoubleSpinBox.suffix() == " / 10.00"
+    for days in (49, 51, 50):
+        dialog.datetime_ = DATETIME + timedelta(days=days)
+        assert dialog.sharesDoubleSpinBox.suffix() == " / 10.00"
+
+
+def test_available_shares_of_duplicated_sale(editor: Editor) -> None:
+    """The available shares are shown as soon as the dialog opens."""
+
+    record_keeper = editor.record_keeper
+    record_keeper.add_security_transaction(
+        "sale",
+        DATETIME + timedelta(days=50),
+        SecurityTransactionType.SELL,
+        "Three",
+        4,
+        5,
+        "X",
+        "E",
+    )
+
+    editor.duplicate("security_transactions", record_keeper.security_transactions[-1])
+
+    dialog = editor._presenter._dialog
+    assert dialog.sharesDoubleSpinBox.suffix() == " / 6.00"
+
+
+@pytest.mark.parametrize(
+    ("kind", "arguments"),
+    [
+        ("security_transactions", (SecurityTransactionType.BUY,)),
+        ("security_transfers", ([],)),
+    ],
+)
+def test_message_if_security_is_missing(
+    editor: Editor, kind: str, arguments: tuple[Any, ...]
+) -> None:
+    """The message says what to do instead of describing an internal error."""
+
+    dialog = editor.add(kind, *arguments)
+    if kind == "security_transactions":
+        dialog.cash_account_path = "A"
+        dialog.security_account_path = "X"
+
+    editor.click_ok()
+
+    assert editor.errors == ["Select a Security first."]
+
+
+@pytest.mark.parametrize("is_type_changed", [False, True])
+def test_log_of_type_change(
+    editor: Editor, caplog: pytest.LogCaptureFixture, *, is_type_changed: bool
+) -> None:
+    """The log contains the type of a cash transaction only if it was changed."""
+
+    editor.record_keeper.add_category("Both", CategoryType.DUAL_PURPOSE)
+    editor.record_keeper.edit_cash_transactions(
+        [editor.record_keeper.cash_transactions[0].uuid],
+        category_path_amount_pairs=[("Both", Decimal(1))],
+    )
+    caplog.set_level("INFO")
+    dialog = editor.open("cash_transactions", [0])
+    if is_type_changed:
+        dialog.incomeRadioButton.setChecked(True)
+        dialog.category_amount_pairs = [("Both", Decimal(1))]
+
+    editor.click_ok()
+
+    assert editor.errors == []
+    assert ("type='INCOME'" in caplog.text) == is_type_changed
+    assert ("type='EXPENSE'" in caplog.text) is False

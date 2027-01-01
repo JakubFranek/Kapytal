@@ -409,7 +409,7 @@ class FilePresenter:
             f"Transactions: {len(record_keeper.transactions)}, "
             f"Categories: {len(record_keeper.categories)}, "
             f"Tags: {len(record_keeper.tags)}, "
-            f"Payees: {len(record_keeper.tags)}"
+            f"Payees: {len(record_keeper.payees)}"
         )
         self._busy_indicator.close()
 

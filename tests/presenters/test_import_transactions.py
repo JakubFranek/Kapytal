@@ -59,6 +59,7 @@ class Importer:
         self.pre_add, self.data_changed = Mock(), Mock()
         self._folder = folder
         (folder / "payees.json").write_text("{}")
+        self.payee_mapping = str(folder / "payees.json")
 
     def run(self, csv: str | bytes, **profile: object) -> None:
         data = csv if isinstance(csv, bytes) else csv.encode()
@@ -72,7 +73,7 @@ class Importer:
             cash_account="Main",
             path_transaction_data=str(self._folder / "data.csv"),
             path_import_profile=str(self._folder / "profile.json"),
-            path_payee_mapping=str(self._folder / "payees.json"),
+            path_payee_mapping=self.payee_mapping,
         )
         presenter._dialog = self.dialog
         presenter._import_transactions()
@@ -151,7 +152,8 @@ def test_invalid_rows(importer: Importer) -> None:
 
 
 def test_failure_while_adding(importer: Importer) -> None:
-    """If the model refuses a row, the rows added before it are removed again."""
+    """If the model refuses a row, the rows added before it are removed again, and so
+    are their new payees, categories and tags."""
 
     importer.run(
         f"{HEADER}01.02.2024;10;;Food\n01.02.2024;-5;{IBAN_CZK};Food\n"
@@ -159,6 +161,11 @@ def test_failure_while_adding(importer: Importer) -> None:
     )
 
     importer.assert_nothing_imported("Line 4")
+    record_keeper = importer.record_keeper
+    assert [category.path for category in record_keeper.categories] == ["Salary"]
+    assert record_keeper.payees == ()
+    assert record_keeper.tags == ()
+    importer.data_changed.assert_not_called()
 
 
 def test_blank_and_zero_rows_are_skipped(importer: Importer) -> None:
@@ -191,3 +198,15 @@ def test_date_is_in_the_time_zone_from_settings(
 
     (transaction,) = importer.record_keeper.transactions
     assert transaction.datetime_ == datetime(2024, 2, 1, tzinfo=time_zone)
+
+
+def test_payee_mapping_is_optional(importer: Importer) -> None:
+    """The user guide says that this file does not have to be selected."""
+
+    importer.payee_mapping = ""
+
+    importer.run(f"{HEADER}01.02.2024;-10;;Food\n")
+
+    assert importer.errors == []
+    (transaction,) = importer.record_keeper.cash_transactions
+    assert transaction.payee.name == "Payee"

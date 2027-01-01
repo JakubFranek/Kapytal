@@ -10,6 +10,7 @@ from src.models.statistics.net_worth_stats import (
     calculate_asset_stats,
     calculate_net_worth_over_time,
 )
+from src.models.transaction_filters.base_transaction_filter import FilterMode
 from src.models.user_settings import user_settings
 from src.presenters.utilities.event import Event
 from src.presenters.utilities.preparing_report import preparing_report
@@ -207,6 +208,18 @@ class NetWorthReportPresenter:
             )
             return
 
+        filter_form_presenter = (
+            self._transactions_presenter.transaction_filter_form_presenter
+        )
+        datetime_filter = filter_form_presenter.transaction_filter.datetime_filter
+        if datetime_filter.mode == FilterMode.DISCARD:
+            display_error_message(
+                f"Datetime Filter mode={datetime_filter.mode.name} "
+                "is not supported by this report.",
+                title="Warning",
+            )
+            return
+
         # Request filter end datetime update
         self.event_update_filter_end_datetime()
 
@@ -215,8 +228,6 @@ class NetWorthReportPresenter:
             end = datetime.now(tz=user_settings.settings.time_zone).date()
         else:  # Else, use the filter end datetime
             end = self._filter_end_datetime.date()
-
-        # Note Time Report does not support "DISCARD" mode in datetime filter
 
         start = transactions[0].date_
 
