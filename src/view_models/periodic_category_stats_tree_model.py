@@ -4,9 +4,10 @@ from typing import Self
 lazy from collections.abc import Collection, Sequence
 
 from PyQt6.QtCore import QAbstractItemModel, QModelIndex, QSortFilterProxyModel, Qt
-from PyQt6.QtGui import QBrush, QFont
 from src.models.custom_exceptions import InvalidOperationError
 from src.views import colors
+from src.views.fonts import get_font
+lazy from PyQt6.QtGui import QBrush, QFont
 lazy from PyQt6.QtWidgets import QTreeView
 lazy from src.models.model_objects.attributes import Category
 lazy from src.models.model_objects.cash_objects import (
@@ -14,14 +15,6 @@ lazy from src.models.model_objects.cash_objects import (
 )
 lazy from src.models.model_objects.currency_objects import Currency
 lazy from src.models.statistics.category_stats import CategoryStats, TransactionBalance
-
-overline_font = QFont()
-overline_font.setOverline(True)
-bold_font = QFont()
-bold_font.setBold(True)
-overline_bold_font = QFont()
-overline_bold_font.setOverline(True)
-overline_bold_font.setBold(True)
 
 ALIGNMENT_RIGHT = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
 ALIGNMENT_CENTER = Qt.AlignmentFlag.AlignCenter | Qt.AlignmentFlag.AlignVCenter
@@ -290,7 +283,7 @@ class PeriodicCategoryStatsTreeModel(QAbstractItemModel):
             and orientation == Qt.Orientation.Horizontal
             and section == self.AVERAGE_COLUMN_INDEX
         ):
-            return overline_font
+            return get_font(overline=True)
         return None
 
     def data(
@@ -349,15 +342,15 @@ class PeriodicCategoryStatsTreeModel(QAbstractItemModel):
     def _get_font_role_data(self, column: int, row_object: RowObject) -> QFont | None:
         if row_object.is_total:
             if column == self.AVERAGE_COLUMN_INDEX:
-                return overline_bold_font
-            return bold_font
+                return get_font(bold=True, overline=True)
+            return get_font(bold=True)
         if column == self.TOTAL_COLUMN_INDEX:
-            return bold_font
+            return get_font(bold=True)
         if column == self.AVERAGE_COLUMN_INDEX:
-            return overline_font
+            return get_font(overline=True)
 
         if row_object == self._selected_row_object and column == 0:
-            return bold_font
+            return get_font(bold=True)
 
         return None
 

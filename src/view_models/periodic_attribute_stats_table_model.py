@@ -4,9 +4,10 @@ from typing import Self
 lazy from collections.abc import Collection
 
 from PyQt6.QtCore import QAbstractTableModel, QModelIndex, QSortFilterProxyModel, Qt
-from PyQt6.QtGui import QBrush, QFont
 from src.models.custom_exceptions import InvalidOperationError
 from src.views import colors
+from src.views.fonts import get_font
+lazy from PyQt6.QtGui import QBrush, QFont
 lazy from PyQt6.QtWidgets import QTableView
 lazy from src.models.model_objects.attributes import Attribute
 lazy from src.models.model_objects.cash_objects import (
@@ -14,14 +15,6 @@ lazy from src.models.model_objects.cash_objects import (
 )
 lazy from src.models.statistics.attribute_stats import AttributeStats
 lazy from src.models.statistics.common_classes import TransactionBalance
-
-overline_font = QFont()
-overline_font.setOverline(True)
-bold_font = QFont()
-bold_font.setBold(True)
-overline_bold_font = QFont()
-overline_bold_font.setOverline(True)
-overline_bold_font.setBold(True)
 
 ALIGNMENT_RIGHT = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
 
@@ -131,12 +124,12 @@ class PeriodicAttributeStatsTableModel(QAbstractTableModel):
                 orientation == Qt.Orientation.Vertical
                 and section == self.TOTAL_ROW_INDEX
             ):
-                return bold_font
+                return get_font(bold=True)
             if orientation == Qt.Orientation.Horizontal:
                 if section == self.AVERAGE_COLUMN_INDEX:
-                    return overline_font
+                    return get_font(overline=True)
                 if section == self.TOTAL_COLUMN_INDEX:
-                    return bold_font
+                    return get_font(bold=True)
         return None
 
     def data(
@@ -181,12 +174,12 @@ class PeriodicAttributeStatsTableModel(QAbstractTableModel):
     def _get_font_role_data(self, row: int, column: int) -> QFont | None:
         if row == self.TOTAL_ROW_INDEX:
             if column == self.AVERAGE_COLUMN_INDEX:
-                return overline_bold_font
-            return bold_font
+                return get_font(bold=True, overline=True)
+            return get_font(bold=True)
         if column == self.TOTAL_COLUMN_INDEX:
-            return bold_font
+            return get_font(bold=True)
         if column == self.AVERAGE_COLUMN_INDEX:
-            return overline_font
+            return get_font(overline=True)
         return None
 
     def pre_reset_model(self) -> None:

@@ -10,7 +10,7 @@ from PyQt6.QtCharts import (
     QChartView,
     QValueAxis,
 )
-from PyQt6.QtCore import QMargins, QPointF, Qt, pyqtSignal
+from PyQt6.QtCore import QMargins, QPointF, Qt
 from PyQt6.QtGui import QColor, QCursor, QFont, QMouseEvent, QPainter
 from PyQt6.QtWidgets import QGraphicsScene, QWidget
 from src.utilities.formatting import format_real
@@ -36,8 +36,6 @@ class BarSet(QBarSet):
 
 
 class CashFlowPeriodicChartView(QChartView):
-    signal_mouse_move = pyqtSignal()
-
     def __init__(self, parent: QWidget | None) -> None:
         super().__init__(parent)
 
@@ -57,6 +55,8 @@ class CashFlowPeriodicChartView(QChartView):
         self._font_bold = QFont()
         self._font_bold.setPointSize(10)
         self._font_bold.setBold(True)
+
+        self._tooltip = GeneralChartCallout()  # replaced when data is loaded
 
         self._unit = ""
         self._decimals = 0
@@ -150,7 +150,9 @@ class CashFlowPeriodicChartView(QChartView):
 
         if not hasattr(self, "_chart"):
             self._chart = QChart()
+            self._tooltip = GeneralChartCallout(self._chart, QPointF(0, 0))
         else:
+            self._tooltip.hide()
             self.scene().removeItem(self._chart)
         self._chart.setMargins(QMargins(5, 5, 5, 5))
         self._chart.legend().setVisible(True)
@@ -176,12 +178,8 @@ class CashFlowPeriodicChartView(QChartView):
         self._chart.addAxis(self.axis_y, Qt.AlignmentFlag.AlignLeft)
         series.attachAxis(self.axis_y)
 
-        self.signal_mouse_move.connect(self.update_callout)
-
         self.setChart(self._chart)
         self.scene().addItem(self._chart)
-
-        self._tooltip = GeneralChartCallout(self._chart, QPointF(0, 0))
 
         self.axis_y.applyNiceNumbers()
 
@@ -226,7 +224,7 @@ class CashFlowPeriodicChartView(QChartView):
             self._tooltip.update_geometry()
 
     def mouseMoveEvent(self, event: QMouseEvent | None) -> None:
-        self.signal_mouse_move.emit()
+        self.update_callout()
         return super().mouseMoveEvent(event)
 
     def mouseReleaseEvent(self, event: QMouseEvent | None) -> None:

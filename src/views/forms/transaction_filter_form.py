@@ -21,7 +21,7 @@ from src.models.user_settings import user_settings
 from src.view_models.checkable_category_tree_model import CategorySelectionMode
 from src.views import icons
 from src.views.base_classes.custom_widget import CustomWidget
-from src.views.constants import monospace_font
+from src.views.fonts import get_monospace_font
 from src.views.ui_files.forms.Ui_transaction_filter_form import Ui_TransactionFilterForm
 from src.views.utilities.helper_functions import (
     convert_datetime_format_to_qt,
@@ -117,7 +117,7 @@ class TransactionFilterForm(CustomWidget, Ui_TransactionFilterForm):
         self._currency_filter_mode_changed()
         self._security_filter_mode_changed()
         self._uuid_filter_mode_changed()
-        self.uuidFilterPlainTextEdit.setFont(monospace_font)
+        self.uuidFilterPlainTextEdit.setFont(get_monospace_font())
 
         self.dateFilterStartDateEdit.calendarWidget().setFirstDayOfWeek(
             Qt.DayOfWeek.Monday

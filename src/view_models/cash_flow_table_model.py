@@ -1,20 +1,16 @@
 lazy from collections.abc import Sequence
 
 from PyQt6.QtCore import QAbstractTableModel, QModelIndex, QSortFilterProxyModel, Qt
-from PyQt6.QtGui import QBrush, QFont
 from src.models.custom_exceptions import InvalidOperationError
 from src.utilities.formatting import format_percentage
 from src.views import colors
 from src.views.constants import CashFlowTableColumn
+from src.views.fonts import get_font
+lazy from PyQt6.QtGui import QBrush, QFont
 lazy from PyQt6.QtWidgets import QTableView
 lazy from src.models.base_classes.transaction import Transaction
 lazy from src.models.model_objects.currency_objects import CashAmount
 lazy from src.models.statistics.cashflow_stats import CashFlowStats
-
-overline_font = QFont()
-overline_font.setOverline(True)
-bold_font = QFont()
-bold_font.setBold(True)
 
 ALIGNMENT_RIGHT = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
 COLUMN_HEADERS = {
@@ -77,7 +73,7 @@ class CashFlowTableModel(QAbstractTableModel):
             and orientation == Qt.Orientation.Vertical
             and section == self.AVERAGE_ROW
         ):
-            return overline_font
+            return get_font(overline=True)
         return None
 
     def data(
@@ -98,9 +94,9 @@ class CashFlowTableModel(QAbstractTableModel):
             )
         if role == Qt.ItemDataRole.FontRole:
             if index.row() == self.AVERAGE_ROW:
-                return overline_font
+                return get_font(overline=True)
             if index.row() == self.TOTAL_ROW:
-                return bold_font
+                return get_font(bold=True)
         return None
 
     def _get_display_role_data(self, column: int, stats: CashFlowStats) -> str:
