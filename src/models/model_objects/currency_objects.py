@@ -420,7 +420,11 @@ class ExchangeRate:
 
         self._rate_decimals = min(
             max(
-                (get_decimal_exponent(rate) for rate in self._rate_history.values()),
+                # Multiples of ten have a negative exponent
+                (
+                    max(get_decimal_exponent(rate), 0)
+                    for rate in self._rate_history.values()
+                ),
                 default=0,
             ),
             18,  # hard limit to 18 decimals
