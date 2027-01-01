@@ -351,6 +351,8 @@ class CurrencyFormPresenter:
             self._exchange_rate_history_model.load_data(
                 new_data_points, exchange_rate.rate_decimals
             )
+            # moves the row if sorted by value
+            self._exchange_rate_history_proxy.invalidate()
 
         self._dialog.close()
         self._update_chart(exchange_rate)

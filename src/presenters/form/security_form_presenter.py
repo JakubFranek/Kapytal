@@ -355,6 +355,7 @@ class SecurityFormPresenter:
             self._price_table_model.post_add()
         else:
             self._price_table_model.load_data(new_data_points, security.price_decimals)
+            self._price_table_proxy.invalidate()  # moves the row if sorted by value
 
         self._dialog.close()
         self._update_chart(security)

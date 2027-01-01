@@ -122,6 +122,9 @@ class TransactionsPresenter:
     def load_account_tree_checked_items(
         self, account_items: Collection[Account | AccountGroup]
     ) -> None:
+        """Called when an account is checked or unchecked, and after each change of
+        data."""
+
         accounts = frozenset(
             account for account in account_items if isinstance(account, Account)
         )
@@ -130,6 +133,8 @@ class TransactionsPresenter:
         self._transaction_filter_form_presenter.update_account_tree_checked_items(
             account_items
         )
+        self._model.sort_again_if_needed()
+        self._transaction_table_form_presenter.sort_again_if_needed()
 
     def get_visible_transactions(self) -> tuple[Transaction, ...]:
         return self._model.get_visible_items()

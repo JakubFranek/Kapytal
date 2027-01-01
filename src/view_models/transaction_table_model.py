@@ -57,6 +57,17 @@ COLUMNS_TRANSFER_AMOUNTS = {
     TransactionTableColumn.AMOUNT_SENT,
     TransactionTableColumn.AMOUNT_RECEIVED,
 }
+# Values in these columns can change without an edit of their transaction
+COLUMNS_DEPENDENT = {
+    TransactionTableColumn.TYPE,  # refunded percentage
+    TransactionTableColumn.FROM,
+    TransactionTableColumn.TO,
+    TransactionTableColumn.SECURITY,
+    TransactionTableColumn.AMOUNT_BASE,
+    TransactionTableColumn.BALANCE,
+    TransactionTableColumn.CATEGORY,
+    TransactionTableColumn.TAG,
+}
 SHARES_SIGNIFICANT_DIGITS = 4
 
 
@@ -78,6 +89,9 @@ class TransactionTableModel(QAbstractTableModel):
         self._base_currency: Currency | None = None
         self._valid_accounts = ()
 
+        # {(row, column): sort value}, because sorting reads each value many times
+        self._sort_values: dict[tuple[int, int], float | str] = {}
+
     @property
     def transactions(self) -> tuple[Transaction, ...]:
         return self._transactions
@@ -89,6 +103,7 @@ class TransactionTableModel(QAbstractTableModel):
     @base_currency.setter
     def base_currency(self, currency: Currency) -> None:
         self._base_currency = currency
+        self._sort_values = {}
 
     @property
     def transaction_uuid_dict(self) -> dict[UUID, Transaction]:
@@ -101,6 +116,7 @@ class TransactionTableModel(QAbstractTableModel):
     @valid_accounts.setter
     def valid_accounts(self, accounts: Collection[Account]) -> None:
         self._valid_accounts = tuple(accounts)
+        self._sort_values = {}
 
     # FIXME: it feels hacky to rely on transactions being pre-sorted descending
     def load_data(
@@ -115,6 +131,7 @@ class TransactionTableModel(QAbstractTableModel):
         self._transactions = tuple(transactions)
         self._transaction_uuid_dict = transaction_uuid_dict
         self._row_count = len(self._transactions)
+        self._sort_values = {}
 
     def rowCount(self, parent: QModelIndex | None = None) -> int:
         if isinstance(parent, QModelIndex) and parent.isValid():
@@ -132,12 +149,10 @@ class TransactionTableModel(QAbstractTableModel):
         if not index.isValid():
             return None
 
+        if role == Qt.ItemDataRole.UserRole:  # first, because sorting calls it most
+            return self._get_sort_value(index.row(), index.column())
         if role == Qt.ItemDataRole.DisplayRole:
             return self._get_display_role_data(
-                self._transactions[index.row()], index.column()
-            )
-        if role == Qt.ItemDataRole.UserRole:
-            return self._get_user_role_data(
                 self._transactions[index.row()], index.column()
             )
         if role == Qt.ItemDataRole.DecorationRole:
@@ -225,14 +240,35 @@ class TransactionTableModel(QAbstractTableModel):
         return tuple(self._transactions[index.row()] for index in indexes)
 
     def get_visible_items(self) -> tuple[Transaction, ...]:
-        items: list[Transaction] = []
-        for row in range(self._view.model().rowCount()):
+        return tuple(self._transactions[row] for row in self._get_visible_rows())
+
+    def _get_visible_rows(self) -> list[int]:
+        rows: list[int] = []
+        for row in range(self._proxy_viewside.rowCount()):
             index = self._proxy_viewside.index(row, 0)
             index = self._proxy_viewside.mapToSource(index)
             if self._proxy_sourceside is not None:
                 index = self._proxy_sourceside.mapToSource(index)
-            items.append(self._transactions[index.row()])
-        return tuple(items)
+            rows.append(index.row())
+        return rows
+
+    def sort_again_if_needed(self) -> None:
+        """Must be called after each change of data. An edited row moves by itself, but
+        other rows can change too: balances depend on earlier transactions, names on
+        payees or accounts, and amounts in the base currency on exchange rates."""
+
+        self._sort_values = {}
+        column = self._proxy_viewside.sortColumn()
+        if column not in COLUMNS_DEPENDENT:
+            return
+
+        values = [self._get_sort_value(row, column) for row in self._get_visible_rows()]
+        if self._proxy_viewside.sortOrder() == Qt.SortOrder.DescendingOrder:
+            values.reverse()
+        # the proxy ignores upper and lower case
+        values = [v.casefold() if isinstance(v, str) else v for v in values]
+        if values != sorted(values):
+            self._proxy_viewside.invalidate()
 
     def get_index_from_item(self, item: Transaction | None) -> QModelIndex:
         if item is None:
@@ -373,17 +409,24 @@ class TransactionTableModel(QAbstractTableModel):
             return icons.split_attribute
         return None
 
+    def _get_sort_value(self, row: int, column: int) -> float | str:
+        value = self._sort_values.get((row, column))
+        if value is None:
+            value = self._get_user_role_data(self._transactions[row], column)
+            self._sort_values[row, column] = value
+        return value
+
     def _get_user_role_data(self, transaction: Transaction, column: int) -> float | str:
         if column == TransactionTableColumn.DATETIME:
             return transaction.chronological_key
         if column == TransactionTableColumn.SHARES:
             shares = TransactionTableModel._get_transaction_shares(transaction)
-            return _get_sort_value(shares)
+            return _get_sortable_number(shares)
         if column == TransactionTableColumn.AMOUNT_PER_SHARE:
             amount_per_share = TransactionTableModel._get_transaction_amount_per_share(
                 transaction
             )
-            return _get_sort_value(amount_per_share)
+            return _get_sortable_number(amount_per_share)
         if column == TransactionTableColumn.AMOUNT_NATIVE:
             return self._get_transaction_amount_value(transaction, base=False)
         if column == TransactionTableColumn.AMOUNT_BASE:
@@ -402,7 +445,7 @@ class TransactionTableModel(QAbstractTableModel):
             balance = self._get_account_balance(transaction)
             if balance is None:
                 return float("-inf")
-            return _get_sort_value(balance.value_normalized)
+            return _get_sortable_number(balance.value_normalized)
         return unicodedata.normalize(
             "NFD", self._get_display_role_data(transaction, column)
         )
@@ -595,7 +638,7 @@ class TransactionTableModel(QAbstractTableModel):
                 amount = amount.convert(self._base_currency, transaction.date_)
             except ConversionFactorNotFoundError:
                 return float("-inf")
-        return _get_sort_value(amount.value_rounded)
+        return _get_sortable_number(amount.value_rounded)
 
     @staticmethod
     def _get_transfer_amount_string(transaction: Transaction, *, sent: bool) -> str:
@@ -659,13 +702,14 @@ class TransactionTableModel(QAbstractTableModel):
         return balance.to_str_rounded() if balance is not None else ""
 
     def emit_data_changed_for_uuids(self, uuids: Collection[UUID]) -> None:
+        self._sort_values = {}
         for uuid_ in uuids:
             item = self._transaction_uuid_dict[uuid_]
             index = self.get_index_from_item(item)
-            self.dataChanged.emit(index, index)
+            self.dataChanged.emit(index, index.siblingAtColumn(self.columnCount() - 1))
 
 
-def _get_sort_value(value: Decimal) -> float:
+def _get_sortable_number(value: Decimal) -> float:
     """NaN cannot be sorted, so it is placed below all numbers."""
 
     return float(value) if value.is_finite() else float("-inf")
