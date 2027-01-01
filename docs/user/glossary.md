@@ -91,7 +91,7 @@ Account Tree can be hidden by toggling the ![Icon](../../resources/icons/icons-g
 
 ### Backups
 
-Kapytal is creating backups of user JSON [data file](#data-file) every time the file is successfully opened or saved. Backups are created in all the directories listed within the Backups tab in [Settings Form](#settings-form-). If the total size of all backups within any backup directory exceeds the size limit specified within the Settings Form Backups tab, Kapytal starts deleting backups in that particular directory until the limit is satisfied again, starting from the oldest backups. The three newest backups of each file are always kept, even if they exceed the limit. This backup size checking process occurs every time a backup is created. Details about the outcome of these backup checks can be found in the [logs](#logging).
+Kapytal is creating backups of user JSON [data file](#data-file) every time the file is successfully opened or saved. Backups are created in all the directories listed within the Backups tab in [Settings Form](#settings-form-). If the total size of all backups within any backup directory exceeds the size limit specified within the Settings Form Backups tab, Kapytal starts deleting backups in that particular directory until the limit is satisfied again, starting from the oldest backups. The three newest backups of each file are always kept, even if they exceed the limit. The name of a backup contains a short code made from the path of the file, so files with the same name in different folders are told apart. This backup size checking process occurs every time a backup is created. Details about the outcome of these backup checks can be found in the [logs](#logging).
 
 ---
 

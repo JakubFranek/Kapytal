@@ -1,3 +1,4 @@
+import hashlib
 import html
 import logging
 import shutil
@@ -27,9 +28,10 @@ def backup_json_file(file_path: Path) -> dict[Path, OSError]:
     file_suffix = _get_backup_suffix(file_path)
     file_name_stem = file_path.name.removesuffix(file_suffix)
 
-    backup_name = (
-        file_name_stem + "_" + dt_now.strftime(constants.TIMESTAMP_FORMAT) + file_suffix
-    )
+    # Tells apart files with the same name in different folders
+    path_hash = hashlib.sha256(str(file_path.resolve()).encode()).hexdigest()[:6]
+    timestamp = dt_now.strftime(constants.TIMESTAMP_FORMAT)
+    backup_name = f"{file_name_stem}_{path_hash}_{timestamp}{file_suffix}"
 
     errors: dict[Path, OSError] = {}
     for backup_directory in user_settings.settings.backup_paths:

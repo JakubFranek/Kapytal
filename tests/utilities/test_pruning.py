@@ -1,5 +1,6 @@
 """Old backups and logs are deleted when their folder is larger than the limit."""
 
+import re
 from datetime import datetime
 from typing import Self
 lazy from collections.abc import Callable
@@ -46,6 +47,7 @@ def back_up(
 
         monkeypatch.setattr(general, "datetime", FixedDatetime)
         path = tmp_path / name
+        path.parent.mkdir(exist_ok=True)
         path.write_bytes(b" " * SIZE)
         assert backup_json_file(path) == {}
 
@@ -55,11 +57,11 @@ def back_up(
 def _get_days(folder: Path, name: str, suffix: str) -> list[int]:
     """Returns the days of all backups of one file."""
 
-    return sorted(
-        int(path.name.removeprefix(name)[9:11])
-        for path in folder.glob(f"{name}_2024*{suffix}")
-        if path.name.endswith("s" + suffix)
+    pattern = (
+        rf"{re.escape(name)}(_[0-9a-f]{{6}})?_2024_01_(\d\d)_\w+{re.escape(suffix)}"
     )
+    matches = [re.fullmatch(pattern, path.name) for path in folder.iterdir()]
+    return sorted(int(match[2]) for match in matches if match)
 
 
 def test_frequent_saves_keep_backups_of_other_files(
@@ -96,6 +98,35 @@ def test_names_with_dots(folder: Path, back_up: Callable[[str, int], None]) -> N
     for day in range(1, 9):
         back_up("my.budget.json", day)
     assert _get_days(folder, "my.budget", ".json") == [4, 5, 6, 7, 8]
+
+
+def test_files_with_the_same_name(
+    folder: Path, back_up: Callable[[str, int], None]
+) -> None:
+    """Files with the same name in different folders are different files. Frequent saves
+    of one keep the newest three backups of the other one."""
+
+    for day in range(1, 5):
+        back_up("private/finance.json", day)
+    for day in range(11, 19):
+        back_up("work/finance.json", day)
+
+    assert _get_days(folder, "finance", ".json") == [2, 3, 4, 16, 17, 18]
+
+
+def test_backups_with_old_names(
+    folder: Path, back_up: Callable[[str, int], None]
+) -> None:
+    """Backups made before names contained a code for the folder are counted, and the
+    newest three of them are kept like those of another file."""
+
+    for day in range(1, 5):
+        path = folder / f"file_2024_01_0{day}_10h00m00s.json"
+        path.write_bytes(b" " * SIZE)
+    for day in range(11, 19):
+        back_up("file.json", day)
+
+    assert _get_days(folder, "file", ".json") == [2, 3, 4, 16, 17, 18]
 
 
 def test_other_files_are_never_deleted(
