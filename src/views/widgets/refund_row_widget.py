@@ -10,7 +10,12 @@ class RefundRowWidget(QWidget):
     signal_amount_changed = pyqtSignal()
 
     def __init__(
-        self, parent: QWidget | None, text: str, currency_code: str, icon: QIcon
+        self,
+        parent: QWidget | None,
+        text: str,
+        currency_code: str,
+        decimals: int,
+        icon: QIcon,
     ) -> None:
         super().__init__(parent)
 
@@ -26,6 +31,7 @@ class RefundRowWidget(QWidget):
         self._currency_code = currency_code
 
         self.double_spin_box = QDoubleSpinBox(self)
+        self.double_spin_box.setDecimals(decimals)
         self.double_spin_box.setGroupSeparatorShown(True)
         self.double_spin_box.setAlignment(Qt.AlignmentFlag.AlignRight)
         self.double_spin_box.setMinimumWidth(125)

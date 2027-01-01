@@ -4,7 +4,7 @@ from typing import Any
 lazy from collections.abc import Sequence
 
 import pytest
-from PyQt6.QtWidgets import QDialogButtonBox, QWidget
+from PyQt6.QtWidgets import QDialogButtonBox, QDoubleSpinBox, QWidget
 from src.models.model_objects.attributes import CategoryType
 from src.models.model_objects.cash_objects import CashTransactionType
 from src.models.model_objects.security_objects import SecurityTransactionType
@@ -501,7 +501,6 @@ def test_save_cash_transactions_with_equal_numbers(
     assert _serialize(record_keeper) == expected
 
 
-@pytest.mark.xfail(strict=True, reason="05-B6")
 def test_save_refund_with_many_decimals(editor: Editor) -> None:
     """The amount is not rounded to two decimals."""
 
@@ -524,7 +523,6 @@ def test_save_refund_with_many_decimals(editor: Editor) -> None:
     assert _serialize(record_keeper) == expected
 
 
-@pytest.mark.xfail(strict=True, reason="05-B15")
 def test_save_price_with_many_decimals(editor: Editor) -> None:
     """The price keeps its decimals, although the settings now allow fewer of them."""
 
@@ -535,6 +533,136 @@ def test_save_price_with_many_decimals(editor: Editor) -> None:
     expected = _serialize(record_keeper)
 
     editor.open("security_transactions", (-1,))
+    editor.click_ok()
+
+    assert editor.errors == []
+    assert _serialize(record_keeper) == expected
+
+
+def test_refund_in_currency_without_decimals(editor: Editor) -> None:
+    """Amounts which do not exist in the currency cannot be entered."""
+
+    record_keeper = editor.record_keeper
+    record_keeper.add_cash_transaction(
+        "",
+        DATETIME,
+        CashTransactionType.EXPENSE,
+        "J",
+        "Shop",
+        [("Food", Decimal(1234))],
+        [("Tag", Decimal(1000))],
+    )
+
+    dialog = editor.add("refund_transactions", (record_keeper.cash_transactions[-1],))
+
+    boxes = dialog.findChildren(QDoubleSpinBox)
+    assert len(boxes) == 3
+    assert [box.decimals() for box in boxes] == [0, 0, 0]
+
+
+@pytest.mark.parametrize("name", ["World ETF [Acc]", "[Acc] World", "World"])
+@pytest.mark.parametrize("kind", ["security_transactions", "security_transfers"])
+def test_brackets_in_security_name(editor: Editor, kind: str, name: str) -> None:
+    """The dialogs show the symbol in brackets after the name, so brackets in the name
+    must not be mistaken for it."""
+
+    record_keeper = editor.record_keeper
+    record_keeper.add_security(name, "WRLD", "ETF", "CZK", 2)
+    record_keeper.add_security("World [NEW]", "", "ETF", "CZK", 2)
+    buy = SecurityTransactionType.BUY
+    record_keeper.add_security_transaction("", DATETIME, buy, name, 5, 1, "X", "A")
+    record_keeper.add_security_transfer("", DATETIME, name, 1, "X", "Y")
+    expected = _serialize(record_keeper)
+
+    dialog = editor.open(kind, (-1,))
+    assert dialog.securityComboBox.currentText() == f"{name} [WRLD]"
+    assert dialog.security_name == name
+    assert dialog.sharesDoubleSpinBox.isEnabled()
+    editor.click_ok()
+
+    assert editor.errors == []
+    assert _serialize(record_keeper) == expected
+    for text, result in (
+        (name, name),  # typed without the symbol
+        ("World [NEW]", "World [NEW]"),
+        ("Other", "Other"),  # the message about it needs the name
+        ("", None),
+    ):
+        dialog.securityComboBox.setCurrentText(text)
+        assert dialog.security_name == result
+
+
+@pytest.fixture
+def _precise_items(record_keeper: RecordKeeper) -> None:
+    """Accounts and a security with so many decimals that boxes show inexact numbers."""
+
+    record_keeper.add_currency("ETH", 18)
+    for name in ("P", "Q", "R"):
+        record_keeper.add_cash_account(name, "ETH", 10, "")
+    record_keeper.add_security("Coin", "COIN", "Crypto", "CZK", 18)
+
+
+@pytest.mark.usefixtures("_precise_items")
+def test_save_inexact_numbers(editor: Editor) -> None:
+    """A box stores a binary number, which is for example 1.100000000000000089. The
+    digits which nobody entered are not saved."""
+
+    record_keeper = editor.record_keeper
+    amount = Decimal("1.1")
+    buy = SecurityTransactionType.BUY
+    record_keeper.add_security_transaction(
+        "", DATETIME, buy, "Coin", amount, 1, "X", "A"
+    )
+    record_keeper.add_security_transfer("", DATETIME, "Coin", amount, "X", "Y")
+    record_keeper.add_cash_transfer("", DATETIME, "P", "Q", amount, amount)
+    record_keeper.add_cash_transaction(
+        "",
+        DATETIME,
+        CashTransactionType.EXPENSE,
+        "P",
+        "Shop",
+        [("Food", amount)],
+        [("Tag", Decimal("0.3"))],
+    )
+    expected = _serialize(record_keeper)
+
+    for kind in PRESENTERS:
+        if "refund" in kind:
+            continue
+        editor.open(kind, (-1,))
+        editor.click_ok()
+        assert editor.errors == []
+
+    assert _serialize(record_keeper) == expected
+
+
+@pytest.mark.usefixtures("_precise_items")
+@pytest.mark.parametrize(
+    ("accounts", "decimals"),
+    [
+        (("AB", "BA"), (2, 2)),
+        (("PQ", "QR"), (18, 18)),
+        (("AP", "BQ"), (2, 18)),
+        (("PJ", "QA"), (18, 0)),
+    ],
+)
+def test_decimals_of_transfers_with_different_accounts(
+    editor: Editor, accounts: tuple[str, str], decimals: tuple[int, int]
+) -> None:
+    """The boxes fit the edited accounts, not all accounts of the file. Swapping empty
+    accounts swaps the decimals with the amounts."""
+
+    record_keeper = editor.record_keeper
+    for sender, recipient in accounts:
+        record_keeper.add_cash_transfer("", DATETIME, sender, recipient, 1, 2)
+    expected = _serialize(record_keeper)
+
+    dialog = editor.open("cash_transfers", (-2, -1))
+    boxes = (dialog.sentDoubleSpinBox, dialog.receivedDoubleSpinBox)
+    assert tuple(box.decimals() for box in boxes) == decimals
+    dialog._swap_accounts()
+    assert tuple(box.decimals() for box in boxes) == decimals[::-1]
+    dialog._swap_accounts()
     editor.click_ok()
 
     assert editor.errors == []

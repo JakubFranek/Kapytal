@@ -173,6 +173,11 @@ class CashTransferDialog(CustomDialog, Ui_CashTransferDialog):
     def tag_names(self, values: Collection[str]) -> None:
         self.tags_widget.tag_names = values
 
+    def set_decimals(self, *, sent: int, received: int) -> None:
+        """Used while no account is selected."""
+        self.sentDoubleSpinBox.setDecimals(sent)
+        self.receivedDoubleSpinBox.setDecimals(received)
+
     def _set_spinboxes_currencies(self) -> None:
         self._set_spinbox_currency(self.sender_path, self.sentDoubleSpinBox)
         self._set_spinbox_currency(self.recipient_path, self.receivedDoubleSpinBox)
@@ -184,10 +189,6 @@ class CashTransferDialog(CustomDialog, Ui_CashTransferDialog):
         account = self._get_account(account_path)
         if account is None:
             spinbox.setSuffix("")
-            if self._edit_mode in EditMode.get_multiple_edit_values():
-                # an amount shared by transfers of various accounts must not be rounded
-                decimals = (account.currency.decimals for account in self._accounts)
-                spinbox.setDecimals(max(decimals, default=2))
             return
         spinbox.setSuffix(" " + account.currency.code)
         spinbox.setDecimals(account.currency.decimals)
@@ -351,6 +352,10 @@ class CashTransferDialog(CustomDialog, Ui_CashTransferDialog):
             QSignalBlocker(self.receivedDoubleSpinBox),
         ):
             # the decimals must be set first, otherwise the amounts are rounded
+            self.set_decimals(
+                sent=self.receivedDoubleSpinBox.decimals(),
+                received=self.sentDoubleSpinBox.decimals(),
+            )
             self._set_spinbox_currency(recipient, self.sentDoubleSpinBox)
             self._set_spinbox_currency(sender, self.receivedDoubleSpinBox)
             self.sentDoubleSpinBox.setValue(float(received or 0))
