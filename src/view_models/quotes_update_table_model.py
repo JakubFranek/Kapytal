@@ -1,4 +1,3 @@
-from typing import Any
 lazy from collections.abc import Collection
 
 from PyQt6.QtCore import QAbstractTableModel, QModelIndex, Qt
@@ -8,8 +7,9 @@ from src.models.model_objects.security_objects import Security
 from src.presenters.utilities.event import Event
 from src.views import icons
 from src.views.constants import QuotesUpdateTableColumn
+lazy from PyQt6.QtGui import QIcon
 
-COLUMN_HEADERS = {
+COLUMN_HEADERS: dict[int, str] = {
     QuotesUpdateTableColumn.ITEM: "Item",
     QuotesUpdateTableColumn.LATEST_DATE: "Latest Date",
     QuotesUpdateTableColumn.LATEST_QUOTE: "Latest Quote",
@@ -85,7 +85,7 @@ class QuotesUpdateTableModel(QAbstractTableModel):
         section: int,
         orientation: Qt.Orientation,
         role: int = Qt.ItemDataRole.DisplayRole,
-    ) -> Any:
+    ) -> str | None:
         if (
             role == Qt.ItemDataRole.DisplayRole
             and orientation == Qt.Orientation.Horizontal
@@ -95,7 +95,7 @@ class QuotesUpdateTableModel(QAbstractTableModel):
 
     def data(
         self, index: QModelIndex, role: int = Qt.ItemDataRole.DisplayRole
-    ) -> str | None:
+    ) -> str | QIcon | Qt.CheckState | Qt.AlignmentFlag | None:
         if not index.isValid():
             return None
 
@@ -129,12 +129,12 @@ class QuotesUpdateTableModel(QAbstractTableModel):
             return ALIGNMENT_RIGHT
         return None
 
-    def setData(  # type: ignore[override]
+    def setData(
         self,
         index: QModelIndex,
         value: object,
         role: int = Qt.ItemDataRole.EditRole,
-    ) -> bool | None:
+    ) -> bool:
         if role == Qt.ItemDataRole.CheckStateRole:
             item = self._items[index.row()]
             checked = value == Qt.CheckState.Checked.value
@@ -147,7 +147,7 @@ class QuotesUpdateTableModel(QAbstractTableModel):
             self.dataChanged.emit(index, index, [Qt.ItemDataRole.CheckStateRole])
             self.event_checked_items_changed()
             return True
-        return None
+        return False
 
     def flags(self, index: QModelIndex) -> Qt.ItemFlag:
         if not index.isValid():

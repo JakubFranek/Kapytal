@@ -12,6 +12,8 @@ from src.models.statistics.security_stats import (
     TotalSecurityStats,
 )
 from src.utilities.formatting import format_percentage
+from src.utilities.not_none import not_none
+from src.view_models.tree_model import TreeModel
 from src.views import colors, icons
 from src.views.constants import SecuritiesOverviewTreeColumn
 from src.views.fonts import get_font
@@ -20,7 +22,7 @@ lazy from PyQt6.QtWidgets import QTreeView
 
 ALIGNMENT_FLAGS_AMOUNTS = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
 
-COLUMN_HEADERS = {
+COLUMN_HEADERS: dict[int, str] = {
     SecuritiesOverviewTreeColumn.NAME: "Name",
     SecuritiesOverviewTreeColumn.SHARES_OWNED: "Shares Owned",
     SecuritiesOverviewTreeColumn.SHARES_BOUGHT: "Shares Bought",
@@ -63,7 +65,7 @@ COLUMN_HEADERS = {
     SecuritiesOverviewTreeColumn.RETURN_UNREALIZED_BASE: "Base Return (U)",
 }
 
-COLUMN_HEADER_TOOLTIPS = {
+COLUMN_HEADER_TOOLTIPS: dict[int, str] = {
     SecuritiesOverviewTreeColumn.SHARES_OWNED: "Number of currently owned Shares",
     SecuritiesOverviewTreeColumn.SHARES_BOUGHT: "Number of bought Shares",
     SecuritiesOverviewTreeColumn.SHARES_SOLD: "Number of sold Shares",
@@ -336,7 +338,7 @@ COLUMNS_DETAILED = {
 }
 
 
-class SecuritiesOverviewTreeModel(QAbstractItemModel):
+class SecuritiesOverviewTreeModel(TreeModel):
     def __init__(
         self,
         tree_view: QTreeView,
@@ -393,7 +395,7 @@ class SecuritiesOverviewTreeModel(QAbstractItemModel):
             return QAbstractItemModel.createIndex(self, row, column, child)
         return QModelIndex()
 
-    def parent(self, index: QModelIndex) -> QModelIndex:  # type: ignore[override]
+    def _get_parent_index(self, index: QModelIndex) -> QModelIndex:
         if not index.isValid():
             return QModelIndex()
 
@@ -408,7 +410,7 @@ class SecuritiesOverviewTreeModel(QAbstractItemModel):
         if isinstance(parent, TotalSecurityStats):
             row = self._data.index(parent)
         else:
-            row = parent.parent.security_stats.index(parent)
+            row = not_none(parent.parent).security_stats.index(parent)
         return QAbstractItemModel.createIndex(self, row, 0, parent)
 
     def headerData(
@@ -429,7 +431,7 @@ class SecuritiesOverviewTreeModel(QAbstractItemModel):
 
     def data(
         self, index: QModelIndex, role: int = Qt.ItemDataRole.DisplayRole
-    ) -> str | Qt.AlignmentFlag | float | None:
+    ) -> str | float | Qt.AlignmentFlag | QIcon | QBrush | QFont | None:
         if not index.isValid():
             return None
 
@@ -454,7 +456,7 @@ class SecuritiesOverviewTreeModel(QAbstractItemModel):
 
     def _get_display_role_data(
         self, column: int, item: SecurityStatsItem
-    ) -> str | Decimal | None:
+    ) -> str | None:
         if column == SecuritiesOverviewTreeColumn.NAME:
             return item.name
 
@@ -625,22 +627,12 @@ def _get_numerical_attribute(
             f"got {type(item)}"
         )
 
-    if isinstance(item, TotalSecurityStats):
-        if column not in COLUMNS_TOTAL_STATS_ITEM:
+    if column not in COLUMNS_TOTAL_STATS_ITEM:
+        if isinstance(item, TotalSecurityStats):
             return None
-    elif column in COLUMNS_PRICE_AVERAGE_BUY and item.shares_owned == 0:
-        return None  # there are no shares which it could describe
+        return _get_attribute_of_one_security(item, column)
 
     match column:
-        case SecuritiesOverviewTreeColumn.SHARES_OWNED:
-            _value = item.shares_owned
-        case SecuritiesOverviewTreeColumn.SHARES_BOUGHT:
-            _value = item.shares_bought
-        case SecuritiesOverviewTreeColumn.SHARES_SOLD:
-            _value = item.shares_sold
-        case SecuritiesOverviewTreeColumn.SHARES_TRANSFERRED:
-            _value = item.shares_transferred
-
         case SecuritiesOverviewTreeColumn.AMOUNT_OWNED_NATIVE:
             _value = item.value_current_native
         case SecuritiesOverviewTreeColumn.AMOUNT_OWNED_BASE:
@@ -654,27 +646,6 @@ def _get_numerical_attribute(
         case SecuritiesOverviewTreeColumn.AMOUNT_SOLD_BASE:
             _value = item.value_sold_base
 
-        case SecuritiesOverviewTreeColumn.PRICE_MARKET_NATIVE:
-            _value = item.price_market_native
-        case SecuritiesOverviewTreeColumn.PRICE_AVERAGE_BUY_NATIVE:
-            _value = item.price_avg_buy_native
-        case SecuritiesOverviewTreeColumn.PRICE_AVERAGE_SELL_NATIVE:
-            _value = item.price_avg_sell_native
-        case SecuritiesOverviewTreeColumn.DIVIDEND_AVERAGE_NATIVE:
-            _value = item.amount_avg_dividend_native
-        case SecuritiesOverviewTreeColumn.PRICE_MARKET_BASE:
-            _value = item.price_market_base
-        case SecuritiesOverviewTreeColumn.PRICE_AVERAGE_BUY_BASE:
-            _value = item.price_avg_buy_base
-        case SecuritiesOverviewTreeColumn.PRICE_AVERAGE_SELL_BASE:
-            _value = item.price_avg_sell_base
-        case SecuritiesOverviewTreeColumn.DIVIDEND_AVERAGE_BASE:
-            _value = item.amount_avg_dividend_base
-
-        case SecuritiesOverviewTreeColumn.GAIN_PER_SHARE_TOTAL_NATIVE:
-            _value = item.gain_per_share_total_native
-        case SecuritiesOverviewTreeColumn.GAIN_PER_SHARE_TOTAL_BASE:
-            _value = item.gain_per_share_total_base
         case SecuritiesOverviewTreeColumn.GAIN_TOTAL_NATIVE:
             _value = item.gain_total_native
         case SecuritiesOverviewTreeColumn.GAIN_TOTAL_BASE:
@@ -715,3 +686,44 @@ def _get_numerical_attribute(
             _value = None
 
     return _value
+
+
+def _get_attribute_of_one_security(
+    item: SecurityStats | SecurityAccountStats, column: int
+) -> CashAmount | Decimal | None:
+    """Returns shares and prices, which TotalSecurityStats do not have."""
+
+    if column in COLUMNS_PRICE_AVERAGE_BUY and item.shares_owned == 0:
+        return None  # there are no shares which it could describe
+
+    match column:
+        case SecuritiesOverviewTreeColumn.SHARES_OWNED:
+            return item.shares_owned
+        case SecuritiesOverviewTreeColumn.SHARES_BOUGHT:
+            return item.shares_bought
+        case SecuritiesOverviewTreeColumn.SHARES_SOLD:
+            return item.shares_sold
+        case SecuritiesOverviewTreeColumn.SHARES_TRANSFERRED:
+            return item.shares_transferred
+        case SecuritiesOverviewTreeColumn.PRICE_MARKET_NATIVE:
+            return item.price_market_native
+        case SecuritiesOverviewTreeColumn.PRICE_AVERAGE_BUY_NATIVE:
+            return item.price_avg_buy_native
+        case SecuritiesOverviewTreeColumn.PRICE_AVERAGE_SELL_NATIVE:
+            return item.price_avg_sell_native
+        case SecuritiesOverviewTreeColumn.DIVIDEND_AVERAGE_NATIVE:
+            return item.amount_avg_dividend_native
+        case SecuritiesOverviewTreeColumn.PRICE_MARKET_BASE:
+            return item.price_market_base
+        case SecuritiesOverviewTreeColumn.PRICE_AVERAGE_BUY_BASE:
+            return item.price_avg_buy_base
+        case SecuritiesOverviewTreeColumn.PRICE_AVERAGE_SELL_BASE:
+            return item.price_avg_sell_base
+        case SecuritiesOverviewTreeColumn.DIVIDEND_AVERAGE_BASE:
+            return item.amount_avg_dividend_base
+        case SecuritiesOverviewTreeColumn.GAIN_PER_SHARE_TOTAL_NATIVE:
+            return item.gain_per_share_total_native
+        case SecuritiesOverviewTreeColumn.GAIN_PER_SHARE_TOTAL_BASE:
+            return item.gain_per_share_total_base
+        case _:
+            return None

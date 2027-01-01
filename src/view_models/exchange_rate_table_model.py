@@ -7,7 +7,7 @@ from src.utilities.formatting import format_percentage, format_real
 from src.views import colors
 from src.views.constants import ExchangeRateTableColumn
 from src.views.fonts import get_monospace_font
-lazy from PyQt6.QtGui import QBrush
+lazy from PyQt6.QtGui import QBrush, QFont
 lazy from PyQt6.QtWidgets import QTableView
 lazy from src.models.model_objects.currency_objects import ExchangeRate
 
@@ -31,7 +31,7 @@ COLUMNS_ALIGNED_RIGHT = {
     ExchangeRateTableColumn.TOTAL_ANNUALIZED,
 }
 
-COLUMN_HEADERS = {
+COLUMN_HEADERS: dict[int, str] = {
     ExchangeRateTableColumn.CODE: "Code",
     ExchangeRateTableColumn.RATE: "Latest Quote",
     ExchangeRateTableColumn.LAST_DATE: "Latest Date",
@@ -99,7 +99,7 @@ class ExchangeRateTableModel(QAbstractTableModel):
 
     def data(
         self, index: QModelIndex, role: int = Qt.ItemDataRole.DisplayRole
-    ) -> str | Qt.AlignmentFlag | None:
+    ) -> str | float | QFont | QBrush | Qt.AlignmentFlag | None:
         if not index.isValid():
             return None
         column = index.column()
@@ -143,7 +143,7 @@ class ExchangeRateTableModel(QAbstractTableModel):
 
     def _get_sort_role_data(
         self, column: int, exchange_rate: ExchangeRate
-    ) -> str | None:
+    ) -> str | float | None:
         if column == ExchangeRateTableColumn.CODE:
             return str(exchange_rate)
         if column == ExchangeRateTableColumn.RATE:

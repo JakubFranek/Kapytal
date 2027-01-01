@@ -1,5 +1,6 @@
 import unicodedata
 lazy from collections.abc import Collection
+lazy from collections.abc import Set as AbstractSet
 
 from PyQt6.QtCore import QAbstractTableModel, QModelIndex, QSortFilterProxyModel, Qt
 from src.models.custom_exceptions import InvalidOperationError
@@ -12,7 +13,7 @@ lazy from src.models.model_objects.attributes import Attribute
 lazy from src.models.statistics.attribute_stats import AttributeStats
 
 ALIGNMENT_RIGHT = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
-COLUMN_HEADERS = {
+COLUMN_HEADERS: dict[int, str] = {
     AttributeTableColumn.NAME: "Name",
     AttributeTableColumn.TRANSACTIONS: "Transactions",
     AttributeTableColumn.BALANCE: "Balance",
@@ -159,7 +160,7 @@ class AttributeTableModel(QAbstractTableModel):
             if index.column() == 0
         )
 
-    def get_selected_attribute_transactions(self) -> set[Transaction]:
+    def get_selected_attribute_transactions(self) -> AbstractSet[Transaction]:
         proxy_indexes = self._view.selectedIndexes()
         source_indexes = [self._proxy.mapToSource(index) for index in proxy_indexes]
         source_indexes = [index for index in source_indexes if index.column() == 0]

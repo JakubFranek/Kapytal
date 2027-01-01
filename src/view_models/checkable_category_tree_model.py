@@ -5,7 +5,9 @@ lazy from collections.abc import Collection, Sequence
 
 from PyQt6.QtCore import QAbstractItemModel, QModelIndex, Qt
 from src.presenters.utilities.event import Event
+from src.view_models.tree_model import TreeModel
 from src.views.fonts import get_font
+lazy from PyQt6.QtGui import QFont
 lazy from src.models.model_objects.attributes import Category
 
 FLAGS_CHECKABLE = (
@@ -97,7 +99,7 @@ class CategoryTreeNode:
 
 
 def sync_nodes(
-    items: Sequence[Category], nodes: Sequence[CategoryTreeNode]
+    items: Collection[Category], nodes: Sequence[CategoryTreeNode]
 ) -> list[CategoryTreeNode]:
     """Accepts flat sequences of items and nodes. Returns new flat nodes."""
 
@@ -142,7 +144,7 @@ def get_node_by_item_path(
     return None
 
 
-class CheckableCategoryTreeModel(QAbstractItemModel):
+class CheckableCategoryTreeModel(TreeModel):
     def __init__(
         self,
     ) -> None:
@@ -223,7 +225,7 @@ class CheckableCategoryTreeModel(QAbstractItemModel):
             return QAbstractItemModel.createIndex(self, row, column, child)
         return QModelIndex()
 
-    def parent(self, index: QModelIndex) -> QModelIndex:  # type: ignore[override]
+    def _get_parent_index(self, index: QModelIndex) -> QModelIndex:
         if not index.isValid():
             return QModelIndex()
 
@@ -240,7 +242,7 @@ class CheckableCategoryTreeModel(QAbstractItemModel):
 
     def data(
         self, index: QModelIndex, role: int = Qt.ItemDataRole.DisplayRole
-    ) -> str | Qt.AlignmentFlag | None:
+    ) -> str | Qt.CheckState | QFont | None:
         if not index.isValid():
             return None
         node: CategoryTreeNode = index.internalPointer()
@@ -254,18 +256,18 @@ class CheckableCategoryTreeModel(QAbstractItemModel):
             return node.item.path
         return None
 
-    def setData(  # type: ignore[override]
+    def setData(
         self,
         index: QModelIndex,
         value: object,
         role: int = Qt.ItemDataRole.EditRole,
-    ) -> bool | None:
+    ) -> bool:
         if role == Qt.ItemDataRole.CheckStateRole:
             item: CategoryTreeNode = index.internalPointer()
             checked = value == Qt.CheckState.Checked.value
             item.set_check_state(checked=checked, mode=self._selection_mode)
             return True
-        return None
+        return False
 
     def flags(self, index: QModelIndex) -> Qt.ItemFlag:
         if not index.isValid():

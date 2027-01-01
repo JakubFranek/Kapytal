@@ -32,7 +32,7 @@ class ValueTableModel(QAbstractTableModel):
         self._type = type_
         self._data = ()
 
-        self.COLUMN_HEADERS = {ValueTableColumn.DATE: "Date"}
+        self.COLUMN_HEADERS: dict[int, str] = {ValueTableColumn.DATE: "Date"}
         if type_ == ValueType.EXCHANGE_RATE:
             self.COLUMN_HEADERS[ValueTableColumn.VALUE] = "Quote"
         elif type_ == ValueType.SECURITY_PRICE:

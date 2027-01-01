@@ -135,7 +135,7 @@ def _create_record_keeper() -> RecordKeeper:
     return rk
 
 
-def _get_shown_texts(presenter: QuotesUpdateFormPresenter) -> list[str | None]:
+def _get_shown_texts(presenter: QuotesUpdateFormPresenter) -> list[object]:
     model = presenter._model
     return [
         model.data(model.index(row, QuotesUpdateTableColumn.LATEST_QUOTE))

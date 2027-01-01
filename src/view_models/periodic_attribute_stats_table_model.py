@@ -2,6 +2,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Self
 lazy from collections.abc import Collection
+lazy from collections.abc import Set as AbstractSet
 
 from PyQt6.QtCore import QAbstractTableModel, QModelIndex, QSortFilterProxyModel, Qt
 from src.models.custom_exceptions import InvalidOperationError
@@ -9,10 +10,8 @@ from src.views import colors
 from src.views.fonts import get_font
 lazy from PyQt6.QtGui import QBrush, QFont
 lazy from PyQt6.QtWidgets import QTableView
+lazy from src.models.base_classes.transaction import Transaction
 lazy from src.models.model_objects.attributes import Attribute
-lazy from src.models.model_objects.cash_objects import (
-    CategorizedCashTransaction,
-)
 lazy from src.models.statistics.attribute_stats import AttributeStats
 lazy from src.models.statistics.common_classes import TransactionBalance
 
@@ -22,14 +21,14 @@ ALIGNMENT_RIGHT = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
 @dataclass
 class Cell:
     value: Decimal
-    transactions: set[CategorizedCashTransaction] = field(default_factory=set)
+    transactions: AbstractSet[Transaction] = field(default_factory=frozenset)
 
-    def __add__(self, other: Self) -> Self:
+    def __add__(self, other: Self) -> Cell:
         if other == 0:
             return self
         return Cell(
             self.value + other.value,
-            self.transactions.union(other.transactions),
+            self.transactions | other.transactions,
         )
 
 
@@ -45,14 +44,14 @@ class PeriodicAttributeStatsTableModel(QAbstractTableModel):
 
     def load_periodic_attribute_stats(
         self,
-        periodic_stats: dict[str, tuple[AttributeStats]],
+        periodic_stats: dict[str, tuple[AttributeStats, ...]],
         periodic_totals: dict[str, TransactionBalance],
         attribute_averages: dict[Attribute, TransactionBalance],
         attribute_totals: dict[Attribute, TransactionBalance],
     ) -> None:
         self._rows: list[list[Cell]] = []
         periods = list(periodic_stats.keys())
-        self._column_headers = (*periods, "Average", "Σ Total")
+        self._column_headers: tuple[str, ...] = (*periods, "Average", "Σ Total")
 
         attributes = frozenset(
             item.attribute for stats in periodic_stats.values() for item in stats
@@ -117,7 +116,7 @@ class PeriodicAttributeStatsTableModel(QAbstractTableModel):
         section: int,
         orientation: Qt.Orientation,
         role: int = Qt.ItemDataRole.DisplayRole,
-    ) -> str | int | None:
+    ) -> str | QFont | None:
         if role == Qt.ItemDataRole.DisplayRole:
             if orientation == Qt.Orientation.Horizontal:
                 return self._column_headers[section]
@@ -195,7 +194,7 @@ class PeriodicAttributeStatsTableModel(QAbstractTableModel):
 
     def get_selected_transactions(
         self,
-    ) -> tuple[tuple[CategorizedCashTransaction, ...], str, str]:
+    ) -> tuple[tuple[Transaction, ...], str, str]:
         """Returns a tuple of selected Transactions, period and name."""
         indexes = self._view.selectedIndexes()
         if len(indexes) != 1:

@@ -15,8 +15,8 @@ lazy from src.models.model_objects.currency_objects import CashAmount, Currency
 @dataclass
 class CategoryStats:
     category: Category
-    transactions_self: int | float
-    transactions_total: int | float
+    transactions_self: int
+    transactions_total: int
     # None if there is no base currency. The Category form can still be opened then,
     # for example to edit a category template, which contains no currency.
     balance: CashAmount | None

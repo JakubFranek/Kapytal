@@ -28,11 +28,11 @@ class CheckableListModel(QAbstractListModel):
         self.event_checked_items_changed = Event()
 
     @property
-    def items(self) -> tuple[Any]:
+    def items(self) -> tuple[Any, ...]:
         return tuple(self._items)
 
     @property
-    def checked_items(self) -> tuple[Any]:
+    def checked_items(self) -> tuple[Any, ...]:
         return tuple(self._checked_items)
 
     def load_items(self, values: Collection[Any]) -> None:
@@ -80,12 +80,12 @@ class CheckableListModel(QAbstractListModel):
             return self._icons[index.row()]
         return None
 
-    def setData(  # type: ignore[override]
+    def setData(
         self,
         index: QModelIndex,
         value: Any,
         role: int = Qt.ItemDataRole.EditRole,
-    ) -> bool | None:
+    ) -> bool:
         if role == Qt.ItemDataRole.CheckStateRole:
             item: str = self._items[index.row()]
             checked = value == Qt.CheckState.Checked.value
@@ -98,7 +98,7 @@ class CheckableListModel(QAbstractListModel):
             self.dataChanged.emit(index, index, [Qt.ItemDataRole.CheckStateRole])
             self.event_checked_items_changed()
             return True
-        return None
+        return False
 
     def flags(self, index: QModelIndex) -> Qt.ItemFlag:
         if not index.isValid():
