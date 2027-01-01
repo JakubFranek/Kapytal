@@ -158,7 +158,7 @@ After steps 2.1 to 2.11 and 3.1 to 3.5 (full suite, without coverage): **1,450 p
 |---|---|---|---|---|
 | [ ] | **4.1** The filter holds the account state, not the form | 04-B6, B7, B8, B9, P3 | Medium | M |
 | [ ] | **4.2** Account tree | 03-B6, B7, L2, L3, 04-B11 | Medium | S-M |
-| [ ] | **4.3** Dialogs: decimals, tag completion, security names | 05-B6, B8, B9, B12, B15, L4 | Medium | S-M |
+| [ ] | **4.3** Dialogs: decimals, tag completion, security names | 05-B6, B8, B9, B12, B15, B17, L4 | Medium | S-M |
 | [ ] | **4.4** Reports and charts | 02-B20, 03-B8, B9, B11, L4, 04-B16, L18, 05-B10, B11, B13, B16, P2-P4, L10-L13 | Medium | M |
 | [ ] | **4.5** Stable and cached currency routes | 02-B16, P2 | Medium | S-M |
 | [ ] | **4.6** Rows move to their new sort position | 03-B10, P3 | Medium | M |

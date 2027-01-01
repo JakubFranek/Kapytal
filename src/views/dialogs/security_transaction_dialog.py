@@ -253,6 +253,9 @@ class SecurityTransactionDialog(CustomDialog, Ui_SecurityTransactionDialog):
     def tag_names(self, tag_names: Collection[str]) -> None:
         self.tags_widget.tag_names = tag_names
 
+    def set_shares_decimals(self, decimals: int) -> None:
+        self.sharesDoubleSpinBox.setDecimals(decimals)
+
     def set_shares_suffix(self, suffix: str) -> None:
         self.sharesDoubleSpinBox.setSuffix(suffix)
 

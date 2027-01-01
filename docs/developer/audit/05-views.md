@@ -37,12 +37,13 @@ Effort: S = under half a day, M = 1-2 days, L = longer.
 | B14 | Editing several transactions rounds shared share counts, and fails for equal numbers | Confirmed (Qt) | High | S |
 | B15 | Saving a security transaction rounds its price to the decimals in the settings | Confirmed (Qt) | Medium | S |
 | B16 | The pie chart of the payee and tag reports ignores the mouse | Confirmed (reproduced) | Medium | S |
+| B17 | Dialogs change amounts slightly if a currency or security has 14 or more decimals | Confirmed (reproduced) | Medium | S |
 
 Section 3 lists smaller bugs, section 4 performance and section 5 elegance.
 
 **Start with B14 and L15**, the open findings of phase 2 in this audit. B14 saves wrong data without a message, and L15 quits the app.
 
-**Common cause:** B6, B12, B14 and B15 all come from boxes with fewer decimals than the value they show. Pressing OK then saves the rounded number.
+**Common cause:** B6, B12, B14 and B15 all come from boxes with fewer decimals than the value they show. (B17 is the opposite: too many.) Pressing OK then saves the rounded number.
 
 **Already reported, not repeated here**
 
@@ -177,6 +178,17 @@ With the collector switched off, the first chart worked at every position tested
 **Fix:** create the slice in Python: `_slice = QPieSlice(label, value)`, then `series.append(_slice)`. This was tested and survives `gc.collect()`. The sunburst and bar charts already do it this way and are not affected.
 
 **Test:** load data, call `gc.collect()`, emit `hovered` and `clicked` of a slice, and check the bubble and `signal_slice_clicked`.
+
+### B17. Dialogs change amounts slightly if something has 14 or more decimals
+
+**Confirmed (reproduced). Risk:** Medium (wrong data, but only in the last digits). **Effort:** S. Found during step 2.12.
+
+A box stores a `float`, which is exact for about 15 digits. Currencies and securities can have up to 18 decimals, and then the box shows and saves the noise after these digits, even if only the description was changed:
+
+- **One transaction:** 1.1 shares of a security with 18 decimals become 1.100000000000000089. Cash transactions in such a currency are affected in the same way.
+- **Several transfers:** while no account is selected, `CashTransferDialog` uses the most decimals of *all* accounts ([cash_transfer_dialog.py:186-191](../../../src/views/dialogs/cash_transfer_dialog.py#L186-L191)). One account in a currency with 14 or more decimals is enough: a shared amount of 300.10 CZK becomes 300.10000000000002.
+
+**Fix:** let `get_spinbox_value_as_decimal` ([helper_functions.py:17](../../../src/views/utilities/helper_functions.py#L17)) keep at most 15 significant digits. This corrects what is saved, but the box still shows the noise. For several transfers, also use the *fewest* decimals of the edited accounts, as the security dialogs do since step 2.12.
 
 ## 3. Smaller issues
 

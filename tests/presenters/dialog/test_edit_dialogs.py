@@ -401,7 +401,6 @@ def test_add_refund_without_change(editor: Editor) -> None:
     assert amounts == [Decimal("48.90"), Decimal("6.00")]
 
 
-@pytest.mark.xfail(strict=True, reason="05-B14")
 @pytest.mark.parametrize("kind", ["security_transactions", "security_transfers"])
 def test_save_equal_shares_of_two_securities(editor: Editor, kind: str) -> None:
     """The number of shares is not rounded."""
@@ -426,7 +425,47 @@ def test_save_equal_shares_of_two_securities(editor: Editor, kind: str) -> None:
     assert _serialize(record_keeper) == expected
 
 
-@pytest.mark.xfail(strict=True, reason="05-B14")
+@pytest.mark.parametrize("kind", ["security_transactions", "security_transfers"])
+def test_edit_shares_of_two_securities(editor: Editor, kind: str) -> None:
+    """A security with many decimals must not affect the others, as the number in the
+    box is not exact then. Selecting a security only for a moment changes nothing."""
+
+    record_keeper = editor.record_keeper
+    record_keeper.add_security("Coin", "COIN", "Crypto", "CZK", 18)
+    for security in ("One", "Two"):
+        if kind == "security_transactions":
+            buy = SecurityTransactionType.BUY
+            record_keeper.add_security_transaction(
+                "", DATETIME, buy, security, "1.1", 1, "X", "A"
+            )
+        else:
+            record_keeper.add_security_transfer("", DATETIME, security, "1.1", "X", "Y")
+    expected = _serialize(record_keeper)
+
+    dialog = editor.open(kind, (-2, -1))
+    dialog.security_name = "One"
+    dialog.securityComboBox.setCurrentText("")
+    editor.click_ok()
+
+    assert editor.errors == []
+    assert _serialize(record_keeper) == expected
+
+
+def test_save_cash_transfers_with_equal_numbers(editor: Editor) -> None:
+    """Numbers are equal, but currencies are not."""
+
+    record_keeper = editor.record_keeper
+    for sender, recipient in (("A", "E"), ("E", "A")):
+        record_keeper.add_cash_transfer("", DATETIME, sender, recipient, 70, 70)
+    expected = _serialize(record_keeper)
+
+    editor.open("cash_transfers", (-2, -1))
+    editor.click_ok()
+
+    assert editor.errors == []
+    assert _serialize(record_keeper) == expected
+
+
 @pytest.mark.parametrize(
     ("accounts", "amounts", "tags"),
     [

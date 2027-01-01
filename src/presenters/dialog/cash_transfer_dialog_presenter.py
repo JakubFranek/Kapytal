@@ -108,15 +108,15 @@ class CashTransferDialogPresenter(TransactionDialogPresenter):
         descriptions = {transfer.description for transfer in transfers}
         self._dialog.description = descriptions.pop() if len(descriptions) == 1 else ""
 
-        amounts_sent = {transfer.amount_sent.value_rounded for transfer in transfers}
-        amounts_received = {
-            transfer.amount_received.value_rounded for transfer in transfers
-        }
+        amounts_sent = {transfer.amount_sent for transfer in transfers}
+        amounts_received = {transfer.amount_received for transfer in transfers}
         self._dialog.amount_sent = (
-            amounts_sent.pop() if len(amounts_sent) == 1 else Decimal(0)
+            amounts_sent.pop().value_rounded if len(amounts_sent) == 1 else Decimal(0)
         )
         self._dialog.amount_received = (
-            amounts_received.pop() if len(amounts_received) == 1 else Decimal(0)
+            amounts_received.pop().value_rounded
+            if len(amounts_received) == 1
+            else Decimal(0)
         )
 
         tag_names_frozensets = set()
