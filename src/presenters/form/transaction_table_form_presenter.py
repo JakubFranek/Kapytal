@@ -33,6 +33,7 @@ from src.presenters.dialog.transaction_tags_dialog_presenter import (
     TransactionTagsDialogPresenter,
 )
 from src.presenters.utilities.event import Event
+from src.utilities.not_none import not_none
 from src.view_models.transaction_table_model import SEARCH_ROLE, TransactionTableModel
 from src.views.constants import TransactionTableColumn
 from src.views.dialogs.busy_dialog import busy_indicator
@@ -116,7 +117,7 @@ class TransactionTableFormPresenter:
                 transactions, transaction_uuid_dict, self._record_keeper.base_currency
             )
 
-            header = self._form.table_view.horizontalHeader()
+            header = not_none(self._form.table_view.horizontalHeader())
             if header.isSortIndicatorShown():
                 sort_column = header.sortIndicatorSection()
                 sort_order = header.sortIndicatorOrder()

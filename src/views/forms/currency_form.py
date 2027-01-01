@@ -2,6 +2,7 @@ lazy from collections.abc import Collection
 
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QHeaderView, QWidget
+from src.utilities.not_none import not_none
 from src.views import icons
 from src.views.base_classes.custom_widget import CustomWidget
 from src.views.constants import (
@@ -40,9 +41,13 @@ class CurrencyForm(CustomWidget, Ui_CurrencyForm):
         self.chart_widget = DateLineChartView(self)
         self.exchangeRateHistoryTableHorizontalLayout.addWidget(self.chart_widget)
 
-        self.currencyTable.horizontalHeader().setSortIndicatorClearable(True)
-        self.exchangeRateTable.horizontalHeader().setSortIndicatorClearable(True)
-        self.exchangeRateHistoryTable.horizontalHeader().setSortIndicatorClearable(True)
+        not_none(self.currencyTable.horizontalHeader()).setSortIndicatorClearable(True)
+        not_none(self.exchangeRateTable.horizontalHeader()).setSortIndicatorClearable(
+            True
+        )
+        not_none(
+            self.exchangeRateHistoryTable.horizontalHeader()
+        ).setSortIndicatorClearable(True)
         self.exchangeRateHistoryTable.doubleClicked.connect(
             self.signal_data_point_double_clicked.emit
         )
@@ -83,23 +88,25 @@ class CurrencyForm(CustomWidget, Ui_CurrencyForm):
         self.exchangeRateHistoryGroupBox.setTitle(title)
 
     def finalize_setup(self) -> None:
-        self.currencyTable.horizontalHeader().setStretchLastSection(False)
+        not_none(self.currencyTable.horizontalHeader()).setStretchLastSection(False)
         for column in CurrencyTableColumn:
-            self.currencyTable.horizontalHeader().setSectionResizeMode(
+            not_none(self.currencyTable.horizontalHeader()).setSectionResizeMode(
                 column, QHeaderView.ResizeMode.ResizeToContents
             )
 
-        self.exchangeRateTable.horizontalHeader().setStretchLastSection(False)
+        not_none(self.exchangeRateTable.horizontalHeader()).setStretchLastSection(False)
         for column in ExchangeRateTableColumn:
-            self.exchangeRateTable.horizontalHeader().setSectionResizeMode(
+            not_none(self.exchangeRateTable.horizontalHeader()).setSectionResizeMode(
                 column, QHeaderView.ResizeMode.ResizeToContents
             )
 
-        self.exchangeRateHistoryTable.horizontalHeader().setStretchLastSection(False)
+        not_none(
+            self.exchangeRateHistoryTable.horizontalHeader()
+        ).setStretchLastSection(False)
         for column in ValueTableColumn:
-            self.exchangeRateHistoryTable.horizontalHeader().setSectionResizeMode(
-                column, QHeaderView.ResizeMode.ResizeToContents
-            )
+            not_none(
+                self.exchangeRateHistoryTable.horizontalHeader()
+            ).setSectionResizeMode(column, QHeaderView.ResizeMode.ResizeToContents)
 
         self.exchangeRateTable.selectionModel().selectionChanged.connect(
             self.signal_exchange_rate_selection_changed.emit
@@ -174,7 +181,7 @@ class CurrencyForm(CustomWidget, Ui_CurrencyForm):
         self.currencyTable.resizeColumnsToContents()
         currency_table_width = calculate_table_width(self.currencyTable)
         self.currencyGroupBox.setFixedWidth(currency_table_width + 30)
-        self.currencyTable.horizontalHeader().setSectionResizeMode(
+        not_none(self.currencyTable.horizontalHeader()).setSectionResizeMode(
             CurrencyTableColumn.DECIMALS,
             QHeaderView.ResizeMode.Stretch,
         )
@@ -188,7 +195,7 @@ class CurrencyForm(CustomWidget, Ui_CurrencyForm):
         self.exchangeRateHistoryTableWidget.setFixedWidth(
             exchange_rate_history_table_width + 25
         )
-        self.exchangeRateHistoryTable.horizontalHeader().setSectionResizeMode(
+        not_none(self.exchangeRateHistoryTable.horizontalHeader()).setSectionResizeMode(
             ValueTableColumn.VALUE,
             QHeaderView.ResizeMode.Stretch,
         )

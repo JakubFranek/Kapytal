@@ -4,12 +4,12 @@ lazy from collections.abc import Sequence
 from PyQt6.QtCore import QEvent, QObject, Qt, pyqtSignal
 from PyQt6.QtGui import QAction, QContextMenuEvent, QCursor, QKeyEvent
 from PyQt6.QtWidgets import (
-    QHeaderView,
     QLineEdit,
     QMenu,
     QTableView,
     QWidget,
 )
+from src.utilities.not_none import not_none
 from src.views import icons
 from src.views.constants import TRANSACTION_TABLE_COLUMN_HEADERS, TransactionTableColumn
 from src.views.dialogs.busy_dialog import busy_indicator
@@ -88,7 +88,7 @@ class TransactionTableWidget(QWidget, Ui_TransactionTableWidget):
     def __init__(self, parent: QWidget | None) -> None:
         super().__init__(parent)
         self.setupUi(self)
-        self.tableView.horizontalHeader().setResizeContentsPrecision(100)
+        not_none(self.tableView.horizontalHeader()).setResizeContentsPrecision(100)
         self.tableView.setSortingEnabled(True)
         self._create_column_actions()
         self._set_icons()
@@ -148,9 +148,9 @@ class TransactionTableWidget(QWidget, Ui_TransactionTableWidget):
         self.selectedTotalLabel.setText(f"Selected Total: {amount}")
 
     def resize_table_to_contents(self) -> None:
-        self.tableView.horizontalHeader().setStretchLastSection(False)
+        not_none(self.tableView.horizontalHeader()).setStretchLastSection(False)
         self.tableView.resizeColumnsToContents()
-        self.tableView.horizontalHeader().setStretchLastSection(True)
+        not_none(self.tableView.horizontalHeader()).setStretchLastSection(True)
 
     def set_column_visibility(
         self,
@@ -359,12 +359,12 @@ class TransactionTableWidget(QWidget, Ui_TransactionTableWidget):
 
         self.searchLineEdit.textChanged.connect(self.signal_search_text_changed.emit)
 
-        self.tableView.horizontalHeader().sectionMoved.connect(
+        not_none(self.tableView.horizontalHeader()).sectionMoved.connect(
             self._header_section_moved
         )
 
     def _setup_header(self) -> None:
-        header = self.tableView.horizontalHeader()
+        header = not_none(self.tableView.horizontalHeader())
         header.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         header.customContextMenuRequested.connect(self._create_header_context_menu)
         header.setSectionsMovable(True)
@@ -379,7 +379,7 @@ class TransactionTableWidget(QWidget, Ui_TransactionTableWidget):
         )
 
     def reset_column_order(self) -> None:
-        header = self.tableView.horizontalHeader()
+        header = not_none(self.tableView.horizontalHeader())
         for column in TransactionTableColumn:
             visual_index = header.visualIndex(column)
             header.moveSection(visual_index, column)
@@ -402,7 +402,7 @@ class TransactionTableWidget(QWidget, Ui_TransactionTableWidget):
 
     def get_column_order(self) -> list[TransactionTableColumn]:
         columns: list[TransactionTableColumn] = []
-        header: QHeaderView = self.tableView.horizontalHeader()
+        header = not_none(self.tableView.horizontalHeader())
         for visual_index in range(header.count()):
             logical_index = header.logicalIndex(visual_index)
             column = TransactionTableColumn(logical_index)
@@ -410,7 +410,7 @@ class TransactionTableWidget(QWidget, Ui_TransactionTableWidget):
         return columns
 
     def load_column_order(self, column_order: Sequence[TransactionTableColumn]) -> None:
-        header: QHeaderView = self.tableView.horizontalHeader()
+        header = not_none(self.tableView.horizontalHeader())
         for target_index, logical_index in enumerate(column_order):
             current_index = header.visualIndex(logical_index)
             header.moveSection(current_index, target_index)

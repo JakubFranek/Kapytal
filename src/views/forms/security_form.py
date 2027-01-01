@@ -3,6 +3,7 @@ lazy from collections.abc import Collection
 
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QHeaderView, QLineEdit, QWidget
+from src.utilities.not_none import not_none
 from src.views import colors, icons
 from src.views.base_classes.custom_widget import CustomWidget
 from src.views.constants import (
@@ -111,9 +112,13 @@ class SecurityForm(CustomWidget, Ui_SecurityForm):
         height = self.tabWidget.currentWidget().height()
         self.splitter.setSizes([200, height - 200])
 
-        self.securityTableView.horizontalHeader().setSortIndicatorClearable(True)
-        self.securityPriceTableView.horizontalHeader().setSortIndicatorClearable(True)
-        self.treeView.header().setSortIndicatorClearable(True)
+        not_none(self.securityTableView.horizontalHeader()).setSortIndicatorClearable(
+            True
+        )
+        not_none(
+            self.securityPriceTableView.horizontalHeader()
+        ).setSortIndicatorClearable(True)
+        not_none(self.treeView.header()).setSortIndicatorClearable(True)
 
         self.securityTableView.doubleClicked.connect(
             self.signal_security_table_double_clicked.emit
@@ -190,9 +195,9 @@ class SecurityForm(CustomWidget, Ui_SecurityForm):
         self.actionLoad_Price_Data.setEnabled(is_security_selected)
 
     def finalize_setup(self) -> None:
-        self.securityTableView.horizontalHeader().setStretchLastSection(False)
+        not_none(self.securityTableView.horizontalHeader()).setStretchLastSection(False)
         for column in SecurityTableColumn:
-            self.securityTableView.horizontalHeader().setSectionResizeMode(
+            not_none(self.securityTableView.horizontalHeader()).setSectionResizeMode(
                 column,
                 QHeaderView.ResizeMode.ResizeToContents,
             )
@@ -202,19 +207,21 @@ class SecurityForm(CustomWidget, Ui_SecurityForm):
         )
         self.securityTableView.sortByColumn(0, Qt.SortOrder.AscendingOrder)
 
-        self.treeView.header().setStretchLastSection(False)
+        not_none(self.treeView.header()).setStretchLastSection(False)
         for column in SecuritiesOverviewTreeColumn:
-            self.treeView.header().setSectionResizeMode(
+            not_none(self.treeView.header()).setSectionResizeMode(
                 column,
                 QHeaderView.ResizeMode.ResizeToContents,
             )
 
-        self.securityPriceTableView.horizontalHeader().setStretchLastSection(False)
-        self.securityPriceTableView.horizontalHeader().setSectionResizeMode(
+        not_none(self.securityPriceTableView.horizontalHeader()).setStretchLastSection(
+            False
+        )
+        not_none(self.securityPriceTableView.horizontalHeader()).setSectionResizeMode(
             ValueTableColumn.DATE,
             QHeaderView.ResizeMode.ResizeToContents,
         )
-        self.securityPriceTableView.horizontalHeader().setSectionResizeMode(
+        not_none(self.securityPriceTableView.horizontalHeader()).setSectionResizeMode(
             ValueTableColumn.VALUE,
             QHeaderView.ResizeMode.Stretch,
         )
@@ -231,7 +238,7 @@ class SecurityForm(CustomWidget, Ui_SecurityForm):
 
         price_table_width = calculate_table_width(self.securityPriceTableView)
         self.securityPriceTableView.setFixedWidth(price_table_width + 25)
-        self.securityPriceTableView.horizontalHeader().setSectionResizeMode(
+        not_none(self.securityPriceTableView.horizontalHeader()).setSectionResizeMode(
             ValueTableColumn.VALUE,
             QHeaderView.ResizeMode.Stretch,
         )

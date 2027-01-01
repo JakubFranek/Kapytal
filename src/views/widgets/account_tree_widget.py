@@ -3,6 +3,7 @@ import logging
 from PyQt6.QtCore import QEvent, QObject, QSignalBlocker, Qt, pyqtSignal
 from PyQt6.QtGui import QContextMenuEvent, QCursor, QKeyEvent, QMouseEvent
 from PyQt6.QtWidgets import QHeaderView, QLineEdit, QMenu, QWidget
+from src.utilities.not_none import not_none
 from src.views import icons
 from src.views.constants import AccountTreeColumn
 from src.views.ui_files.widgets.Ui_account_tree_widget import Ui_AccountTreeWidget
@@ -55,9 +56,9 @@ class AccountTreeWidget(QWidget, Ui_AccountTreeWidget):
         self.treeView.installEventFilter(self)
         self.treeView.viewport().installEventFilter(self)
 
-        self.treeView.header().setSectionsClickable(True)
-        self.treeView.header().setSortIndicatorClearable(True)
-        self.treeView.header().sortIndicatorChanged.connect(
+        not_none(self.treeView.header()).setSectionsClickable(True)
+        not_none(self.treeView.header()).setSortIndicatorClearable(True)
+        not_none(self.treeView.header()).sortIndicatorChanged.connect(
             self._sort_indicator_changed
         )
         self.treeView.doubleClicked.connect(self.signal_tree_double_clicked.emit)
@@ -164,19 +165,19 @@ class AccountTreeWidget(QWidget, Ui_AccountTreeWidget):
         self.menu.popup(QCursor.pos())
 
     def finalize_setup(self) -> None:
-        self.treeView.header().setSectionResizeMode(
+        not_none(self.treeView.header()).setSectionResizeMode(
             AccountTreeColumn.NAME,
             QHeaderView.ResizeMode.ResizeToContents,
         )
-        self.treeView.header().setSectionResizeMode(
+        not_none(self.treeView.header()).setSectionResizeMode(
             AccountTreeColumn.BALANCE_NATIVE,
             QHeaderView.ResizeMode.ResizeToContents,
         )
-        self.treeView.header().setSectionResizeMode(
+        not_none(self.treeView.header()).setSectionResizeMode(
             AccountTreeColumn.BALANCE_BASE,
             QHeaderView.ResizeMode.ResizeToContents,
         )
-        self.treeView.header().setSectionResizeMode(
+        not_none(self.treeView.header()).setSectionResizeMode(
             AccountTreeColumn.SHOW,
             QHeaderView.ResizeMode.ResizeToContents,
         )

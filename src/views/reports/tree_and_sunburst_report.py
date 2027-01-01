@@ -2,6 +2,7 @@ lazy from collections.abc import Sequence
 
 from PyQt6.QtCore import QSignalBlocker, Qt, pyqtSignal
 from PyQt6.QtWidgets import QHeaderView, QLineEdit, QWidget
+from src.utilities.not_none import not_none
 from src.views import icons
 from src.views.base_classes.custom_widget import CustomWidget
 from src.views.ui_files.reports.Ui_tree_and_sunburst_report import (
@@ -54,15 +55,15 @@ class TreeAndSunburstReport(CustomWidget, Ui_TreeAndSunburstReport):
         self.chart_widget.load_data(data)
 
     def finalize_setup(self) -> None:
-        self.treeView.header().setSectionResizeMode(
+        not_none(self.treeView.header()).setSectionResizeMode(
             0,
             QHeaderView.ResizeMode.ResizeToContents,
         )
-        self.treeView.header().setSectionResizeMode(
+        not_none(self.treeView.header()).setSectionResizeMode(
             1,
             QHeaderView.ResizeMode.ResizeToContents,
         )
-        self.treeView.header().setSectionResizeMode(
+        not_none(self.treeView.header()).setSectionResizeMode(
             2,
             QHeaderView.ResizeMode.ResizeToContents,
         )
