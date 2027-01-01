@@ -33,6 +33,8 @@ from src.views.widgets.smart_combo_box import SmartComboBox
 from src.views.widgets.split_category_row_widget import SplitCategoryRowWidget
 from src.views.widgets.split_tag_row_widget import SplitTagRowWidget
 
+MIN_SPLIT_CATEGORIES = 2
+
 
 class EditMode(Enum):
     ADD = auto()
@@ -277,7 +279,7 @@ class CashTransactionDialog(CustomDialog, Ui_CashTransactionDialog):
             amounts = [not_none(amount) for _, amount in pairs]
             self.amount = sum(amounts, Decimal(0))
             self._split_categories(user=False)
-            remaining_rows = no_of_pairs - 2
+            remaining_rows = no_of_pairs - MIN_SPLIT_CATEGORIES
             for _ in range(remaining_rows):
                 self._add_split_category_row()
             for index in range(no_of_pairs):
@@ -464,7 +466,7 @@ class CashTransactionDialog(CustomDialog, Ui_CashTransactionDialog):
 
         self._single_category_row = None
         self._split_category_rows = []
-        for _ in range(2):
+        for _ in range(MIN_SPLIT_CATEGORIES):
             row = SplitCategoryRowWidget(self)
             row.amount_decimals = self._decimals
             row.maximum_amount = amount
@@ -517,7 +519,7 @@ class CashTransactionDialog(CustomDialog, Ui_CashTransactionDialog):
             raise ValueError("Vertical split Categories Layout is None.")
 
         no_of_rows = self.split_categories_vertical_layout.count() - 1
-        if no_of_rows == 2:
+        if no_of_rows == MIN_SPLIT_CATEGORIES:
             self._split_category_rows.remove(removed_row)
             remaining_category = self._split_category_rows[0].category
             logging.debug("Resetting Category rows, initializing single row")

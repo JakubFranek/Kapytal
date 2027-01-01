@@ -182,7 +182,7 @@ class TransactionTableFormPresenter:
             if column == TransactionTableColumn.AMOUNT_NATIVE:
                 self._form.table_view.setColumnHidden(column, not any_non_base_amount)
             if column in COLUMNS_HIDDEN_BY_DEFAULT:
-                self._form.table_view.setColumnHidden(column, True)
+                self._form.table_view.hideColumn(column)
 
     def _initialize_presenters(self) -> None:
         self._cash_transaction_dialog_presenter = CashTransactionDialogPresenter(

@@ -218,7 +218,7 @@ class CategoryForm(CustomWidget, Ui_CategoryForm):
         else:
             self.incomeAndExpenseTreeView.collapseAll()
 
-    def _create_context_menu(self, event: QContextMenuEvent | None) -> None:
+    def _create_context_menu(self, _: QContextMenuEvent | None) -> None:
         self.menu = QMenu(self)
         self.menu.addAction(self.actionAdd)
         self.menu.addAction(self.actionEdit)

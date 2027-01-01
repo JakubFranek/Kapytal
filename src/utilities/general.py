@@ -127,7 +127,9 @@ def contains_timestamp(path: Path, suffix: str) -> bool:
     stem = str(path).removesuffix(suffix)
     timestamp = stem[-len(constants.TIMESTAMP_EXAMPLE) :]
     try:
-        datetime.strptime(timestamp, constants.TIMESTAMP_FORMAT)
+        datetime.strptime(timestamp, constants.TIMESTAMP_FORMAT).replace(
+            tzinfo=user_settings.settings.time_zone
+        )
     except ValueError:
         return False
     else:

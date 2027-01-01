@@ -1,4 +1,4 @@
-from typing import cast
+from typing import cast, override
 
 from PyQt6.QtCore import QPointF, QRect, QRectF, Qt
 from PyQt6.QtGui import (
@@ -38,6 +38,7 @@ class DateLineChartCallout(QGraphicsItem):
 
         return rect
 
+    @override
     def paint(
         self,
         painter: QPainter | None,

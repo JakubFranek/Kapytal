@@ -1,3 +1,4 @@
+from typing import override
 lazy from collections.abc import Collection
 
 from PyQt6.QtCore import QAbstractTableModel, QModelIndex, QSortFilterProxyModel, Qt
@@ -42,6 +43,7 @@ class CurrencyTableModel(QAbstractTableModel):
             return 0
         return len(self._currencies)
 
+    @override
     def columnCount(self, parent: QModelIndex = QModelIndex()) -> int:
         if not hasattr(self, "_column_count"):
             self._column_count = len(COLUMN_HEADERS)

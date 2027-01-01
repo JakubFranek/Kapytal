@@ -426,7 +426,7 @@ class SecuritiesOverviewTreeModel(TreeModel):
         if role == Qt.ItemDataRole.TextAlignmentRole:
             return Qt.AlignmentFlag.AlignCenter
         if role == Qt.ItemDataRole.ToolTipRole:
-            return self._get_tooltip_role_header_data(section, None)
+            return self._get_tooltip_role_header_data(section)
         return None
 
     def data(
@@ -543,11 +543,7 @@ class SecuritiesOverviewTreeModel(TreeModel):
             return get_font(bold=True)
         return None
 
-    def _get_tooltip_role_header_data(
-        self,
-        column: int,
-        item: SecurityStatsItem | None,
-    ) -> str | None:
+    def _get_tooltip_role_header_data(self, column: int) -> str | None:
         if column in COLUMN_HEADER_TOOLTIPS:
             return COLUMN_HEADER_TOOLTIPS[column]
         return None

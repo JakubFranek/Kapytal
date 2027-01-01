@@ -1,4 +1,5 @@
 import unicodedata
+from typing import override
 lazy from collections.abc import Collection
 lazy from collections.abc import Set as AbstractSet
 
@@ -47,6 +48,7 @@ class AttributeTableModel(QAbstractTableModel):
             return 0
         return len(self._attribute_stats)
 
+    @override
     def columnCount(self, parent: QModelIndex | None = None) -> int:
         if not hasattr(self, "_column_count"):
             self._column_count = len(COLUMN_HEADERS)

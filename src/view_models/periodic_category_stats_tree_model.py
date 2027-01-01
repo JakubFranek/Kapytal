@@ -1,6 +1,6 @@
 import unicodedata
 from decimal import Decimal
-from typing import Self
+from typing import Self, override
 lazy from collections.abc import Collection, Sequence
 
 from PyQt6.QtCore import QAbstractItemModel, QModelIndex, QSortFilterProxyModel, Qt
@@ -237,6 +237,7 @@ class PeriodicCategoryStatsTreeModel(TreeModel):
             return len(item.children)
         return len(self._root_row_objects)
 
+    @override
     def columnCount(self, parent: QModelIndex = QModelIndex()) -> int:
         if not hasattr(self, "_column_count"):
             self._column_count = len(self._column_headers)

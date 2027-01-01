@@ -26,6 +26,8 @@ lazy from src.models.model_objects.currency_objects import ExchangeRate
 lazy from src.models.record_keeper import RecordKeeper
 lazy from src.views.forms.currency_form import CurrencyForm
 
+MIN_CURRENCIES = 2  # needed by an Exchange Rate
+
 
 class CurrencyFormPresenter:
     event_data_changed = Event()
@@ -191,7 +193,7 @@ class CurrencyFormPresenter:
 
     def _run_add_exchange_rate_dialog(self) -> None:
         codes = [currency.code for currency in self._record_keeper.currencies]
-        if len(codes) < 2:
+        if len(codes) < MIN_CURRENCIES:
             display_error_message(
                 "Create at least 2 Currencies before adding an Exchange Rate."
             )
@@ -443,7 +445,7 @@ class CurrencyFormPresenter:
             with path.open("r") as file:
                 reader = csv.reader(file)
                 for _date, _value in reader:
-                    date_ = datetime.strptime(_date, "%Y-%m-%d").date()
+                    date_ = date.strptime(_date, "%Y-%m-%d")
                     value = Decimal(_value)
                     data.append((date_, value))
         except Exception as exception:

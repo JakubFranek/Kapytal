@@ -37,7 +37,7 @@ class SelectItemDialog(CustomDialog, Ui_SelectItemDialog):
 
         self.buttonBox.clicked.connect(self._handle_button_box_click)
 
-        self.searchLineEdit.textChanged.connect(lambda text: self._filter(text))
+        self.searchLineEdit.textChanged.connect(self._filter)
         self.searchLineEdit.addAction(
             icons.magnifier, QLineEdit.ActionPosition.LeadingPosition
         )

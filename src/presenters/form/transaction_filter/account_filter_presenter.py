@@ -77,12 +77,10 @@ class AccountFilterPresenter:
 
     def _connect_to_signals(self) -> None:
         self._form.signal_accounts_search_text_changed.connect(self._filter)
-        self._form.signal_accounts_select_all.connect(lambda: self._model.select_all())
-        self._form.signal_accounts_unselect_all.connect(
-            lambda: self._model.unselect_all()
-        )
+        self._form.signal_accounts_select_all.connect(self._model.select_all)
+        self._form.signal_accounts_unselect_all.connect(self._model.unselect_all)
         self._form.signal_accounts_expand_all_below.connect(
-            lambda: self._expand_all_below_current_selection()
+            self._expand_all_below_current_selection
         )
         self._form.signal_accounts_select_all_cash_accounts_below.connect(
             self._select_all_cash_accounts_below

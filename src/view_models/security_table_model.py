@@ -1,4 +1,5 @@
 import unicodedata
+from typing import override
 lazy from collections.abc import Collection
 lazy from decimal import Decimal
 
@@ -82,6 +83,7 @@ class SecurityTableModel(QAbstractTableModel):
             return 0
         return len(self._securities)
 
+    @override
     def columnCount(self, parent: QModelIndex | None = None) -> int:
         if not hasattr(self, "_column_count"):
             self._column_count = len(SecurityTableColumn)

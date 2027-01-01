@@ -1,6 +1,6 @@
 from dataclasses import dataclass, field
 from decimal import Decimal
-from typing import Self
+from typing import Self, override
 lazy from collections.abc import Collection, Mapping, Sequence
 lazy from collections.abc import Set as AbstractSet
 
@@ -105,6 +105,7 @@ class PeriodicAttributeStatsTableModel(QAbstractTableModel):
             return 0
         return len(self._rows)
 
+    @override
     def columnCount(self, parent: QModelIndex = QModelIndex()) -> int:
         if not hasattr(self, "_column_count"):
             self._column_count = len(self._column_headers)

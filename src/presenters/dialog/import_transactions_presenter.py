@@ -143,7 +143,7 @@ class ImportTransactionsDialogPresenter(TransactionDialogPresenter):
 
         return _Row(
             description=_parse_field(csv_row, column_dict["description"]),
-            datetime_=datetime_.replace(tzinfo=user_settings.settings.time_zone),
+            datetime_=datetime_,
             amount=amount,
             payee=payee_map.get(payee, payee),  # Replace payee with mapped payee
             category=_parse_field(csv_row, column_dict["category"]),
@@ -360,4 +360,6 @@ def _parse_amount(raw: str, profile: dict[str, Any]) -> Decimal:
 
 def _parse_date(raw: str, profile: dict[str, Any]) -> datetime:
     date_format = profile["format"]
-    return datetime.strptime(raw.strip(), date_format)
+    return datetime.strptime(raw.strip(), date_format).replace(
+        tzinfo=user_settings.settings.time_zone
+    )

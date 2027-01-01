@@ -1,6 +1,5 @@
 import logging
 from datetime import datetime
-from typing import Any
 
 from src.models.custom_exceptions import InvalidOperationError
 from src.models.statistics.cashflow_stats import (
@@ -91,7 +90,11 @@ class CashFlowReportPresenter:
             logging.debug("User cancelled the report creation")
             return
 
-        datetime_filter = self._transactions_presenter.transaction_filter_form_presenter.transaction_filter.datetime_filter
+        filter_presenter = (
+            self._transactions_presenter.transaction_filter_form_presenter
+        )
+        transaction_filter = filter_presenter.transaction_filter
+        datetime_filter = transaction_filter.datetime_filter
         if datetime_filter.mode == FilterMode.OFF:
             start_date = None
             end_date = datetime.now(tz=user_settings.settings.time_zone).date()
@@ -104,7 +107,7 @@ class CashFlowReportPresenter:
                 "is not supported by this report."
             )
 
-        account_filter = self._transactions_presenter.transaction_filter_form_presenter.transaction_filter.account_filter
+        account_filter = transaction_filter.account_filter
         if account_filter.mode == FilterMode.OFF:
             accounts = self._record_keeper.accounts
         elif account_filter.mode == FilterMode.KEEP:
@@ -172,7 +175,11 @@ class CashFlowReportPresenter:
             logging.debug("User cancelled the report creation")
             return
 
-        datetime_filter = self._transactions_presenter.transaction_filter_form_presenter.transaction_filter.datetime_filter
+        filter_presenter = (
+            self._transactions_presenter.transaction_filter_form_presenter
+        )
+        transaction_filter = filter_presenter.transaction_filter
+        datetime_filter = transaction_filter.datetime_filter
         if datetime_filter.mode == FilterMode.OFF:
             start_date = None
             end_date = datetime.now(tz=user_settings.settings.time_zone).date()
@@ -185,7 +192,7 @@ class CashFlowReportPresenter:
                 "is not supported by this report."
             )
 
-        account_filter = self._transactions_presenter.transaction_filter_form_presenter.transaction_filter.account_filter
+        account_filter = transaction_filter.account_filter
         if account_filter.mode == FilterMode.OFF:
             accounts = self._record_keeper.accounts
         elif account_filter.mode == FilterMode.KEEP:
@@ -313,7 +320,7 @@ class CashFlowReportPresenter:
 
     def _activate_recalculate_action(
         self,
-        *_: Any,
+        *_: object,
     ) -> None:
         # *_ due to event_data_changed being called with argument UUIDs
         self._report_of_table.set_recalculate_report_action_state(enabled=True)

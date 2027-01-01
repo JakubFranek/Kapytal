@@ -159,10 +159,10 @@ class CashFlowPeriodicReport(CustomWidget, Ui_CashFlowPeriodicReport):
                     self._stats[:-1],
                     chart_data,  # pass stats without Total
                 )
-            except Exception as exception:
+            except Exception as exception:  # noqa: BLE001 (shown to the user)
                 handle_exception(exception)
 
-    def _create_context_menu(self, event: QContextMenuEvent | None) -> None:
+    def _create_context_menu(self, _: QContextMenuEvent | None) -> None:
         self.menu = QMenu(self)
         self.menu.addAction(self.actionShow_Transactions)
         self.menu.popup(QCursor.pos())

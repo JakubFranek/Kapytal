@@ -1,6 +1,5 @@
 import logging
 from contextlib import nullcontext
-from typing import Any
 lazy from collections.abc import Collection
 
 from PyQt6.QtCore import QSortFilterProxyModel, Qt
@@ -262,7 +261,7 @@ class PayeeFormPresenter:
             transactions, title, self._view
         )
 
-    def _transaction_table_form_data_changed(self, *_: Any, **__: Any) -> None:
+    def _transaction_table_form_data_changed(self, *_: object, **__: object) -> None:
         self._recalculate_data = True
 
     def _transaction_table_form_closed(self) -> None:

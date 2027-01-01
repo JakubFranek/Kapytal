@@ -36,6 +36,8 @@ from src.views.widgets.multiple_tags_selector_widget import MultipleTagsSelector
 from src.views.widgets.smart_combo_box import SmartComboBox
 lazy from src.models.model_objects.cash_objects import CashAccount
 
+N_FIXED_SPINBOXES = 2  # typed by the user, the third one is calculated
+
 
 class EditMode(Enum):
     ADD = auto()
@@ -423,7 +425,7 @@ class SecurityTransactionDialog(CustomDialog, Ui_SecurityTransactionDialog):
     def _focus_changed(self, old: QWidget, new: QWidget) -> None:
         if old not in self._spinboxes and new not in self._spinboxes:
             return
-        if len(self._fixed_spinboxes) != 2:
+        if len(self._fixed_spinboxes) != N_FIXED_SPINBOXES:
             return
         with QSignalBlocker(self.priceDoubleSpinBox):
             shares = self.shares
@@ -442,7 +444,7 @@ class SecurityTransactionDialog(CustomDialog, Ui_SecurityTransactionDialog):
     def _update_spinbox_values(self, spinbox: QDoubleSpinBox) -> None:
         if spinbox not in self._fixed_spinboxes:
             self._fixed_spinboxes.insert(0, spinbox)
-            if len(self._fixed_spinboxes) > 2:
+            if len(self._fixed_spinboxes) > N_FIXED_SPINBOXES:
                 self._fixed_spinboxes.pop()
 
         if self.totalDoubleSpinBox not in self._fixed_spinboxes:

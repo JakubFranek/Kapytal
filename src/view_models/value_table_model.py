@@ -1,4 +1,5 @@
 from enum import Enum, auto
+from typing import override
 lazy from collections.abc import Sequence
 lazy from datetime import date
 lazy from decimal import Decimal
@@ -64,6 +65,7 @@ class ValueTableModel(QAbstractTableModel):
             return 0
         return len(self._data)
 
+    @override
     def columnCount(self, parent: QModelIndex | None = None) -> int:
         if not hasattr(self, "_column_count"):
             self._column_count = len(self.COLUMN_HEADERS)

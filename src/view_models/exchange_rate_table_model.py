@@ -1,3 +1,4 @@
+from typing import override
 lazy from collections.abc import Collection
 lazy from decimal import Decimal
 
@@ -80,6 +81,7 @@ class ExchangeRateTableModel(QAbstractTableModel):
             return 0
         return len(self._exchange_rates)
 
+    @override
     def columnCount(self, parent: QModelIndex = QModelIndex()) -> int:
         if not hasattr(self, "_column_count"):
             self._column_count = len(COLUMN_HEADERS)

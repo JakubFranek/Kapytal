@@ -47,7 +47,7 @@ class CategoryTreeNode:
 
         check_state = convert_bool_to_checkstate(checked=checked)
         if mode == CategorySelectionMode.HIERARCHICAL:
-            self._set_check_state_recursive(check_state)
+            self.set_check_state_recursive(check_state)
             if self.parent is not None:
                 self.parent.update_check_state()
         else:
@@ -59,10 +59,10 @@ class CategoryTreeNode:
             self.check_state = check_state
             self.event_state_changed(self.item.path)
 
-    def _set_check_state_recursive(self, check_state: Qt.CheckState) -> None:
+    def set_check_state_recursive(self, check_state: Qt.CheckState) -> None:
         self._set_check_state(check_state)
         for child in self.children:
-            child._set_check_state_recursive(check_state)
+            child.set_check_state_recursive(check_state)
 
     def update_check_state(self) -> None:
         """Updates check state of this node and its parents."""
@@ -184,9 +184,7 @@ class CheckableCategoryTreeModel(TreeModel):
         )
         for node in self._flat_nodes:
             node.event_state_changed.clear()
-            node.event_state_changed.append(
-                lambda item_path: self._node_check_state_changed(item_path)
-            )
+            node.event_state_changed.append(self._node_check_state_changed)
 
     def load_checked_categories(self, checked_categories: Collection[Category]) -> None:
         for node in self._flat_nodes:

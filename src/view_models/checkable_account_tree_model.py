@@ -42,7 +42,7 @@ class AccountTreeNode:
     ) -> None:
         """Sets check state of this node and its children, and updates the parents."""
         check_state = convert_bool_to_checkstate(checked=checked)
-        self._set_check_state_recursive(check_state)
+        self.set_check_state_recursive(check_state)
         if self.parent is not None:
             self.parent.update_check_state()
 
@@ -51,10 +51,10 @@ class AccountTreeNode:
             self.check_state = check_state
             self.event_check_state_changed(self.item.path)
 
-    def _set_check_state_recursive(self, check_state: Qt.CheckState) -> None:
+    def set_check_state_recursive(self, check_state: Qt.CheckState) -> None:
         self._set_check_state(check_state)
         for child in self.children:
-            child._set_check_state_recursive(check_state)
+            child.set_check_state_recursive(check_state)
 
     def check_accounts_below(self, type_: type[Account]) -> None:
         for child in self.children:
@@ -158,9 +158,7 @@ class CheckableAccountTreeModel(TreeModel):
         )
         for node in self._flat_nodes:
             node.event_check_state_changed.clear()
-            node.event_check_state_changed.append(
-                lambda item_path: self._node_check_state_changed(item_path)
-            )
+            node.event_check_state_changed.append(self._node_check_state_changed)
 
     def load_checked_accounts(self, checked_accounts: Collection[Account]) -> None:
         for node in self._flat_nodes:
