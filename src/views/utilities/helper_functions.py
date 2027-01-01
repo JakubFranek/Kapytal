@@ -1,4 +1,3 @@
-import locale
 from datetime import datetime
 from decimal import Decimal
 
@@ -16,10 +15,10 @@ def calculate_table_width(table: QTableView) -> int:
 
 
 def get_spinbox_value_as_decimal(spinbox: QDoubleSpinBox) -> Decimal:
-    text = spinbox.cleanText()
-    text_delocalized = locale.delocalize(text)
-    text_cleaned = "".join(text_delocalized.split())
-    return Decimal(text_cleaned)
+    """Returns the number shown in the box, whatever the number format is. Does not call
+    interpretText(), as this would disturb a user who is still typing."""
+
+    return Decimal(f"{spinbox.value():.{spinbox.decimals()}f}")
 
 
 def get_optional_decimal(spinbox: QDoubleSpinBox) -> Decimal | None:
