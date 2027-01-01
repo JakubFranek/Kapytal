@@ -5,15 +5,22 @@ lazy from collections.abc import Callable
 
 import pytest
 from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import QApplication, QMessageBox, QWidget
+from PyQt6.QtWidgets import (
+    QAbstractItemView,
+    QApplication,
+    QMessageBox,
+    QTreeView,
+    QWidget,
+)
 from src.models.model_objects.attributes import CategoryType
 from src.models.model_objects.currency_objects import CashAmount
 from src.models.record_keeper import RecordKeeper
 from src.models.transaction_filters.base_transaction_filter import FilterMode
 from src.presenters.form import currency_form_presenter, security_form_presenter
 from src.presenters.main_presenter import MainPresenter
-from src.presenters.reports.net_worth_report_presenter import NetWorthReportPresenter
+from src.presenters.reports import net_worth_report_presenter
 from src.utilities.not_none import not_none
+from src.views.constants import CashFlowTableColumn
 from src.views.dialogs.set_exchange_rate_dialog import SetExchangeRateDialog
 from src.views.dialogs.set_security_price_dialog import SetSecurityPriceDialog
 from src.views.forms.category_form import CategoryForm
@@ -276,36 +283,25 @@ def test_row_header_of_annual_cash_flow_report(
     assert header.width() >= header.fontMetrics().horizontalAdvance("Average")
 
 
-@pytest.mark.parametrize(
-    ("signal", "method"),
-    [
-        (
-            "signal_net_worth_accounts_report",
-            "_set_account_tree_native_balance_column_visibility",
-        ),
-        (
-            "signal_net_worth_asset_type_report",
-            "_set_asset_tree_native_balance_column_visibility",
-        ),
-    ],
-)
+@pytest.mark.parametrize("signal", NET_WORTH_NOW)
 def test_expand_all_in_net_worth_report(
     monkeypatch: pytest.MonkeyPatch,
     load_file: Callable[[str], MainPresenter],
     signal: str,
-    method: str,
 ) -> None:
     """Native balances are shown if an account in another currency is visible. This is
     checked once, not for each item of the tree."""
 
     calls: list[None] = []
-    original = getattr(NetWorthReportPresenter, method)
+    original = net_worth_report_presenter._update_native_balance_column
 
-    def update_column(presenter: NetWorthReportPresenter) -> None:
+    def update_column(*args: Any) -> None:
         calls.append(None)
-        original(presenter)
+        original(*args)
 
-    monkeypatch.setattr(NetWorthReportPresenter, method, update_column)
+    monkeypatch.setattr(
+        net_worth_report_presenter, "_update_native_balance_column", update_column
+    )
     view = load_file("normal")._view
     getattr(view, signal).emit()
     report = view.findChildren(TreeAndSunburstReport)[0]
@@ -443,6 +439,88 @@ def test_reports_refuse_discarding_date_filter(
     assert "mode=DISCARD is not supported" in message
 
 
+def _get_view_of_report(report: Any) -> QAbstractItemView:
+    return getattr(report, "treeView", None) or report.tableView
+
+
+@pytest.mark.parametrize(
+    ("signal", "later_signal"),
+    [
+        ("signal_net_worth_accounts_report", "signal_net_worth_time_report"),
+        ("signal_net_worth_asset_type_report", "signal_net_worth_accounts_report"),
+        ("signal_net_worth_time_report", "signal_net_worth_accounts_report"),
+        ("signal_tag_monthly_report", "signal_tag_annual_report"),
+        ("signal_category_monthly_report", "signal_category_annual_report"),
+        ("signal_cash_flow_annual_report", "signal_cash_flow_total_report"),
+    ],
+)
+def test_older_report_keeps_working(
+    load_file: Callable[[str], MainPresenter], signal: str, later_signal: str
+) -> None:
+    """A report does not use the data of another one which was opened later."""
+
+    presenter = load_file("normal")
+    getattr(presenter._view, signal).emit()
+    report: Any = presenter._view.findChild(REPORTS[signal])
+    item_view = _get_view_of_report(report)
+    model = not_none(item_view.model())
+    rows = get_rows(model)
+
+    getattr(presenter._view, later_signal).emit()
+
+    assert get_rows(model) == rows
+    if isinstance(item_view, QTreeView):
+        item_view.collapseAll()
+        item_view.expand(model.index(0, 0))
+        item_view.collapse(model.index(0, 0))
+    if hasattr(report, "searchLineEdit"):
+        report.searchLineEdit.setText("no such text")
+        assert model.rowCount() == 0
+        report.searchLineEdit.clear()
+    if hasattr(report, "signal_show_transactions"):
+        table_presenter = (
+            presenter._transactions_presenter.transaction_table_form_presenter
+        )
+        column = (
+            CashFlowTableColumn.TOTAL_INFLOW
+            if "cash_flow" in signal
+            else model.columnCount() - 1  # the total
+        )
+        item_view.setCurrentIndex(model.index(0, column))
+        assert report.actionShow_Transactions.isEnabled()
+        report.signal_show_transactions.emit()
+        assert table_presenter._form.parent() is report
+        assert table_presenter._model.rowCount() > 0
+
+
+@pytest.mark.parametrize(
+    ("signal", "later_signal"),
+    [
+        ("signal_tag_monthly_report", "signal_tag_annual_report"),
+        ("signal_category_monthly_report", "signal_category_annual_report"),
+    ],
+)
+def test_click_on_chart_of_older_report(
+    load_file: Callable[[str], MainPresenter], signal: str, later_signal: str
+) -> None:
+    """The periods of a report do not have to exist in the one opened later."""
+
+    presenter = load_file("normal")
+    getattr(presenter._view, signal).emit()
+    report: Any = presenter._view.findChild(REPORTS[signal])
+    period = next(iter(report._expense_periodic_stats))
+    stats = report._expense_periodic_stats[period][0]
+    item = stats.category.path if "category" in signal else stats.attribute.name
+    getattr(presenter._view, later_signal).emit()
+
+    report.barTypeComboBox.setCurrentText("Expense")
+    report.signal_bar_clicked.emit(period, item)
+
+    form = presenter._transactions_presenter.transaction_table_form_presenter._form
+    assert form.parent() is report
+    assert form.windowTitle().endswith(f"{item}, {period}")
+
+
 def test_click_on_pie_slice_without_transactions(
     load_file: Callable[[str], MainPresenter], monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -450,14 +528,15 @@ def test_click_on_pie_slice_without_transactions(
 
     presenter = load_file("normal")
     presenter._view.signal_tag_annual_report.emit()
-    report_presenter = presenter._report_presenter._tag_presenter
+    report = not_none(presenter._view.findChild(AttributeReport))
     show = Mock()
-    monkeypatch.setattr(report_presenter, "_show_transaction_table", show)
+    monkeypatch.setattr(
+        presenter._report_presenter._tag_presenter, "_show_transaction_table", show
+    )
 
-    report_presenter._pie_slice_clicked("Unknown")
+    report.signal_pie_slice_clicked.emit("Unknown")
 
     show.assert_not_called()
-    report_presenter._report.close()
 
 
 @pytest.mark.parametrize("name", ["exchange rate", "price"])

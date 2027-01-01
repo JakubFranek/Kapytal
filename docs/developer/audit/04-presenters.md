@@ -35,6 +35,7 @@ Effort: S = under half a day, M = 1-2 days, L = longer.
 | B16 | An exchange rate or security without data stops the payee, category and asset type reports | Confirmed | Medium | S |
 | B17 | Quitting leaves the main window open, so the app often crashes while it exits | Confirmed (reproduced) | Medium | S |
 | B18 | The net worth tree shows the full balance of partly checked groups | Confirmed (reproduced) | Low-Medium | S |
+| B19 | An older report uses the data of the one which was opened last, and often quits the app | Confirmed (reproduced) | High | M |
 
 Section 3 lists smaller bugs, section 4 performance and section 5 elegance.
 
@@ -185,6 +186,20 @@ QTimer.singleShot(0, self.signal_exit.emit)
 The tree of the net worth report by accounts uses the balance of the whole group ([account_tree_model.py:144](../../../src/view_models/account_tree_model.py#L144), [L169](../../../src/view_models/account_tree_model.py#L169)), but the chart next to it adds up only the checked accounts. If only account B (10 CZK) of the group `Bank` is checked and A has 1 CZK, the tree shows 11 CZK for `Bank` and the chart 10 CZK. In the main window, the full balance is right.
 
 **Fix:** let the report pass the balance of the checked accounts to its model.
+
+### B19. An older report uses the data of the newest one
+
+**Confirmed (reproduced).** Found on 2026-12-31 while correcting types (step 5.6), fixed in `fix/several-open-reports`. The line numbers refer to `fix/small-tests` (`8cda953`).
+
+Reports are ordinary windows, so several can be open at once. But each of the four report presenters remembers only the last one in `self._report`, `self._model`, `self._proxy` and the statistics, for example in [attribute_report_presenter.py:150](../../../src/presenters/reports/attribute_report_presenter.py#L150). The signals of the older windows then work with the newest one:
+
+- Open Net Worth - Accounts, then Net Worth - Time, and expand a group in the first one: `AttributeError`, which quits the app without saving. Annual Cash Flow followed by Total Cash Flow does the same as soon as a cell is selected.
+- Open the monthly and then the annual tag or category report, and click a bar in the first one: `KeyError`, which also quits the app.
+- The search box of the older report filters the newer one, and Show Transactions uses its selection.
+
+**Risk:** high, because unsaved changes are lost. **Effort:** M.
+
+**Fix:** the data belong to the report, not to the presenter. They are passed to the methods which handle its signals.
 
 ## 3. Smaller issues
 

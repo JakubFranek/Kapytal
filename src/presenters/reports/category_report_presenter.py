@@ -1,5 +1,6 @@
 import logging
-lazy from collections.abc import Collection
+from dataclasses import dataclass
+lazy from collections.abc import Callable, Collection
 
 from PyQt6.QtCore import QSortFilterProxyModel, Qt
 from src.models.custom_exceptions import InvalidOperationError
@@ -30,6 +31,17 @@ lazy from src.presenters.widget.transactions_presenter import TransactionsPresen
 lazy from src.views.main_view import MainView
 
 N_TRANSACTIONS_THRESHOLD = 1_000
+
+
+@dataclass
+class _Report:
+    """One of the open reports."""
+
+    view: CategoryReport
+    model: PeriodicCategoryStatsTreeModel
+    proxy: QSortFilterProxyModel
+    income_stats: dict[str, list[CategoryStats]]
+    expense_stats: dict[str, list[CategoryStats]]
 
 
 class CategoryReportPresenter:
@@ -119,19 +131,10 @@ class CategoryReportPresenter:
             category_totals,
         ) = calculate_periodic_totals_and_averages(periodic_stats, base_currency)
 
-        self._report = CategoryReport(title, base_currency.code, self._main_view)
-        self._report.signal_show_transactions.connect(self._show_selected_transactions)
-        self._report.signal_recalculate_report.connect(
-            lambda: self._recalculate_report(period_format, title)
-        )
-        self._report.signal_selection_changed.connect(self._selection_changed)
-        self._report.signal_sunburst_slice_clicked.connect(self._sunburst_slice_clicked)
-        self._report.signal_bar_clicked.connect(self._bar_clicked)
-        self._report.signal_search_text_changed.connect(self._filter)
-
-        self._proxy = QSortFilterProxyModel(self._report)
-        self._model = PeriodicCategoryStatsTreeModel(self._report.treeView, self._proxy)
-        self._model.load_periodic_category_stats(
+        view = CategoryReport(title, base_currency.code, self._main_view)
+        proxy = QSortFilterProxyModel(view)
+        model = PeriodicCategoryStatsTreeModel(view.treeView, proxy)
+        model.load_periodic_category_stats(
             periodic_stats,
             period_totals,
             period_income_totals,
@@ -140,14 +143,14 @@ class CategoryReportPresenter:
             category_totals,
             base_currency,
         )
-        self._proxy.setSourceModel(self._model)
-        self._proxy.setSortRole(Qt.ItemDataRole.UserRole)
-        self._proxy.setFilterCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
-        self._proxy.setRecursiveFilteringEnabled(True)
-        self._proxy.setFilterRole(Qt.ItemDataRole.UserRole + 1)
-        self._report.treeView.setModel(self._proxy)
-        not_none(self._report.treeView.header()).setSortIndicatorClearable(True)
-        self._report.treeView.sortByColumn(-1, Qt.SortOrder.AscendingOrder)
+        proxy.setSourceModel(model)
+        proxy.setSortRole(Qt.ItemDataRole.UserRole)
+        proxy.setFilterCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
+        proxy.setRecursiveFilteringEnabled(True)
+        proxy.setFilterRole(Qt.ItemDataRole.UserRole + 1)
+        view.treeView.setModel(proxy)
+        not_none(view.treeView.header()).setSortIndicatorClearable(True)
+        view.treeView.sortByColumn(-1, Qt.SortOrder.AscendingOrder)
 
         income_periodic_stats: dict[str, list[CategoryStats]] = {}
         expense_periodic_stats: dict[str, list[CategoryStats]] = {}
@@ -173,31 +176,51 @@ class CategoryReportPresenter:
         add_missing_parent_category_stats(income_periodic_stats)
         add_missing_parent_category_stats(expense_periodic_stats)
 
-        # saved to retrieve data when slice is clicked
-        self._income_stats = income_periodic_stats
-        self._expense_stats = expense_periodic_stats
-
-        self._report.load_stats(
-            income_periodic_stats, expense_periodic_stats, base_currency
+        report = _Report(
+            view, model, proxy, income_periodic_stats, expense_periodic_stats
         )
-        self._report.finalize_setup()
-        self._selection_changed()
-        self._report.show_form()
+        self._connect_to_report_signals(
+            report, lambda: self._recalculate_report(view, period_format, title)
+        )
 
-    def _show_selected_transactions(self) -> None:
-        transactions, period, path = self._model.get_selected_transactions()
+        view.load_stats(income_periodic_stats, expense_periodic_stats, base_currency)
+        view.finalize_setup()
+        self._selection_changed(report)
+        view.show_form()
+
+    def _connect_to_report_signals(
+        self, report: _Report, recalculate: Callable[[], None]
+    ) -> None:
+        view = report.view
+        view.signal_show_transactions.connect(
+            lambda: self._show_selected_transactions(report)
+        )
+        view.signal_recalculate_report.connect(recalculate)
+        view.signal_selection_changed.connect(lambda: self._selection_changed(report))
+        view.signal_sunburst_slice_clicked.connect(
+            lambda path: self._sunburst_slice_clicked(report, path)
+        )
+        view.signal_bar_clicked.connect(
+            lambda period, path: self._bar_clicked(report, period, path)
+        )
+        view.signal_search_text_changed.connect(
+            lambda pattern: self._filter(report, pattern)
+        )
+
+    def _show_selected_transactions(self, report: _Report) -> None:
+        transactions, period, path = report.model.get_selected_transactions()
         title = f"Category Report - {path}, {period}"
-        self._show_transaction_table(transactions, title)
+        self._show_transaction_table(report, transactions, title)
 
-    def _sunburst_slice_clicked(self, path: str) -> None:
-        stats_type = self._report.sunburst_stats_type
-        period = self._report.sunburst_period
+    def _sunburst_slice_clicked(self, report: _Report, path: str) -> None:
+        stats_type = report.view.sunburst_stats_type
+        period = report.view.sunburst_period
         title = f"Category Report - {path}, {period}"
 
         data = (
-            self._income_stats[period]
+            report.income_stats[period]
             if stats_type == StatsType.INCOME
-            else self._expense_stats[period]
+            else report.expense_stats[period]
         )
 
         transactions: set[CategorizedCashTransaction] = set()
@@ -214,16 +237,16 @@ class CategoryReportPresenter:
         if len(transactions) == 0:
             return
 
-        self._show_transaction_table(transactions, title)
+        self._show_transaction_table(report, transactions, title)
 
-    def _bar_clicked(self, period: str, path: str) -> None:
-        stats_type = self._report.bar_stats_type
+    def _bar_clicked(self, report: _Report, period: str, path: str) -> None:
+        stats_type = report.view.bar_stats_type
         title = f"Category Report - {path}, {period}"
 
         data = (
-            self._income_stats[period]
+            report.income_stats[period]
             if stats_type == StatsType.INCOME
-            else self._expense_stats[period]
+            else report.expense_stats[period]
         )
 
         transactions: set[CategorizedCashTransaction] = set()
@@ -234,48 +257,48 @@ class CategoryReportPresenter:
         if len(transactions) == 0:
             return
 
-        self._show_transaction_table(transactions, title)
+        self._show_transaction_table(report, transactions, title)
 
     def _show_transaction_table(
-        self, transactions: Collection[Transaction], title: str
+        self, report: _Report, transactions: Collection[Transaction], title: str
     ) -> None:
         transaction_table_form_presenter = (
             self._transactions_presenter.transaction_table_form_presenter
         )
         transaction_table_form_presenter.event_data_changed.append(
-            lambda _: self._report.set_recalculate_report_action_state(enabled=True)
+            lambda _: report.view.set_recalculate_report_action_state(enabled=True)
         )
-        transaction_table_form_presenter.show_data(transactions, title, self._report)
+        transaction_table_form_presenter.show_data(transactions, title, report.view)
 
-    def _recalculate_report(self, period_format: str, title: str) -> None:
-        self._report.close()
+    def _recalculate_report(
+        self, view: CategoryReport, period_format: str, title: str
+    ) -> None:
+        view.close()
         self._create_periodic_report_with_busy_dialog(period_format, title)
 
-    def _selection_changed(
-        self,
-    ) -> None:
+    def _selection_changed(self, report: _Report) -> None:
         try:
-            self._model.update_selected_row_objects()
-            transactions, _, _ = self._model.get_selected_transactions()
+            report.model.update_selected_row_objects()
+            transactions, _, _ = report.model.get_selected_transactions()
         except InvalidOperationError:
             enabled = False
         else:
             enabled = len(transactions) > 0
-        self._report.set_show_transactions_action_state(enable=enabled)
+        report.view.set_show_transactions_action_state(enable=enabled)
 
-    def _filter(self, pattern: str) -> None:
+    def _filter(self, report: _Report, pattern: str) -> None:
         if ("[" in pattern and "]" not in pattern) or "[]" in pattern:
             return
 
         # needed to prevent crash when filtering when any cell is selected
-        self._report.treeView.selectionModel().clearSelection()
+        report.view.treeView.selectionModel().clearSelection()
 
-        self._proxy.setFilterWildcard(pattern)
+        report.proxy.setFilterWildcard(pattern)
 
         # needed to prevent selecting cells when filtering unpredictably
-        self._report.treeView.selectionModel().clearSelection()
+        report.view.treeView.selectionModel().clearSelection()
 
-        self._report.treeView.expandAll()
+        report.view.treeView.expandAll()
 
 
 def _filter_transactions(

@@ -19,6 +19,7 @@ from src.views.reports.cashflow_total_report import (
 from src.views.utilities.handle_exception import display_error_message
 from src.views.utilities.message_box_functions import ask_yes_no_question
 lazy from src.models.record_keeper import RecordKeeper
+lazy from src.models.statistics.cashflow_stats import CashFlowStats
 lazy from src.presenters.widget.transactions_presenter import TransactionsPresenter
 lazy from src.views.main_view import MainView
 
@@ -36,6 +37,7 @@ class CashFlowReportPresenter:
         self._main_view = main_view
         self._transactions_presenter = transactions_presenter
         self._record_keeper = record_keeper
+        self._report_of_table: CashFlowTotalReport | CashFlowPeriodicReport
         self._connect_to_view_signals()
 
     def load_record_keeper(self, record_keeper: RecordKeeper) -> None:
@@ -131,13 +133,15 @@ class CashFlowReportPresenter:
         cash_flow_stats = calculate_cash_flow(
             transactions, accounts, base_currency, start_date, end_date
         )
-        self._total_stats = cash_flow_stats
-
-        self._report = CashFlowTotalReport(self._main_view)
-        self._report.event_show_transactions.append(self._show_total_transactions)
-        self._report.signal_recalculate_report.connect(self._recalculate_total_report)
-        self._report.load_stats(cash_flow_stats)
-        self._report.show_form()
+        report = CashFlowTotalReport(self._main_view)
+        report.event_show_transactions.append(
+            lambda group: self._show_total_transactions(report, cash_flow_stats, group)
+        )
+        report.signal_recalculate_report.connect(
+            lambda: self._recalculate_total_report(report)
+        )
+        report.load_stats(cash_flow_stats)
+        report.show_form()
 
     def _create_periodic_cash_flow_report(
         self, period_type: PeriodType, title: str
@@ -210,24 +214,22 @@ class CashFlowReportPresenter:
         cash_flow_stats = calculate_periodic_cash_flow(
             transactions, accounts, base_currency, period_type, start_date, end_date
         )
-        self._report = CashFlowPeriodicReport(
-            title, base_currency.code, self._main_view
+        report = CashFlowPeriodicReport(title, base_currency.code, self._main_view)
+        report.signal_show_transactions.connect(lambda: self._show_transactions(report))
+        report.signal_recalculate_report.connect(
+            lambda: self._recalculate_periodic_report(report, period_type, title)
         )
-        self._report.signal_show_transactions.connect(self._show_transactions)
-        self._report.signal_recalculate_report.connect(
-            lambda: self._recalculate_periodic_report(period_type, title)
-        )
-        self._report.signal_selection_changed.connect(self._selection_changed)
-        self._report.load_stats(cash_flow_stats)
-        self._selection_changed()
-        self._report.show_form()
+        report.signal_selection_changed.connect(lambda: self._selection_changed(report))
+        report.load_stats(cash_flow_stats)
+        self._selection_changed(report)
+        report.show_form()
 
-    def _show_transactions(self) -> None:
+    def _show_transactions(self, report: CashFlowPeriodicReport) -> None:
         (
             transactions,
             period,
             path,
-        ) = self._report.get_selected_transactions()
+        ) = report.get_selected_transactions()
         title = f"Cash Flow Report - {path}, {period}"
 
         transaction_table_form_presenter = (
@@ -240,33 +242,39 @@ class CashFlowReportPresenter:
             self._on_transaction_table_form_close
         )
 
-        transaction_table_form_presenter.show_data(transactions, title, self._report)
+        self._report_of_table = report
+        transaction_table_form_presenter.show_data(transactions, title, report)
 
-    def _show_total_transactions(self, group: TransactionGroup) -> None:
+    def _show_total_transactions(
+        self,
+        report: CashFlowTotalReport,
+        stats: CashFlowStats,
+        group: TransactionGroup,
+    ) -> None:
         match group:
             case TransactionGroup.INCOME:
-                transactions = self._total_stats.incomes.transactions
+                transactions = stats.incomes.transactions
                 path = "Income"
             case TransactionGroup.INWARD_TRANSFER:
-                transactions = self._total_stats.inward_transfers.transactions
+                transactions = stats.inward_transfers.transactions
                 path = "Inward Transfers"
             case TransactionGroup.REFUND:
-                transactions = self._total_stats.refunds.transactions
+                transactions = stats.refunds.transactions
                 path = "Refunds"
             case TransactionGroup.INFLOWS:
-                transactions = self._total_stats.inflows.transactions
+                transactions = stats.inflows.transactions
                 path = "Inflows"
             case TransactionGroup.OUTWARD_TRANSFER:
-                transactions = self._total_stats.outward_transfers.transactions
+                transactions = stats.outward_transfers.transactions
                 path = "Outward Transfers"
             case TransactionGroup.EXPENSE:
-                transactions = self._total_stats.expenses.transactions
+                transactions = stats.expenses.transactions
                 path = "Expenses"
             case TransactionGroup.OUTFLOWS:
-                transactions = self._total_stats.outflows.transactions
+                transactions = stats.outflows.transactions
                 path = "Outflows"
             case TransactionGroup.CASHFLOW:
-                transactions = self._total_stats.delta_neutral.transactions
+                transactions = stats.delta_neutral.transactions
                 path = "Cash Flow"
             case _:
                 raise ValueError(f"Unsupported TransactionGroup: {group}")
@@ -281,33 +289,34 @@ class CashFlowReportPresenter:
         transaction_table_form_presenter.event_form_closed.append(
             self._on_transaction_table_form_close
         )
-        transaction_table_form_presenter.show_data(transactions, title, self._report)
+        self._report_of_table = report
+        transaction_table_form_presenter.show_data(transactions, title, report)
 
-    def _recalculate_periodic_report(self, period_type: PeriodType, title: str) -> None:
-        self._report.close()
+    def _recalculate_periodic_report(
+        self, report: CashFlowPeriodicReport, period_type: PeriodType, title: str
+    ) -> None:
+        report.close()
         self._create_periodic_cash_flow_report_with_busy_dialog(period_type, title)
 
-    def _recalculate_total_report(self) -> None:
-        self._report.close()
+    def _recalculate_total_report(self, report: CashFlowTotalReport) -> None:
+        report.close()
         self._create_total_cash_flow_report_with_busy_dialog()
 
-    def _selection_changed(
-        self,
-    ) -> None:
+    def _selection_changed(self, report: CashFlowPeriodicReport) -> None:
         try:
-            transactions, _, _ = self._report.get_selected_transactions()
+            transactions, _, _ = report.get_selected_transactions()
         except InvalidOperationError:
             enabled = False
         else:
             enabled = len(transactions) > 0
-        self._report.set_show_transactions_action_state(enable=enabled)
+        report.set_show_transactions_action_state(enable=enabled)
 
     def _activate_recalculate_action(
         self,
         *_: Any,
     ) -> None:
         # *_ due to event_data_changed being called with argument UUIDs
-        self._report.set_recalculate_report_action_state(enabled=True)
+        self._report_of_table.set_recalculate_report_action_state(enabled=True)
 
     def _on_transaction_table_form_close(self) -> None:
         # cleanup method

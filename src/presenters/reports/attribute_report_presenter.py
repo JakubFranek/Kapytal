@@ -1,5 +1,6 @@
 import logging
-lazy from collections.abc import Collection
+from dataclasses import dataclass
+lazy from collections.abc import Callable, Collection
 
 from PyQt6.QtCore import QSortFilterProxyModel, Qt
 from src.models.custom_exceptions import InvalidOperationError
@@ -27,6 +28,18 @@ lazy from src.presenters.widget.transactions_presenter import TransactionsPresen
 lazy from src.views.main_view import MainView
 
 N_TRANSACTIONS_THRESHOLD = 500
+
+
+@dataclass
+class _Report:
+    """One of the open reports."""
+
+    view: AttributeReport
+    model: PeriodicAttributeStatsTableModel
+    proxy: QSortFilterProxyModel
+    attribute_type: AttributeType
+    income_stats: dict[str, list[AttributeStats]]
+    expense_stats: dict[str, list[AttributeStats]]
 
 
 class AttributeReportPresenter:
@@ -147,38 +160,26 @@ class AttributeReportPresenter:
             _periodic_stats, self._record_keeper.base_currency
         )
 
-        self._report = AttributeReport(
+        view = AttributeReport(
             title, base_currency.code, attribute_type, self._main_view
         )
-        self._report.signal_show_transactions.connect(self._show_selected_transactions)
-        self._report.signal_recalculate_report.connect(
-            lambda: self._recalculate_report(period_format, title, attribute_type)
-        )
-        self._report.signal_selection_changed.connect(self._selection_changed)
-        self._report.signal_pie_slice_clicked.connect(self._pie_slice_clicked)
-        self._report.signal_bar_clicked.connect(self._bar_clicked)
-        self._report.signal_search_text_changed.connect(self._filter)
-        self._report.searchLineEdit.setPlaceholderText(
-            f"Search {attribute_type.name.title()}s"
-        )
+        view.searchLineEdit.setPlaceholderText(f"Search {attribute_type.name.title()}s")
 
-        self._proxy = QSortFilterProxyModel(self._report)
-        self._model = PeriodicAttributeStatsTableModel(
-            self._report.tableView, self._proxy
-        )
-        self._model.load_periodic_attribute_stats(
+        proxy = QSortFilterProxyModel(view)
+        model = PeriodicAttributeStatsTableModel(view.tableView, proxy)
+        model.load_periodic_attribute_stats(
             _periodic_stats,
             period_totals,
             averages,
             totals,
         )
-        self._proxy.setSourceModel(self._model)
-        self._proxy.setSortRole(Qt.ItemDataRole.UserRole)
-        self._proxy.setFilterCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
-        self._proxy.setFilterRole(Qt.ItemDataRole.UserRole + 1)
-        self._report.tableView.setModel(self._proxy)
-        self._report.tableView.sortByColumn(
-            self._model.AVERAGE_COLUMN_INDEX, Qt.SortOrder.DescendingOrder
+        proxy.setSourceModel(model)
+        proxy.setSortRole(Qt.ItemDataRole.UserRole)
+        proxy.setFilterCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
+        proxy.setFilterRole(Qt.ItemDataRole.UserRole + 1)
+        view.tableView.setModel(proxy)
+        view.tableView.sortByColumn(
+            model.AVERAGE_COLUMN_INDEX, Qt.SortOrder.DescendingOrder
         )
 
         income_periodic_stats: dict[str, list[AttributeStats]] = {}
@@ -237,29 +238,59 @@ class AttributeReportPresenter:
                 )
             )
 
-        self._income_stats = income_periodic_stats
-        self._expense_stats = expense_periodic_stats
-        self._attribute_type = attribute_type
+        report = _Report(
+            view,
+            model,
+            proxy,
+            attribute_type,
+            income_periodic_stats,
+            expense_periodic_stats,
+        )
+        self._connect_to_report_signals(
+            report,
+            lambda: self._recalculate_report(
+                view, period_format, title, attribute_type
+            ),
+        )
 
-        self._report.load_stats(income_periodic_stats, expense_periodic_stats)
-        self._report.finalize_setup()
-        self._selection_changed()
-        self._report.show_form()
+        view.load_stats(income_periodic_stats, expense_periodic_stats)
+        view.finalize_setup()
+        self._selection_changed(report)
+        view.show_form()
 
-    def _show_selected_transactions(self) -> None:
-        transactions, period, path = self._model.get_selected_transactions()
-        title = f"{self._attribute_type.name.title()} Report - {path}, {period}"
-        self._show_transaction_table(transactions, title)
+    def _connect_to_report_signals(
+        self, report: _Report, recalculate: Callable[[], None]
+    ) -> None:
+        view = report.view
+        view.signal_show_transactions.connect(
+            lambda: self._show_selected_transactions(report)
+        )
+        view.signal_recalculate_report.connect(recalculate)
+        view.signal_selection_changed.connect(lambda: self._selection_changed(report))
+        view.signal_pie_slice_clicked.connect(
+            lambda name: self._pie_slice_clicked(report, name)
+        )
+        view.signal_bar_clicked.connect(
+            lambda period, name: self._bar_clicked(report, period, name)
+        )
+        view.signal_search_text_changed.connect(
+            lambda pattern: self._filter(report, pattern)
+        )
 
-    def _pie_slice_clicked(self, name: str) -> None:
-        stats_type = self._report.pie_stats_type
-        period = self._report.pie_period
-        title = f"{self._attribute_type.name.title()} Report - {name}, {period}"
+    def _show_selected_transactions(self, report: _Report) -> None:
+        transactions, period, path = report.model.get_selected_transactions()
+        title = f"{report.attribute_type.name.title()} Report - {path}, {period}"
+        self._show_transaction_table(report, transactions, title)
+
+    def _pie_slice_clicked(self, report: _Report, name: str) -> None:
+        stats_type = report.view.pie_stats_type
+        period = report.view.pie_period
+        title = f"{report.attribute_type.name.title()} Report - {name}, {period}"
 
         data = (
-            self._income_stats[period]
+            report.income_stats[period]
             if stats_type == StatsType.INCOME
-            else self._expense_stats[period]
+            else report.expense_stats[period]
         )
 
         transactions: set[CategorizedCashTransaction | SecurityTransaction] = set()
@@ -270,16 +301,16 @@ class AttributeReportPresenter:
         if len(transactions) == 0:
             return
 
-        self._show_transaction_table(transactions, title)
+        self._show_transaction_table(report, transactions, title)
 
-    def _bar_clicked(self, period: str, name: str) -> None:
-        stats_type = self._report.bar_stats_type
-        title = f"{self._attribute_type.name.title()} Report - {name}, {period}"
+    def _bar_clicked(self, report: _Report, period: str, name: str) -> None:
+        stats_type = report.view.bar_stats_type
+        title = f"{report.attribute_type.name.title()} Report - {name}, {period}"
 
         data = (
-            self._income_stats[period]
+            report.income_stats[period]
             if stats_type == StatsType.INCOME
-            else self._expense_stats[period]
+            else report.expense_stats[period]
         )
 
         transactions: set[CategorizedCashTransaction | SecurityTransaction] = set()
@@ -290,42 +321,44 @@ class AttributeReportPresenter:
         if len(transactions) == 0:
             return
 
-        self._show_transaction_table(transactions, title)
+        self._show_transaction_table(report, transactions, title)
 
     def _show_transaction_table(
-        self, transactions: Collection[Transaction], title: str
+        self, report: _Report, transactions: Collection[Transaction], title: str
     ) -> None:
         transaction_table_form_presenter = (
             self._transactions_presenter.transaction_table_form_presenter
         )
         transaction_table_form_presenter.event_data_changed.append(
-            lambda _: self._report.set_recalculate_report_action_state(enabled=True)
+            lambda _: report.view.set_recalculate_report_action_state(enabled=True)
         )
-        transaction_table_form_presenter.show_data(transactions, title, self._report)
+        transaction_table_form_presenter.show_data(transactions, title, report.view)
 
     def _recalculate_report(
-        self, period_format: str, title: str, attribute_type: AttributeType
+        self,
+        view: AttributeReport,
+        period_format: str,
+        title: str,
+        attribute_type: AttributeType,
     ) -> None:
-        self._report.close()
+        view.close()
         self._create_periodic_report_with_busy_dialog(
             period_format, title, attribute_type
         )
 
-    def _selection_changed(
-        self,
-    ) -> None:
+    def _selection_changed(self, report: _Report) -> None:
         try:
-            transactions, _, _ = self._model.get_selected_transactions()
+            transactions, _, _ = report.model.get_selected_transactions()
         except InvalidOperationError:
             enabled = False
         else:
             enabled = len(transactions) > 0
-        self._report.set_show_transactions_action_state(enable=enabled)
+        report.view.set_show_transactions_action_state(enable=enabled)
 
-    def _filter(self, pattern: str) -> None:
+    def _filter(self, report: _Report, pattern: str) -> None:
         if ("[" in pattern and "]" not in pattern) or "[]" in pattern:
             return
-        self._proxy.setFilterWildcard(pattern)
+        report.proxy.setFilterWildcard(pattern)
 
 
 def _filter_transactions(
