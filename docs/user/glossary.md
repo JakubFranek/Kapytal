@@ -91,7 +91,7 @@ Account Tree can be hidden by toggling the ![Icon](../../resources/icons/icons-g
 
 ### Backups
 
-Kapytal is creating backups of user JSON [data file](#data-file) every time the file is opened or saved. Backups are created in all the directories listed within the Backups tab in [Settings Form](#settings-form-). If the total size of all backups within any backup directory exceeds the size limit specified within the Settings Form Backups tab, Kapytal starts deleting backups in that particular directory until the limit is satisfied again, starting from the oldest backups. This backup size checking process occurs every time a backup is created. Details about the outcome of these backup checks can be found in the [logs](#logging).
+Kapytal is creating backups of user JSON [data file](#data-file) every time the file is opened or saved. Backups are created in all the directories listed within the Backups tab in [Settings Form](#settings-form-). If the total size of all backups within any backup directory exceeds the size limit specified within the Settings Form Backups tab, Kapytal starts deleting backups in that particular directory until the limit is satisfied again, starting from the oldest backups. The three newest backups of each file are always kept, even if they exceed the limit. This backup size checking process occurs every time a backup is created. Details about the outcome of these backup checks can be found in the [logs](#logging).
 
 ---
 
@@ -546,7 +546,7 @@ Settings Form is used to change the following internal Kapytal settings:
   + possible options: `1,234.5678`, `1.234,5678`, `1 234.5678`, `1 234,5678`, `1234.5678`
   + default value is set automatically during first start up based on system locale
 + Maximum [backup](#backups) directory size
-  + maximum size of each backup directory before Kapytal starts deleting backups, starting from the oldest
+  + maximum size of each backup directory before Kapytal starts deleting backups, starting from the oldest (the three newest backups of each file are always kept)
   + default value: 100,000 kB
 + Backup directories
   + list of directories where backups will be created

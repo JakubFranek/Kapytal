@@ -3,6 +3,7 @@ import logging
 import shutil
 import sys
 import traceback
+from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
 from typing import Protocol, Self, TypeVar
@@ -13,6 +14,9 @@ from src.models.user_settings import user_settings
 from src.utilities import constants
 from src.utilities.atomic_write import write_atomically
 
+BACKUP_SUFFIXES = (".json", ".json.enc")
+MIN_BACKUPS_PER_FILE = 3  # kept even if they exceed the size limit
+
 
 def backup_json_file(file_path: Path) -> dict[Path, OSError]:
     """Backs up the file to all backup directories. Returns the directories
@@ -20,13 +24,7 @@ def backup_json_file(file_path: Path) -> dict[Path, OSError]:
 
     dt_now = datetime.now(user_settings.settings.time_zone)
 
-    if file_path.name.endswith(".json.enc"):
-        file_suffix = ".json.enc"
-    elif file_path.name.endswith(".json"):
-        file_suffix = ".json"
-    else:
-        raise ValueError(f"File {file_path} does not end with .json or .json.enc")
-
+    file_suffix = _get_backup_suffix(file_path)
     file_name_stem = file_path.name.removesuffix(file_suffix)
 
     backup_name = (
@@ -36,9 +34,7 @@ def backup_json_file(file_path: Path) -> dict[Path, OSError]:
     errors: dict[Path, OSError] = {}
     for backup_directory in user_settings.settings.backup_paths:
         try:
-            _backup_json_file_to_directory(
-                file_path, backup_directory, backup_name, file_suffix
-            )
+            _backup_json_file_to_directory(file_path, backup_directory, backup_name)
         except OSError as error:
             logging.exception(f"Backup of {file_path} to {backup_directory} failed")
             errors[backup_directory] = error
@@ -46,10 +42,8 @@ def backup_json_file(file_path: Path) -> dict[Path, OSError]:
 
 
 def _backup_json_file_to_directory(
-    file_path: Path, backup_directory: Path, backup_name: str, file_suffix: str
+    file_path: Path, backup_directory: Path, backup_name: str
 ) -> None:
-    size_limit = user_settings.settings.backups_max_size_bytes
-
     backup_directory.mkdir(exist_ok=True, parents=True)
 
     backup_directory_readme = backup_directory / "README.md"
@@ -67,36 +61,62 @@ def _backup_json_file_to_directory(
     write_atomically(backup_path, file_path.read_bytes())
     logging.info(f"Backed up {file_path} to {backup_path}")
 
-    while True:
-        # Keep deleting backups until size limit is satisfied
+    _remove_old_backups(backup_directory)
 
-        old_backup_paths = [
-            file_path
-            for file_path in backup_directory.iterdir()
-            if file_path.is_file()
-            and "".join(file_path.suffixes) in {".json", ".json.enc"}
-            and contains_timestamp(file_path, file_suffix)
-        ]
-        total_size = sum(f.stat().st_size for f in old_backup_paths if f.is_file())
 
-        if len(old_backup_paths) == 1 and total_size > size_limit:
-            logging.warning(
-                f"Only the latest backup is left, size limit of "
-                f"{size_limit} bytes could not be reached: {backup_directory}"
-            )
-            break
+def _remove_old_backups(backup_directory: Path) -> None:
+    """Deletes the oldest backups of all files until the size limit is satisfied, but
+    always keeps the newest few of each file."""
 
+    size_limit = user_settings.settings.backups_max_size_bytes
+
+    backup_paths = [
+        path
+        for path in backup_directory.iterdir()
+        if path.is_file()
+        and path.name.endswith(BACKUP_SUFFIXES)
+        and contains_timestamp(path, _get_backup_suffix(path))
+    ]
+    backup_paths.sort(key=get_datetime_from_file_path)
+    total_size = sum(path.stat().st_size for path in backup_paths)
+
+    backups_by_file: defaultdict[tuple[str, str], list[Path]] = defaultdict(list)
+    for path in backup_paths:
+        suffix = _get_backup_suffix(path)
+        name = path.name.removesuffix(suffix)[: -len(constants.TIMESTAMP_EXAMPLE)]
+        backups_by_file[name, suffix].append(path)
+    kept_paths = {
+        path
+        for paths in backups_by_file.values()
+        for path in paths[-MIN_BACKUPS_PER_FILE:]
+    }
+
+    for path in backup_paths:
         if total_size <= size_limit:
-            logging.debug(
-                f"Backup size limit satisfied ({total_size} / "
-                f"{size_limit} bytes): {backup_directory}"
-            )
             break
+        if path in kept_paths:
+            continue
+        logging.info(f"Removing oldest backup: {path}")
+        total_size -= path.stat().st_size
+        path.unlink()
 
-        if total_size > size_limit:
-            oldest_backup = min(old_backup_paths, key=get_datetime_from_file_path)
-            logging.info(f"Removing oldest backup: {oldest_backup}")
-            oldest_backup.unlink()
+    if total_size <= size_limit:
+        logging.debug(
+            f"Backup size limit satisfied ({total_size} / "
+            f"{size_limit} bytes): {backup_directory}"
+        )
+    else:
+        logging.warning(
+            f"Only the newest {MIN_BACKUPS_PER_FILE} backups of each file are left, "
+            f"size limit of {size_limit} bytes could not be reached: {backup_directory}"
+        )
+
+
+def _get_backup_suffix(path: Path) -> str:
+    for suffix in BACKUP_SUFFIXES:
+        if path.name.endswith(suffix):
+            return suffix
+    raise ValueError(f"File {path} does not end with .json or .json.enc")
 
 
 def contains_timestamp(path: Path, suffix: str) -> bool:
@@ -124,7 +144,6 @@ def get_datetime_from_file_path(path: Path) -> datetime:
     elif path.name.endswith(".log"):
         suffix = ".log"
     else:
-        # BUG: ValueError raised for legitimate log files
         raise ValueError(f"File {path} does not end with .json, .json.enc or .log")
 
     stem = str(path).removesuffix(suffix)

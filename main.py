@@ -47,7 +47,10 @@ from src.utilities import constants
 from src.utilities.logging_utils import remove_old_logs, setup_logging
 from src.views import colors
 from src.views.main_view import MainView
-from src.views.utilities.handle_exception import handle_uncaught_exception
+from src.views.utilities.handle_exception import (
+    display_error_message,
+    handle_uncaught_exception,
+)
 
 
 def main() -> None:
@@ -62,7 +65,7 @@ def main() -> None:
     constants.set_app_root_path(Path(__file__).resolve().parent)
 
     setup_logging()
-    initialize_user_settings()
+    damaged_settings_path = initialize_user_settings()
     remove_old_logs()  # must occur after setting init, as settings include log limits
 
     logging.debug("Creating QApplication")
@@ -101,6 +104,14 @@ def main() -> None:
 
     app.processEvents()  # draw MainView so WelcomeDialog can be properly centered
 
+    if damaged_settings_path is not None:
+        display_error_message(
+            "The settings could not be read, so Kapytal uses default settings. "
+            "Please check them in Settings, especially the backup directories.\n\n"
+            f"The damaged file was kept: {damaged_settings_path}",
+            title="Warning",
+        )
+
     if user_settings.settings.check_for_updates_on_startup:
         logging.debug("Checking for updates")
         main_presenter.check_for_updates()
@@ -112,15 +123,12 @@ def main() -> None:
     app.exec()
 
 
-def initialize_user_settings() -> None:
+def initialize_user_settings() -> Path | None:
+    """Returns the path of the settings file if it is damaged."""
+
     user_settings.set_json_decoder(CustomJSONDecoder)
     user_settings.set_json_encoder(CustomJSONEncoder)
-    if constants.settings_path.exists():
-        user_settings.load()
-    else:
-        Path.mkdir(constants.backups_directory, parents=True, exist_ok=True)
-        user_settings.settings.backup_paths = [constants.backups_directory]
-        user_settings.save()
+    return user_settings.initialize()
 
 
 def get_qt_locale() -> QLocale:

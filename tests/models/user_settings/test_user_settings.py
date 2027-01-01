@@ -67,3 +67,50 @@ def test_user_settings_set_path_save_load() -> None:
     assert constants.settings_path.exists()
     assert loaded is not saved
     assert loaded.serialize() == saved.serialize()
+
+
+@pytest.mark.parametrize(
+    "text", ["", "{", "[]", "{}", '{"datatype": "UserSettings"}', "\0\0\0"]
+)
+def test_damaged_settings(text: str) -> None:
+    """The app starts with default settings, and the damaged file is kept."""
+
+    user_settings.set_json_encoder(CustomJSONEncoder)
+    user_settings.set_json_decoder(CustomJSONDecoder)
+    path = constants.settings_path
+    path.write_text(text)
+
+    damaged_path = user_settings.initialize()
+
+    assert damaged_path is not None
+    assert damaged_path.parent == path.parent
+    assert damaged_path.read_text() == text
+    assert user_settings.settings.backup_paths == (constants.backups_directory,)
+    assert user_settings.initialize() is None  # the next start is normal
+    assert user_settings.settings.backup_paths == (constants.backups_directory,)
+
+
+def test_unreadable_settings(monkeypatch: pytest.MonkeyPatch) -> None:
+    """If the file cannot be moved either, it is not overwritten."""
+
+    user_settings.set_json_encoder(CustomJSONEncoder)
+    user_settings.set_json_decoder(CustomJSONDecoder)
+    path = constants.settings_path
+    path.write_text("damaged")
+
+    def refuse(*_: Any) -> None:
+        raise PermissionError
+
+    monkeypatch.setattr(type(path), "replace", refuse)
+    assert user_settings.initialize() == path
+    assert path.read_text() == "damaged"
+
+
+def test_first_start() -> None:
+    """Default settings are saved if there are none yet."""
+
+    user_settings.set_json_encoder(CustomJSONEncoder)
+    user_settings.set_json_decoder(CustomJSONDecoder)
+    assert user_settings.initialize() is None
+    assert constants.settings_path.exists()
+    assert constants.backups_directory.is_dir()
