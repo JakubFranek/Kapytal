@@ -1,6 +1,7 @@
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import requests
 from src.models.user_settings import user_settings
@@ -49,9 +50,10 @@ def get_latest_quote(
             f"No data found for ticker '{ticker_code}'."
         ) from exception
 
-    date_ = datetime.fromtimestamp(timestamp, tz=user_settings.settings.time_zone)
+    meta = result.get("meta") or {}
+    date_ = datetime.fromtimestamp(timestamp, tz=_get_time_zone(meta))
     quote = _convert_to_decimal(close)
-    quoted_in = (result.get("meta") or {}).get("currency")
+    quoted_in = meta.get("currency")
     if quoted_in in MINOR_UNITS:
         quoted_in = MINOR_UNITS[quoted_in]
         quote /= 100
@@ -61,6 +63,16 @@ def get_latest_quote(
             f"{quoted_in or 'an unknown currency'}, not in {currency_code}."
         )
     return date_.date(), quote
+
+
+def _get_time_zone(meta: dict[str, Any]) -> ZoneInfo:
+    """Returns the time zone of the exchange, or the one from the settings if the
+    exchange has none or an unknown one."""
+
+    try:
+        return ZoneInfo(meta["exchangeTimezoneName"])
+    except KeyError, TypeError, ValueError:
+        return user_settings.settings.time_zone
 
 
 def _convert_to_decimal(quote: float) -> Decimal:

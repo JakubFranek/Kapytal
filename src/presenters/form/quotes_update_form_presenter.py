@@ -9,7 +9,6 @@ from src.models.model_objects.security_objects import Security
 from src.models.online_quotes.functions import QuoteUpdateError, get_latest_quote
 from src.models.user_settings import user_settings
 from src.presenters.utilities.event import Event
-from src.presenters.utilities.handle_exception import handle_exception
 from src.view_models.quotes_update_table_model import QuotesUpdateTableModel
 from src.views.dialogs.busy_dialog import (
     create_multi_step_busy_indicator,
@@ -102,6 +101,7 @@ class QuotesUpdateFormPresenter:
         for index, item in enumerate(checked_items):
             data = (item, "Fetching...", "Fetching...")
             self._model.load_single_data(data)
+            self._quotes.pop(str(item), None)
             if isinstance(item, ExchangeRate):
                 self._download_exchange_rate_quote(item)
             elif isinstance(item, Security):
@@ -119,13 +119,14 @@ class QuotesUpdateFormPresenter:
                 f"Downloaded {security.symbol} quote: "
                 f"{price.to_str_normalized()} on {date_}"
             )
-        except QuoteUpdateError as exception:
-            self._failed_quotes.append(str(exception))
+        except Exception as exception:
+            logging.exception(f"Download of {security.symbol} quote failed")
+            is_explained = isinstance(exception, QuoteUpdateError)
+            self._failed_quotes.append(
+                str(exception) if is_explained else security.symbol
+            )
             data = (security, "Error!", "Error!")
             self._model.load_single_data(data)
-            return
-        except Exception as exception:
-            handle_exception(exception)
             return
 
         data = (
@@ -153,13 +154,11 @@ class QuotesUpdateFormPresenter:
                     + exchange_rate.secondary_currency.code
                 )
                 date_, rate = get_latest_quote(exchange_rate_ticker)
-            except QuoteUpdateError:
+            except Exception:
+                logging.exception(f"Download of {exchange_rate} quote failed")
                 self._failed_quotes.append(str(exchange_rate))
                 data = (exchange_rate, "Error!", "Error!")
                 self._model.load_single_data(data)
-                return
-            except Exception as exception:
-                handle_exception(exception)
                 return
 
         data = (
@@ -206,12 +205,13 @@ class QuotesUpdateFormPresenter:
                         f"- {item}: {value:n} on "
                         f"{date_.strftime(user_settings.settings.general_date_format)}\n"
                     )
+                del self._quotes[str(item)]
             except KeyError:
                 pass
-        self._view.set_button_state(download=True, save=False)
+        self._update_button_states()
         self.event_data_changed()
         logging.info("Downloaded quotes saved")
-        self._unsaved_quotes = False
+        self._unsaved_quotes = len(self._quotes) > 0
         show_info_box(self._view, text.strip(), "Quotes saved")
         self._view.close()
 
@@ -237,7 +237,7 @@ class QuotesUpdateFormPresenter:
         if ask_yes_no_question(
             self._view,
             question=(
-                "The downloaded quotes have not been saved yet.\n"
+                "Some downloaded quotes have not been saved yet.\n"
                 "Do you want to close without saving?"
             ),
             title="Close without saving?",

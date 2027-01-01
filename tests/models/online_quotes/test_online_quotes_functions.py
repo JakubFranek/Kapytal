@@ -1,6 +1,7 @@
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import pytest
 import requests
@@ -151,3 +152,44 @@ def test_get_latest_quote_without_price(
 
     with pytest.raises(QuoteUpdateError, match="'ABC'"):
         get_latest_quote("ABC")
+
+
+@pytest.mark.parametrize(
+    ("time_zone", "expected"),
+    [
+        ("Pacific/Auckland", date(2024, 1, 3)),
+        ("UTC", date(2024, 1, 2)),
+        ("America/New_York", date(2024, 1, 2)),
+        (None, date(2024, 1, 2)),
+        ("Mars/Olympus", date(2024, 1, 2)),
+    ],
+)
+def test_date_of_quote_uses_time_zone_of_exchange(
+    monkeypatch: pytest.MonkeyPatch, time_zone: str | None, expected: date
+) -> None:
+    """The date is the one at the exchange. The time zone from the settings is used only
+    if the one of the exchange is missing or unknown."""
+
+    monkeypatch.setattr(user_settings.settings, "_time_zone", ZoneInfo("Europe/Prague"))
+    result = _result(1.5)[0]
+    result["timestamp"] = [int(datetime(2024, 1, 2, 22, tzinfo=UTC).timestamp())]
+    result["meta"] = {"exchangeTimezoneName": time_zone}
+    _set_response(monkeypatch, _chart([result]))
+
+    assert get_latest_quote("ABC")[0] == expected
+
+
+def test_date_of_quote_does_not_use_time_zone_of_user(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A user in America gets the date of the exchange in London, not the day before."""
+
+    monkeypatch.setattr(
+        user_settings.settings, "_time_zone", ZoneInfo("America/Los_Angeles")
+    )
+    result = _result(1.5)[0]
+    result["timestamp"] = [int(datetime(2024, 1, 2, 1, tzinfo=UTC).timestamp())]
+    result["meta"] = {"exchangeTimezoneName": "Europe/London"}
+    _set_response(monkeypatch, _chart([result]))
+
+    assert get_latest_quote("ABC")[0] == date(2024, 1, 2)
