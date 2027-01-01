@@ -1,4 +1,5 @@
 import logging
+import math
 from datetime import date, datetime
 from decimal import Decimal
 from enum import Enum, auto
@@ -573,6 +574,7 @@ class CashTransactionDialog(CustomDialog, Ui_CashTransactionDialog):
         self.add_row_widget = AddAttributeRowWidget(self)
         self.add_row_widget.signal_add_row.connect(self._add_split_tag_row)
         self.split_tags_vertical_layout.addWidget(self.add_row_widget)
+        self._update_split_tag_buttons()
         self._set_tab_order()
 
     def _add_split_tag_row(self) -> None:
@@ -590,6 +592,7 @@ class CashTransactionDialog(CustomDialog, Ui_CashTransactionDialog):
         index = self.split_tags_vertical_layout.count() - 1
         self.split_tags_vertical_layout.insertWidget(index, row)
         row.signal_remove_row.connect(self._remove_split_tag_row)
+        self._update_split_tag_buttons()
         self._set_tab_order()
 
     def _remove_split_tag_row(self, removed_row: SplitTagRowWidget) -> None:
@@ -610,7 +613,15 @@ class CashTransactionDialog(CustomDialog, Ui_CashTransactionDialog):
         self.split_tags_vertical_layout.removeWidget(removed_row)
         self._tag_rows.remove(removed_row)
         removed_row.deleteLater()
+        self._update_split_tag_buttons()
         self._set_tab_order()
+
+    def _update_split_tag_buttons(self) -> None:
+        """The button of the only row keeps the Tag and gives it the full amount."""
+
+        text = "Undo split" if len(self._tag_rows) == 1 else "Remove"
+        for row in self._tag_rows:
+            row.actionRemove_Row.setText(text)
 
     def _reset_tag_rows(self) -> None:
         self.formLayout.removeRow(7)
@@ -647,20 +658,28 @@ class CashTransactionDialog(CustomDialog, Ui_CashTransactionDialog):
             return
 
         for row, old_amount in zip(rows, old_amounts, strict=True):
-            row.amount = new_total * old_amount / old_total
+            row.amount = self._round_down(new_total * old_amount / old_total)
         rows[0].amount += new_total - sum(row.amount for row in rows)
 
     def _equalize_split_category_amounts(self) -> None:
         no_of_rows = len(self._category_rows)
         if self.amount is None:
             raise ValueError("Expected Decimal, received None.")
-        portion = self.amount / no_of_rows
+        portion = self._round_down(self.amount / no_of_rows)
         for row in self._category_rows:
             row.amount = portion
 
         row_sum = sum(row.amount for row in self._category_rows)
         difference = self.amount - row_sum
         self._category_rows[0].amount += difference
+
+    def _round_down(self, amount: Decimal) -> Decimal:
+        """Used if an amount is split, so that the rows cannot exceed the total. The
+        first row gets the rest."""
+
+        return Decimal(math.floor(amount.scaleb(self._decimals))).scaleb(
+            -self._decimals
+        )
 
     def _amount_changed(self) -> None:
         new_amount = self.amount
@@ -697,8 +716,10 @@ class CashTransactionDialog(CustomDialog, Ui_CashTransactionDialog):
     def _split_category_amount_changed(self, row: SplitCategoryRowWidget) -> None:
         no_of_rows = len(self._category_rows)
 
-        if row not in self._fixed_split_category_rows:
-            self._fixed_split_category_rows.append(row)
+        # The rows edited last are at the end and keep their amount
+        if row in self._fixed_split_category_rows:
+            self._fixed_split_category_rows.remove(row)
+        self._fixed_split_category_rows.append(row)
         if len(self._fixed_split_category_rows) == no_of_rows:
             self._fixed_split_category_rows.pop(0)
 
@@ -708,7 +729,7 @@ class CashTransactionDialog(CustomDialog, Ui_CashTransactionDialog):
         remaining_amount = self.amount - sum(
             row.amount for row in self._fixed_split_category_rows
         )
-        adjust_amounts = remaining_amount / no_of_adjusted_rows
+        adjust_amounts = self._round_down(remaining_amount / no_of_adjusted_rows)
 
         adjustable_rows = [
             row

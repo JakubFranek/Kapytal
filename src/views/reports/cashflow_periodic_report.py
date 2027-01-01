@@ -115,7 +115,9 @@ class CashFlowPeriodicReport(CustomWidget, Ui_CashFlowPeriodicReport):
                 Qt.ToolButtonStyle.ToolButtonTextBesideIcon
             )
         else:
-            self.actionRecalculate_Report.setIcon(Qt.ToolButtonStyle.ToolButtonIconOnly)
+            self.recalculateReportToolButton.setToolButtonStyle(
+                Qt.ToolButtonStyle.ToolButtonIconOnly
+            )
 
     def set_show_transactions_action_state(self, *, enable: bool) -> None:
         self.actionShow_Transactions.setEnabled(enable)

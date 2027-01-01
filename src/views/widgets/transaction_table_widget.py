@@ -414,6 +414,7 @@ class TransactionTableWidget(QWidget, Ui_TransactionTableWidget):
         for target_index, logical_index in enumerate(column_order):
             current_index = header.visualIndex(logical_index)
             header.moveSection(current_index, target_index)
+        self.actionSave_Column_Order.setEnabled(False)
 
     def _header_section_moved(
         self,

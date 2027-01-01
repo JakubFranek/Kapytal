@@ -277,3 +277,26 @@ def test_selected_amount_after_edit(
     presenter._data_changed([transaction.uuid])
 
     amounts.assert_called_with(1, "-7.00 CZK")
+
+
+def test_save_column_order_is_enabled_only_after_a_change(
+    presenter: TransactionsPresenter, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """After the saved order of columns is loaded, there is nothing to save."""
+
+    view = presenter._view
+    header = view.tableView.horizontalHeader()
+    order = view.get_column_order()
+    order.reverse()
+    monkeypatch.setattr(
+        user_settings.settings, "_transaction_table_column_order", order
+    )
+
+    presenter._load_column_order()
+
+    assert view.get_column_order() == order
+    assert not view.actionSave_Column_Order.isEnabled()
+    header.moveSection(0, 1)
+    assert view.actionSave_Column_Order.isEnabled()
+    presenter._load_column_order()
+    assert not view.actionSave_Column_Order.isEnabled()

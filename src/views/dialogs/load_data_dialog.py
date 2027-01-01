@@ -28,9 +28,10 @@ class LoadDataDialog(CustomDialog, Ui_LoadDataDialog):
         self.pathToolButton.setDefaultAction(self.actionSelect_File)
         self.buttonBox.clicked.connect(self._handle_button_box_click)
 
-    def _select_file(self) -> str:
+    def _select_file(self) -> None:
         path = QFileDialog.getOpenFileName(self, filter="CSV file (*.csv)")[0]
-        self.pathLineEdit.setText(path)
+        if path:  # empty if the user cancels
+            self.pathLineEdit.setText(path)
 
     @property
     def path(self) -> str:
