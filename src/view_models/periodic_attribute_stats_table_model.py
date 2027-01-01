@@ -150,7 +150,8 @@ class PeriodicAttributeStatsTableModel(QAbstractTableModel):
         if role == Qt.ItemDataRole.DisplayRole:
             return self._get_display_role_data(row, column)
         if role == Qt.ItemDataRole.UserRole:
-            return float(self._rows[row][column].value)
+            value = self._rows[row][column].value
+            return float("-inf") if value.is_nan() else float(value)
         if role == Qt.ItemDataRole.UserRole + 1:
             return self._row_headers[row]
         if role == Qt.ItemDataRole.TextAlignmentRole:
@@ -169,6 +170,8 @@ class PeriodicAttributeStatsTableModel(QAbstractTableModel):
         return prefix + f"{self._rows[row][column].value:n}"
 
     def _get_foreground_role_data(self, amount: Decimal) -> QBrush | None:
+        if amount.is_nan():
+            return colors.get_gray_brush()
         if amount > 0:
             return colors.get_green_brush()
         if amount < 0:

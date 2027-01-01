@@ -2,7 +2,6 @@ from datetime import datetime
 from typing import Any
 from unittest.mock import Mock
 
-import pytest
 from PyQt6.QtCore import QModelIndex, QSortFilterProxyModel, Qt
 from PyQt6.QtWidgets import QTreeView, QWidget
 from src.models.model_objects.security_objects import SecurityTransactionType
@@ -151,7 +150,6 @@ def test_average_buy_price_of_sold_shares(record_keeper: RecordKeeper) -> None:
     assert sort_data == [lowest, 10.0, 10.0, lowest, lowest]
 
 
-@pytest.mark.xfail(strict=True, reason="02-B20")
 def test_realized_return_of_total(record_keeper: RecordKeeper) -> None:
     """A total of one security has the same return as the security: 2 EUR from 20 EUR
     of sold shares and dividends of 4 EUR from 100 EUR of bought shares."""
@@ -160,7 +158,6 @@ def test_realized_return_of_total(record_keeper: RecordKeeper) -> None:
     assert returns == ["14.00 %", "14.00 %", "14.00 %", "0.00 %", "14.00 %"]
 
 
-@pytest.mark.xfail(strict=True, reason="03-B8")
 def test_show_dividend_amounts(record_keeper: RecordKeeper) -> None:
     """The columns are shown if there is a dividend."""
 

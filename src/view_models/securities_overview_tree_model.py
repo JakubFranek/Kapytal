@@ -557,14 +557,12 @@ class SecuritiesOverviewTreeModel(QAbstractItemModel):
         self.endResetModel()
 
     def show_dividend_amounts(self) -> bool:
-        for stats in self._data:
-            if (
-                isinstance(stats, SecurityStats)
-                and stats.amount_avg_dividend_native is not None
-                and stats.amount_avg_dividend_native.value_normalized != 0
-            ):
-                return True
-        return False
+        return any(
+            not stats.amount_avg_dividend_native.is_nan()
+            and stats.amount_avg_dividend_native.value_normalized != 0
+            for total in self._data
+            for stats in total.security_stats
+        )
 
 
 def _get_brush_color_from_number(

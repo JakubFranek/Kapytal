@@ -152,15 +152,6 @@ EXPECTED_MESSAGES = {
         if "tag" not in signal  # tag amounts keep the currency of their transaction
     },
 }
-# Amounts are unknown (NaN) in these files, and comparing NaN raises an exception
-UNKNOWN_AMOUNT_BUGS = [
-    ("exchange rate without data", "signal_net_worth_asset_type_report"),
-    ("exchange rate without data", "signal_payee_monthly_report"),
-    ("exchange rate without data", "signal_payee_annual_report"),
-    ("exchange rate without data", "signal_category_monthly_report"),
-    ("exchange rate without data", "signal_category_annual_report"),
-    ("security without price", "signal_net_worth_asset_type_report"),
-]
 
 
 @pytest.fixture
@@ -223,8 +214,6 @@ def test_open_forms_and_reports(
     windows = FORMS | REPORTS
 
     for signal, window in windows.items():
-        if (file, signal) in UNKNOWN_AMOUNT_BUGS:
-            continue
         messages.clear()
 
         opened = _open(qtbot, view, signal)
@@ -234,26 +223,6 @@ def test_open_forms_and_reports(
         assert (signal, len(messages)) == (signal, 0 if message is None else 1)
         if message is not None:
             assert message in messages[0], signal
-
-
-@pytest.mark.xfail(strict=True, reason="04-B16")
-@pytest.mark.parametrize(("file", "signal"), UNKNOWN_AMOUNT_BUGS)
-def test_open_report_with_unknown_amounts(
-    qtbot: QtBot,
-    load_file: Callable[[str], MainPresenter],
-    messages: list[str],
-    file: str,
-    signal: str,
-) -> None:
-    """An amount without a known exchange rate or price must not stop the report. When
-    fixed, remove this test and the list, as test_open_forms_and_reports covers it."""
-
-    view = load_file(file)._view
-
-    opened = _open(qtbot, view, signal)
-
-    assert messages == []
-    assert opened == [REPORTS[signal]]
 
 
 @pytest.mark.parametrize("file", FILES)

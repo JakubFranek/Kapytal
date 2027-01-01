@@ -429,21 +429,22 @@ def _create_asset_node(
         node.set_short_label(stats.short_name)
     children: list[SunburstNode] = []
     if stats.children:
-        if any(child.amount_base.value_rounded < 0 for child in stats.children):
-            balance = float(
-                sum(child.amount_base.value_rounded for child in stats.children)
-            )
+        # unknown amounts are left out
+        amounts = [
+            child.amount_base.value_rounded
+            for child in stats.children
+            if not child.amount_base.is_nan()
+        ]
+        if any(amount < 0 for amount in amounts):
+            balance = float(sum(amounts))
         else:
             for item in stats.children:
                 child_node = _create_asset_node(item, level + 1, node)
                 children.append(child_node)
                 balance += child_node.value
     else:
-        balance = (
-            float(stats.amount_base.value_rounded)
-            if stats.amount_base.value_rounded > 0
-            else 0
-        )
+        # also 0 if the amount is unknown (NaN), as NaN > 0 is false
+        balance = max(0, float(stats.amount_base.value_rounded))
     children.sort(key=lambda x: abs(x.value), reverse=True)
     node.children = children
     node.value = balance
