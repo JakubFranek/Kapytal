@@ -458,7 +458,12 @@ class TransactionsPresenter:
             logging.debug("User cancelled Transaction(s) deletion")
             return
 
+        # refunds must be removed before the refunded transactions
+        transactions = sorted(
+            transactions, key=lambda t: not isinstance(t, RefundTransaction)
+        )
         any_deleted = False
+        n_refunded = 0
         for transaction in transactions:
             try:
                 self._record_keeper.remove_transactions((transaction.uuid,))
@@ -470,12 +475,20 @@ class TransactionsPresenter:
                 self._update_model_data()
                 self._model.post_remove_item()
                 any_deleted = True
+            except InvalidOperationError:
+                n_refunded += 1
             except Exception as exception:
                 handle_exception(exception)
         if any_deleted:
             self._update_number_of_shown_transactions()
             self._update_table_columns()
             self.event_data_changed()
+        if n_refunded:
+            display_error_message(
+                f"{n_refunded} Transaction(s) cannot be deleted, because they are "
+                "refunded. Delete the Refunds first.",
+                title="Warning",
+            )
 
     def _duplicate_transaction(self) -> None:
         transactions = self._model.get_selected_items()

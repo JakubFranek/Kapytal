@@ -39,7 +39,7 @@ class CategoryFormPresenter:
         self._initialize_models()
         self._initialize_signals()
         self._view.finalize_setup()
-        self._update_model_data_with_busy_dialog()
+        self._load_stats(self._calculate_stats())
 
     def load_record_keeper(self, record_keeper: RecordKeeper) -> None:
         self._record_keeper = record_keeper
@@ -56,10 +56,8 @@ class CategoryFormPresenter:
             self._view.show_form()
 
     def _reset_model(self) -> None:
-        try:
-            category_stats = self._calculate_stats()
-        except Exception as exception:
-            handle_exception(exception)
+        category_stats = self._try_to_calculate_stats()
+        if category_stats is None:
             return
         self._model_income.pre_reset_model()
         self._model_expense.pre_reset_model()
@@ -69,8 +67,26 @@ class CategoryFormPresenter:
         self._model_expense.post_reset_model()
         self._model_dual_purpose.post_reset_model()
 
-    def _update_model_data_with_busy_dialog(self) -> None:
-        self._load_stats(self._calculate_stats())
+    def _try_to_calculate_stats(self) -> dict[Category, CategoryStats] | None:
+        """Shows a message and returns None if the stats cannot be calculated."""
+
+        try:
+            return self._calculate_stats()
+        except Exception as exception:
+            handle_exception(exception)
+            return None
+
+    def _calculate_stats_after_change(self) -> dict[Category, CategoryStats] | None:
+        """Must be called after the data was changed, but before the model starts to
+        add, move or remove a row, because it could not finish that without the stats.
+        If they cannot be calculated, the form is closed and None is returned."""
+
+        stats = self._try_to_calculate_stats()
+        if stats is None:
+            self._view.close()
+            self.event_data_changed()
+            self._recalculate_data = True
+        return stats
 
     def _calculate_stats(self) -> dict[Category, CategoryStats]:
         relevant_transactions = (
@@ -156,11 +172,14 @@ class CategoryFormPresenter:
         new_category = self._record_keeper.get_category(path)
         index_actual = self._get_category_index(new_category)
 
+        self._dialog.close()
+        stats = self._calculate_stats_after_change()
+        if stats is None:
+            return
         model = self._get_current_model()
         model.pre_add(parent_category, index_actual)
-        self._update_model_data_with_busy_dialog()
+        self._load_stats(stats)
         model.post_add()
-        self._dialog.close()
         self.event_data_changed()
         self._recalculate_data = False
 
@@ -193,6 +212,10 @@ class CategoryFormPresenter:
 
         move = new_parent != previous_parent or new_index_actual != previous_index
 
+        self._dialog.close()
+        stats = self._calculate_stats_after_change()
+        if stats is None:
+            return
         if move:
             model.pre_move_item(
                 previous_parent=previous_parent,
@@ -200,10 +223,9 @@ class CategoryFormPresenter:
                 new_parent=new_parent,
                 new_index=new_index_actual,
             )
-        self._update_model_data_with_busy_dialog()
+        self._load_stats(stats)
         if move:
             model.post_move_item()
-        self._dialog.close()
         self._tree_selection_changed()
         self.event_data_changed()
         self._recalculate_data = False
@@ -221,8 +243,11 @@ class CategoryFormPresenter:
             handle_exception(exception)
             return
 
+        stats = self._calculate_stats_after_change()
+        if stats is None:
+            return
         model.pre_remove_item(item)
-        self._update_model_data_with_busy_dialog()
+        self._load_stats(stats)
         model.post_remove_item()
         self.event_data_changed()
         self._recalculate_data = False
