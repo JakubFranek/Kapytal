@@ -39,6 +39,7 @@ Effort: S = under half a day, M = 1-2 days, L = longer.
 | B16 | The pie chart of the payee and tag reports ignores the mouse | Confirmed (reproduced) | Medium | S |
 | B17 | Dialogs change amounts slightly if a currency or security has 14 or more decimals | Confirmed (reproduced) | Medium | S |
 | B18 | Changing the shared amount of several transactions quits the app if their only tag is split | Confirmed (reproduced) | Medium | S |
+| B19 | An uncaught exception without a traceback is neither shown nor logged | Confirmed (reproduced) | Low-Medium | S |
 
 Section 3 lists smaller bugs, section 4 performance and section 5 elegance.
 
@@ -200,6 +201,14 @@ Steps: edit several cash transactions which have the same amount and one common 
 `_amount_changed` ([cash_transaction_dialog.py:706](../../../src/views/dialogs/cash_transaction_dialog.py#L706)) enables the split button of the tag row if there is exactly one row. After splitting a single tag, this row is a `SplitTagRowWidget`, which has no such button, so it raises `AttributeError`. Categories are not affected, because they are always split into at least two rows.
 
 **Fix:** check the type of the row and not the number of rows.
+
+### B19. An uncaught exception without a traceback is neither shown nor logged
+
+**Confirmed (reproduced). Risk:** Low-Medium (hides another bug, and the app goes on). **Effort:** S. Found during step 5.6.
+
+If an overridden method returns a wrong type, for example a string from `rowCount()`, PyQt raises the `TypeError` itself, so there is no Python code to point at and the traceback is `None`. `get_exception_info` ([general.py:185](../../../src/utilities/general.py#L185)) takes the last entry of the empty traceback and raises `IndexError`. Python then prints both errors to the console, which a user of the installed app does not see.
+
+**Fix:** report the file and line as unknown if the traceback is empty.
 
 ## 3. Smaller issues
 

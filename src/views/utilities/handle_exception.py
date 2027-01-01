@@ -11,7 +11,7 @@ from src.utilities.general import get_exception_info
 def handle_uncaught_exception(
     exc_type: type[BaseException],
     exc_value: BaseException,
-    exc_traceback: TracebackType,
+    exc_traceback: TracebackType | None,
 ) -> None:
     # Ignore KeyboardInterrupt (special case)
     if issubclass(exc_type, KeyboardInterrupt):
