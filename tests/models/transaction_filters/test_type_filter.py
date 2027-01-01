@@ -18,6 +18,7 @@ from src.models.model_objects.security_objects import (
     SecurityTransfer,
 )
 from src.models.transaction_filters.base_transaction_filter import FilterMode
+from src.models.transaction_filters.transaction_filter import TransactionFilter
 from src.models.transaction_filters.type_filter import TYPE_NAME_DICT, TypeFilter
 from tests.models.test_assets.composites import (
     everything_except,
@@ -218,3 +219,15 @@ def test_filter_type_names_custom() -> None:
             type_names.append(type_.__name__)
 
     assert filter_.type_names == tuple(TYPE_NAME_DICT[type_] for type_ in filter_.types)
+
+
+def test_discard_all_types() -> None:
+    """A filter which discards all types does not let everything through."""
+
+    filter_ = TypeFilter(valid_types, FilterMode.DISCARD)
+    assert not filter_.is_all_pass
+    assert TypeFilter(valid_types, FilterMode.KEEP).is_all_pass
+
+    transaction_filter = TransactionFilter()
+    transaction_filter.set_type_filter(valid_types, FilterMode.DISCARD)
+    assert transaction_filter.filter_transactions(transaction_list) == ()

@@ -384,3 +384,13 @@ def test_get_locale_code_for_number_format(test_data: tuple[str, NumberFormat]) 
 def test_get_locale_code_for_number_format_invalid_value(format_: Any) -> None:
     with pytest.raises(ValueError, match=r"Unknown number format"):
         get_locale_codes_for_number_format(format_)
+
+
+def test_log_of_general_date_format(caplog: pytest.LogCaptureFixture) -> None:
+    """The log names the setting which was changed."""
+
+    caplog.set_level("INFO")
+    settings = UserSettings()
+    settings.general_date_format = "%Y"
+    assert "general_date_format" in caplog.text
+    assert "transaction_date_format" not in caplog.text

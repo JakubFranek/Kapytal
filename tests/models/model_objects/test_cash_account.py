@@ -125,7 +125,8 @@ def test_initial_balance_invalid_value(
 ) -> None:
     initial_balance = data.draw(cash_amounts(currency, max_value=-1))
     with pytest.raises(
-        ValueError, match=r"CashAccount.initial_balance must not be negative."
+        ValueError,
+        match=r"CashAccount.initial_balance must be finite and not negative.",
     ):
         CashAccount(name, currency, initial_balance)
 
@@ -326,3 +327,12 @@ def test_parent_change_balance_update() -> None:
     assert cash_account.get_balance(currency).value_normalized == amount
     assert parent_1.get_balance(currency).value_normalized == 0
     assert parent_2.get_balance(currency).value_normalized == amount
+
+
+@pytest.mark.parametrize("value", ["NaN", "Infinity"])
+def test_initial_balance_is_not_a_number(value: str) -> None:
+    """The initial balance must be a finite number."""
+
+    currency = Currency("CZK", 2)
+    with pytest.raises(ValueError, match="initial_balance"):
+        CashAccount("Cash", currency, CashAmount(value, currency))

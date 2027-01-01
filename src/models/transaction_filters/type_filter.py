@@ -100,7 +100,9 @@ class TypeFilter(BaseTransactionFilter):
 
     @property
     def is_all_pass(self) -> bool:
-        return self._mode == FilterMode.OFF or self._types == TYPE_FROZENSET
+        return self._mode == FilterMode.OFF or (
+            self._mode == FilterMode.KEEP and self._types == TYPE_FROZENSET
+        )
 
     def __repr__(self) -> str:
         return f"TypeFilter(types={self.type_names}, mode={self._mode.name})"

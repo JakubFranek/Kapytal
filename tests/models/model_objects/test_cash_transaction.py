@@ -508,7 +508,7 @@ def test_category_amount_pairs_invalid_amount_value(
     tup = ((category, amount),)
     with pytest.raises(
         ValueError,
-        match=r"must be a positive CashAmount.",
+        match=r"must be a positive and finite CashAmount.",
     ):
         transaction.set_attributes(category_amount_pairs=tup)
 
@@ -854,3 +854,75 @@ def test_change_datetime_refunded(
         ValueError, match=r"The datetime_ of a refunded CashTransaction must"
     ):
         transaction.set_attributes(datetime_=wrong_datetime)
+
+
+def _get_transaction_with_tags() -> CashTransaction:
+    """Has the amount of 100, one Tag with the full amount and one split Tag."""
+
+    currency = Currency("CZK", 2)
+    return CashTransaction(
+        description="",
+        datetime_=datetime.now(user_settings.settings.time_zone),
+        type_=CashTransactionType.EXPENSE,
+        account=CashAccount("Cash", currency, currency.zero_amount),
+        payee=Attribute("Payee", AttributeType.PAYEE),
+        category_amount_pairs=[
+            (Category("Food", CategoryType.EXPENSE), CashAmount(100, currency))
+        ],
+        tag_amount_pairs=[
+            (Attribute("full", AttributeType.TAG), CashAmount(100, currency)),
+            (Attribute("split", AttributeType.TAG), CashAmount(40, currency)),
+        ],
+    )
+
+
+@pytest.mark.parametrize("amount", [50, 200])
+@pytest.mark.parametrize("are_tags_provided", [False, True])
+def test_full_tags_follow_the_amount(amount: int, *, are_tags_provided: bool) -> None:
+    """If the amount is edited and no Tag amounts are provided, Tags with the full
+    amount keep the full amount, and split Tags are not changed."""
+
+    transaction = _get_transaction_with_tags()
+    category = transaction.category_amount_pairs[0][0]
+    new_amount = CashAmount(amount, transaction.currency)
+    new_tag = Attribute("new", AttributeType.TAG)
+    tag_amount_pairs = [(tag, None) for tag, _ in transaction.tag_amount_pairs]
+    tag_amount_pairs.append((new_tag, None))
+
+    transaction.set_attributes(
+        category_amount_pairs=[(category, new_amount)],
+        tag_amount_pairs=tag_amount_pairs if are_tags_provided else None,
+    )
+
+    amounts = {tag.name: amount for tag, amount in transaction.tag_amount_pairs}
+    assert amounts["full"] == new_amount
+    assert amounts["split"] == CashAmount(40, transaction.currency)
+    if are_tags_provided:
+        assert amounts["new"] == new_amount
+
+
+@pytest.mark.parametrize("are_tags_provided", [False, True])
+def test_split_tags_must_not_exceed_the_new_amount(*, are_tags_provided: bool) -> None:
+    """An amount lower than the amount of a split Tag is refused."""
+
+    transaction = _get_transaction_with_tags()
+    category = transaction.category_amount_pairs[0][0]
+    pairs = [(tag, None) for tag, _ in transaction.tag_amount_pairs]
+
+    with pytest.raises(ValueError, match="does not exceed"):
+        transaction.set_attributes(
+            category_amount_pairs=[(category, CashAmount(30, transaction.currency))],
+            tag_amount_pairs=pairs if are_tags_provided else None,
+        )
+
+
+@pytest.mark.parametrize("value", ["NaN", "Infinity"])
+def test_amount_is_not_a_number(value: str) -> None:
+    """The amount of a CashTransaction must be a finite number."""
+
+    transaction = _get_transaction_with_tags()
+    category = transaction.category_amount_pairs[0][0]
+    with pytest.raises(ValueError, match="positive"):
+        transaction.set_attributes(
+            category_amount_pairs=[(category, CashAmount(value, transaction.currency))]
+        )

@@ -38,8 +38,10 @@ class Attribute(NameMixin):
     ALLOW_SLASH = True
     ALLOW_TOTAL = False
 
-    def __init__(self, name: str, type_: AttributeType) -> None:
-        super().__init__(name=name)
+    def __init__(
+        self, name: str, type_: AttributeType, *, allow_total: bool = False
+    ) -> None:
+        super().__init__(name=name, allow_total=allow_total)
 
         if not isinstance(type_, AttributeType):
             raise TypeError("Attribute.type_ must be an AttributeType.")
@@ -71,9 +73,14 @@ class Category(NameMixin, UUIDMixin):
     ALLOW_TOTAL = False
 
     def __init__(
-        self, name: str, type_: CategoryType, parent: Category | None = None
+        self,
+        name: str,
+        type_: CategoryType,
+        parent: Category | None = None,
+        *,
+        allow_total: bool = False,
     ) -> None:
-        super().__init__(name)
+        super().__init__(name, allow_total=allow_total)
 
         if not isinstance(type_, CategoryType):
             raise TypeError("Category.type_ must be a CategoryType.")
@@ -202,7 +209,7 @@ class Category(NameMixin, UUIDMixin):
         path: str = data["path"]
         parent_path, _, name = path.rpartition("/")
         type_ = CategoryType[data["type"]]
-        obj = cls(name, type_)
+        obj = cls(name, type_, allow_total=True)
         if parent_path:
             obj.parent = categories[parent_path]
         return obj

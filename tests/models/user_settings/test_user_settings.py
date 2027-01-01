@@ -114,3 +114,14 @@ def test_first_start() -> None:
     assert user_settings.initialize() is None
     assert constants.settings_path.exists()
     assert constants.backups_directory.is_dir()
+
+
+def test_user_settings_set_wrong_class() -> None:
+    """Classes which are not an encoder or a decoder are refused."""
+
+    encoder: Any = json.JSONEncoder
+    decoder: Any = json.JSONDecoder
+    with pytest.raises(TypeError, match="JSONEncoder"):
+        user_settings.set_json_encoder(decoder)
+    with pytest.raises(TypeError, match="JSONDecoder"):
+        user_settings.set_json_decoder(encoder)

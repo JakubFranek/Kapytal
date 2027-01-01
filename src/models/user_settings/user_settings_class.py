@@ -186,7 +186,7 @@ class UserSettings(JSONSerializableMixin):
             return
 
         logging.info(
-            "Changing UserSettings.transaction_date_format from "
+            "Changing UserSettings.general_date_format from "
             f"{self._general_date_format} to {value}"
         )
         self._general_date_format = value
@@ -348,17 +348,26 @@ class UserSettings(JSONSerializableMixin):
         else:
             number_format = NumberFormat.SEP_NONE_DECIMAL_POINT
 
-        exchange_rate_decimals: int = data.get("exchange_rate_decimals", 9)
-        amount_per_share_decimals: int = data.get("amount_per_share_decimals", 9)
+        exchange_rate_decimals: int = data.get("exchange_rate_decimals", 4)
+        amount_per_share_decimals: int = data.get("amount_per_share_decimals", 4)
 
         check_for_updates_on_startup: bool = data.get(
             "check_for_updates_on_startup", True
         )
 
-        transaction_table_column_order: tuple[TransactionTableColumn, ...] = tuple(
+        # Columns may have been added or removed since the settings were saved
+        column_names: list[str] = data.get("transaction_table_column_order", [])
+        transaction_table_column_order = [
             TransactionTableColumn[name]
-            for name in data.get("transaction_table_column_order", ())
-        )
+            for name in column_names
+            if name in TransactionTableColumn.__members__
+        ]
+        if transaction_table_column_order:
+            transaction_table_column_order += [
+                column
+                for column in TransactionTableColumn
+                if column not in transaction_table_column_order
+            ]
 
         obj = UserSettings()
         obj._time_zone = time_zone
@@ -371,7 +380,7 @@ class UserSettings(JSONSerializableMixin):
         obj._exchange_rate_decimals = exchange_rate_decimals
         obj._amount_per_share_decimals = amount_per_share_decimals
         obj._check_for_updates_on_startup = check_for_updates_on_startup
-        obj._transaction_table_column_order = transaction_table_column_order
+        obj._transaction_table_column_order = tuple(transaction_table_column_order)
 
         return obj
 

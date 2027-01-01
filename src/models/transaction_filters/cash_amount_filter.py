@@ -74,7 +74,7 @@ class CashAmountFilter(BaseTransactionFilter):
         return self.members == other.members
 
     def __hash__(self) -> int:
-        return hash(self.members)
+        return super().__hash__()
 
     def _keep_in_keep_mode(self, transaction: Transaction) -> bool:
         if not isinstance(transaction, CashRelatedTransaction):

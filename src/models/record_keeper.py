@@ -324,7 +324,7 @@ class RecordKeeper:
         self._set_account_item_index(account, index)
         self._accounts.append(account)
         self._cash_accounts.append(account)
-        self._cash_accounts.sort(key=lambda account: account.path.lower())
+        self._sort_accounts()
 
     def add_security_account(self, path: str, index: int | None = None) -> None:
         parent_path, _, name = path.rpartition("/")
@@ -334,7 +334,7 @@ class RecordKeeper:
         self._set_account_item_index(account, index)
         self._accounts.append(account)
         self._security_accounts.append(account)
-        self._security_accounts.sort(key=lambda account: account.path.lower())
+        self._sort_accounts()
 
     def add_cash_transaction(
         self,
@@ -1084,7 +1084,7 @@ class RecordKeeper:
         self._edit_account_item_parent(
             item=edited_account, new_parent=new_parent, index=index
         )
-        self._cash_accounts.sort(key=lambda account: account.path.lower())
+        self._sort_accounts()
 
     def edit_security_account(
         self, current_path: str, new_path: str, index: int | None = None
@@ -1098,7 +1098,7 @@ class RecordKeeper:
         self._edit_account_item_parent(
             item=edited_account, new_parent=new_parent, index=index
         )
-        self._security_accounts.sort(key=lambda account: account.path.lower())
+        self._sort_accounts()
 
     def edit_account_group(
         self, current_path: str, new_path: str, index: int | None = None
@@ -1125,6 +1125,11 @@ class RecordKeeper:
         self._edit_account_item_parent(
             item=edited_account_group, new_parent=new_parent, index=index
         )
+        self._sort_accounts()
+
+    def _sort_accounts(self) -> None:
+        self._cash_accounts.sort(key=lambda account: account.path.lower())
+        self._security_accounts.sort(key=lambda account: account.path.lower())
 
     def add_tags_to_transactions(
         self, transaction_uuids: Collection[UUID], tag_names: Collection[str]
@@ -1655,6 +1660,7 @@ class RecordKeeper:
             for account in accounts.values()
             if isinstance(account, SecurityAccount)
         ]
+        obj._sort_accounts()
 
         RecordKeeper._restore_child_order(
             [
@@ -1670,9 +1676,15 @@ class RecordKeeper:
             accounts,
         )
 
-        obj._payees = [Attribute(name, AttributeType.PAYEE) for name in data["payees"]]
+        obj._payees = [
+            Attribute(name, AttributeType.PAYEE, allow_total=True)
+            for name in data["payees"]
+        ]
         payees: dict[str, Attribute] = {payee.name: payee for payee in obj._payees}
-        obj._tags = [Attribute(name, AttributeType.TAG) for name in data["tags"]]
+        obj._tags = [
+            Attribute(name, AttributeType.TAG, allow_total=True)
+            for name in data["tags"]
+        ]
         tags: dict[str, Attribute] = {tag.name: tag for tag in obj._tags}
 
         categories = RecordKeeper._deserialize_categories(data["categories"])

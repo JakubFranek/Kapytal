@@ -575,7 +575,8 @@ def test_set_attributes_invalid_amount_value(data: st.DataObject) -> None:
         )
     )
     with pytest.raises(
-        ValueError, match=r"SecurityTransaction amounts must not be negative."
+        ValueError,
+        match=r"SecurityTransaction amounts must be finite and not negative.",
     ):
         transaction.set_attributes(amount_per_share=amount)
 
@@ -720,3 +721,22 @@ def test_get_amount_for_tag_dividend() -> None:
 
     amount = transaction.get_amount_for_tag(tag)
     assert amount == transaction.amount
+
+
+@pytest.mark.parametrize("value", ["NaN", "Infinity"])
+def test_amount_is_not_a_number(value: str) -> None:
+    """The price of a SecurityTransaction must be a finite number."""
+
+    currency = Currency("CZK", 2)
+    transaction = SecurityTransaction(
+        description="",
+        datetime_=datetime.now(user_settings.settings.time_zone),
+        type_=SecurityTransactionType.BUY,
+        security=Security("ACME", "", "Stock", currency, 0),
+        shares=1,
+        amount_per_share=CashAmount(1, currency),
+        security_account=SecurityAccount("Security"),
+        cash_account=CashAccount("Cash", currency, currency.zero_amount),
+    )
+    with pytest.raises(ValueError, match="amounts must"):
+        transaction.set_attributes(amount_per_share=CashAmount(value, currency))

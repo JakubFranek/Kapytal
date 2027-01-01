@@ -16,7 +16,7 @@ _json_decoder: type[json.JSONDecoder] | None = None
 def set_json_encoder(encoder: type[json.JSONEncoder]) -> None:
     global _json_encoder
 
-    if not isinstance(encoder, type(json.JSONEncoder)):
+    if not (isinstance(encoder, type) and issubclass(encoder, json.JSONEncoder)):
         raise TypeError("Parameter 'encoder' must be a type of JSONEncoder.")
 
     _json_encoder = encoder
@@ -25,7 +25,7 @@ def set_json_encoder(encoder: type[json.JSONEncoder]) -> None:
 def set_json_decoder(decoder: type[json.JSONDecoder]) -> None:
     global _json_decoder
 
-    if not isinstance(decoder, type(json.JSONEncoder)):
+    if not (isinstance(decoder, type) and issubclass(decoder, json.JSONDecoder)):
         raise TypeError("Parameter 'decoder' must be a type of JSONDecoder.")
 
     _json_decoder = decoder

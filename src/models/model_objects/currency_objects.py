@@ -421,8 +421,8 @@ class ExchangeRate:
             18,  # hard limit to 18 decimals
         )
 
-        self.event_reset_currency_caches()
         self._recalculate_rate_history_pairs = True
+        self.event_reset_currency_caches()
 
 
 @total_ordering
@@ -505,6 +505,8 @@ class CashAmount:
         return self.to_str_normalized()
 
     def __hash__(self) -> int:
+        if self._raw_value == 0:  # zero amounts of all Currencies are equal
+            return hash(self._raw_value)
         return hash((self._raw_value, self._currency))
 
     def __eq__(self, /, other: object) -> bool:
