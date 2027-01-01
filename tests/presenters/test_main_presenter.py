@@ -137,8 +137,25 @@ def test_main_window_closes_only_when_confirmed(
     confirm_close.return_value = True  # closed after the test
 
 
+def test_main_window_is_closed_before_the_app_exits(
+    presenter: MainPresenter, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """PyQt deletes the remaining objects in no fixed order when Python exits. If the
+    window is still open, this can crash the app."""
+
+    view = presenter._view
+    closed: list[bool] = []  # quit() asks all windows to close
+    monkeypatch.setattr(presenter._app, "quit", lambda: closed.append(view.close()))
+
+    view.close()  # like the X button and File > Quit
+    qtbot.waitUntil(lambda: len(closed) > 0)
+
+    assert closed == [True]
+    assert not view.isVisible()
+
+
 def test_quit_refused_by_another_window(
-    presenter: MainPresenter, monkeypatch: pytest.MonkeyPatch
+    presenter: MainPresenter, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The next attempt to quit asks again, as there may be new unsaved changes."""
 
@@ -146,7 +163,6 @@ def test_quit_refused_by_another_window(
     monkeypatch.setattr(presenter._view, "confirm_close", confirm_close)
     monkeypatch.setattr(presenter._app, "quit", Mock())  # does nothing if refused
 
-    presenter._view.close()
-    presenter._view.close()
-
-    assert confirm_close.call_count == 2
+    for count in (1, 2):
+        presenter._view.close()
+        qtbot.waitUntil(lambda count=count: confirm_close.call_count == count)
