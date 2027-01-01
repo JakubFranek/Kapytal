@@ -11,6 +11,7 @@ from src.models.user_settings.user_settings_class import (
     NumberFormat,
     get_locale_codes_for_number_format,
 )
+from src.views.main_view import MainView
 from src.views.utilities.helper_functions import (
     convert_datetime_format_to_qt,
     get_optional_decimal,
@@ -74,6 +75,37 @@ def test_read_amount_while_the_box_is_empty(qtbot: QtBot) -> None:
 
     assert spinbox.cleanText() == ""
     assert get_spinbox_value_as_decimal(spinbox) == Decimal("12.5")
+
+
+@pytest.mark.parametrize("language", ["en_US", "cs_CZ", "de_DE", "C"])
+def test_box_shows_the_number_which_is_read(qtbot: QtBot, language: str) -> None:
+    """A box stores a float, which is exact for about 15 digits. The noise after these
+    digits must not be shown, for example 1.100000000000000089 instead of 1.1."""
+
+    MainView()  # prepares the boxes
+    spinbox = QDoubleSpinBox()
+    qtbot.add_widget(spinbox)
+    qt_locale = QLocale(language)
+    spinbox.setLocale(qt_locale)
+    spinbox.setRange(-1e16, 1e16)
+    spinbox.setGroupSeparatorShown(True)
+    for number, decimals in (
+        ("1.1", 18),
+        ("0", 18),
+        ("0.000000000000000001", 18),
+        ("-1234567.89", 14),
+        ("123456789.123", 18),
+        ("1234567.89", 2),
+        ("999.995", 3),
+        ("1234", 0),
+    ):
+        spinbox.setDecimals(decimals)
+        spinbox.setValue(float(number))
+
+        text = spinbox.text().replace(qt_locale.groupSeparator(), "")
+        text = text.replace(qt_locale.decimalPoint(), ".")
+        assert text == f"{Decimal(number):.{decimals}f}"
+        assert get_spinbox_value_as_decimal(spinbox) == Decimal(number)
 
 
 def test_special_value_is_not_a_number(qtbot: QtBot) -> None:
