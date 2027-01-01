@@ -6,94 +6,92 @@ from PyQt6.QtGui import QIcon
 from src.utilities import constants
 from src.views import colors
 
-folder_open: QIcon | None = None
-folder_closed: QIcon | None = None
-security_account: QIcon | None = None
-cash_account: QIcon | None = None
-cash_account_empty: QIcon | None = None
-select_all: QIcon | None = None
-unselect_all: QIcon | None = None
-select_cash_accounts: QIcon | None = None
-select_security_accounts: QIcon | None = None
-select_this: QIcon | None = None
-income: QIcon | None = None
-expense: QIcon | None = None
-refund: QIcon | None = None
-cash_transfer: QIcon | None = None
-buy: QIcon | None = None
-sell: QIcon | None = None
-dividend: QIcon | None = None
-security_transfer: QIcon | None = None
-payee: QIcon | None = None
-split_attribute: QIcon | None = None
-base_currency: QIcon | None = None
-question: QIcon | None = None
-disk: QIcon | None = None
-disk_warning: QIcon | None = None
-disks: QIcon | None = None
-open_file: QIcon | None = None
-currency: QIcon | None = None
-quit_: QIcon | None = None
-security: QIcon | None = None
-category: QIcon | None = None
-tag: QIcon | None = None
-settings: QIcon | None = None
-about: QIcon | None = None
-account_tree: QIcon | None = None
-add_account_group: QIcon | None = None
-edit_account_group: QIcon | None = None
-exchange_rate: QIcon | None = None
-add_cash_account: QIcon | None = None
-edit_cash_account: QIcon | None = None
-add_cash_transaction: QIcon | None = None
-edit_cash_transaction: QIcon | None = None
-add_category: QIcon | None = None
-edit_category: QIcon | None = None
-add_currency: QIcon | None = None
-add_payee: QIcon | None = None
-edit_payee: QIcon | None = None
-add_security_account: QIcon | None = None
-edit_security_account: QIcon | None = None
-add_security: QIcon | None = None
-edit_security: QIcon | None = None
-set_security_price: QIcon | None = None
-magnifier: QIcon | None = None
-add_tag: QIcon | None = None
-edit_tag: QIcon | None = None
-remove_tag: QIcon | None = None
-filter_: QIcon | None = None
-filter_warning: QIcon | None = None
-expand: QIcon | None = None
-expand_below: QIcon | None = None
-collapse: QIcon | None = None
-critical: QIcon | None = None
-warning: QIcon | None = None
-add: QIcon | None = None
-edit: QIcon | None = None
-remove: QIcon | None = None
-duplicate: QIcon | None = None
-transfer: QIcon | None = None
-hourglass: QIcon | None = None
-arrow_right: QIcon | None = None
-arrow_left: QIcon | None = None
-home: QIcon | None = None
-bar_chart: QIcon | None = None
-pie_chart: QIcon | None = None
-calendar: QIcon | None = None
-document_smiley: QIcon | None = None
-document_clock: QIcon | None = None
-document_plus: QIcon | None = None
-book_question: QIcon | None = None
-table: QIcon | None = None
-percent: QIcon | None = None
-swap: QIcon | None = None
-refresh: QIcon | None = None
-clipboard_text: QIcon | None = None
-globe: QIcon | None = None
-sum_: QIcon | None = None
-securities: QIcon | None = None
-password: QIcon | None = None
-document_import: QIcon | None = None
+# Created in setup(), because this is possible only when a QApplication exists
+folder_open: QIcon
+folder_closed: QIcon
+security_account: QIcon
+cash_account: QIcon
+cash_account_empty: QIcon
+select_all: QIcon
+unselect_all: QIcon
+select_cash_accounts: QIcon
+select_security_accounts: QIcon
+select_this: QIcon
+income: QIcon
+expense: QIcon
+refund: QIcon
+cash_transfer: QIcon
+buy: QIcon
+sell: QIcon
+dividend: QIcon
+security_transfer: QIcon
+payee: QIcon
+split_attribute: QIcon
+base_currency: QIcon
+question: QIcon
+disk: QIcon
+disk_warning: QIcon
+disks: QIcon
+open_file: QIcon
+currency: QIcon
+quit_: QIcon
+security: QIcon
+category: QIcon
+tag: QIcon
+settings: QIcon
+about: QIcon
+account_tree: QIcon
+add_account_group: QIcon
+edit_account_group: QIcon
+exchange_rate: QIcon
+add_cash_account: QIcon
+edit_cash_account: QIcon
+add_cash_transaction: QIcon
+edit_cash_transaction: QIcon
+add_category: QIcon
+edit_category: QIcon
+add_currency: QIcon
+add_payee: QIcon
+edit_payee: QIcon
+add_security_account: QIcon
+edit_security_account: QIcon
+add_security: QIcon
+edit_security: QIcon
+set_security_price: QIcon
+magnifier: QIcon
+add_tag: QIcon
+edit_tag: QIcon
+remove_tag: QIcon
+filter_: QIcon
+filter_warning: QIcon
+expand: QIcon
+expand_below: QIcon
+collapse: QIcon
+add: QIcon
+edit: QIcon
+remove: QIcon
+duplicate: QIcon
+hourglass: QIcon
+arrow_right: QIcon
+arrow_left: QIcon
+home: QIcon
+bar_chart: QIcon
+pie_chart: QIcon
+calendar: QIcon
+document_smiley: QIcon
+document_clock: QIcon
+document_plus: QIcon
+book_question: QIcon
+table: QIcon
+percent: QIcon
+swap: QIcon
+refresh: QIcon
+clipboard_text: QIcon
+globe: QIcon
+sum_: QIcon
+securities: QIcon
+password: QIcon
+document_import: QIcon
 
 
 def setup() -> None:
