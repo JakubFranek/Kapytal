@@ -226,3 +226,18 @@ def test_button_of_last_split_tag_says_undo_split(
     assert row.remove_tool_button.toolTip() == "Undo split"
     row.actionRemove_Row.trigger()
     assert dialog.tag_amount_pairs == (("Food", Decimal(100)),)
+
+
+def test_changing_amount_of_several_transactions_with_one_split_tag(
+    make_dialog: Callable[[EditMode], CashTransactionDialog], qtbot: QtBot
+) -> None:
+    """The row of the only split tag stays, although it has no button for splitting."""
+
+    dialog = make_dialog(EditMode.EDIT_MULTIPLE)
+    dialog.amount = Decimal(100)
+    dialog.tag_amount_pairs = [("Food", Decimal(60))]
+
+    _type(qtbot, dialog.amountDoubleSpinBox, "200")
+
+    assert dialog.amount == 200
+    assert dialog.tag_amount_pairs == (("Food", 60),)
