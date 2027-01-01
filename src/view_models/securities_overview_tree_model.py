@@ -350,7 +350,7 @@ class SecuritiesOverviewTreeModel(QAbstractItemModel):
     def load_data(self, data: SecurityStatsData) -> None:
         self._data = data.stats
 
-    def rowCount(self, parent: QModelIndex | None = None) -> int:
+    def rowCount(self, parent: QModelIndex = QModelIndex()) -> int:
         if parent.isValid():
             if parent.column() != 0:
                 return 0
@@ -364,7 +364,7 @@ class SecuritiesOverviewTreeModel(QAbstractItemModel):
             return len(item.account_stats)
         return len(self._data)
 
-    def columnCount(self, parent: QModelIndex | None = None) -> int:
+    def columnCount(self, parent: QModelIndex = QModelIndex()) -> int:
         return (
             len(SecuritiesOverviewTreeColumn)
             if not parent.isValid() or parent.column() == 0
@@ -372,7 +372,7 @@ class SecuritiesOverviewTreeModel(QAbstractItemModel):
         )
 
     def index(
-        self, row: int, column: int, parent: QModelIndex | None = None
+        self, row: int, column: int, parent: QModelIndex = QModelIndex()
     ) -> QModelIndex:
         if not self.hasIndex(row, column, parent or QModelIndex()):
             return QModelIndex()
@@ -412,7 +412,10 @@ class SecuritiesOverviewTreeModel(QAbstractItemModel):
         return QAbstractItemModel.createIndex(self, row, 0, parent)
 
     def headerData(
-        self, section: int, orientation: Qt.Orientation, role: int = ...
+        self,
+        section: int,
+        orientation: Qt.Orientation,
+        role: int = Qt.ItemDataRole.DisplayRole,
     ) -> str | int | None:
         if role == Qt.ItemDataRole.DisplayRole:
             if orientation == Qt.Orientation.Horizontal:
@@ -425,7 +428,7 @@ class SecuritiesOverviewTreeModel(QAbstractItemModel):
         return None
 
     def data(
-        self, index: QModelIndex, role: int = ...
+        self, index: QModelIndex, role: int = Qt.ItemDataRole.DisplayRole
     ) -> str | Qt.AlignmentFlag | float | None:
         if not index.isValid():
             return None

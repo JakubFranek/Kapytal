@@ -23,7 +23,7 @@ def _get_periodic_model() -> PeriodicCategoryStatsTreeModel:
     return model
 
 
-@pytest.mark.parametrize(
+tree_models = pytest.mark.parametrize(
     "model",
     [
         AccountTreeModel(Mock(), Mock()),
@@ -36,6 +36,9 @@ def _get_periodic_model() -> PeriodicCategoryStatsTreeModel:
     ],
     ids=lambda model: type(model).__name__,
 )
+
+
+@tree_models
 def test_index_of_missing_row_is_empty(model: QAbstractItemModel) -> None:
     """Qt expects an empty index for a row which does not exist, not an exception."""
 
@@ -57,3 +60,13 @@ def test_index_of_missing_child_is_empty() -> None:
     assert model.index(0, 0, group).isValid()
     assert not model.index(1, 0, group).isValid()
     assert not model.index(-1, 0, group).isValid()
+
+
+@tree_models
+def test_parent_is_optional(model: QAbstractItemModel) -> None:
+    """The parent of top level items can be left out, as in other Qt models."""
+
+    root = QModelIndex()
+    assert model.rowCount() == model.rowCount(root)
+    assert model.columnCount() == model.columnCount(root)
+    assert model.index(0, 0) == model.index(0, 0, root)

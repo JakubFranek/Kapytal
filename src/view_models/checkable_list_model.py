@@ -54,13 +54,13 @@ class CheckableListModel(QAbstractListModel):
             )
         self.event_checked_items_changed()
 
-    def rowCount(self, parent: QModelIndex = ...) -> int:
+    def rowCount(self, parent: QModelIndex = QModelIndex()) -> int:
         if isinstance(parent, QModelIndex) and parent.isValid():
             return 0
         return len(self._items)
 
     def data(
-        self, index: QModelIndex, role: int = ...
+        self, index: QModelIndex, role: int = Qt.ItemDataRole.DisplayRole
     ) -> str | Qt.CheckState | QIcon | None:
         if not index.isValid():
             return None
@@ -84,17 +84,19 @@ class CheckableListModel(QAbstractListModel):
         self,
         index: QModelIndex,
         value: Any,
-        role: int = ...,
+        role: int = Qt.ItemDataRole.EditRole,
     ) -> bool | None:
         if role == Qt.ItemDataRole.CheckStateRole:
             item: str = self._items[index.row()]
             checked = value == Qt.CheckState.Checked.value
             if checked and item not in self._checked_items:
                 self._checked_items.append(item)
-                self.event_checked_items_changed()
             elif not checked and item in self._checked_items:
                 self._checked_items.remove(item)
-                self.event_checked_items_changed()
+            else:
+                return True
+            self.dataChanged.emit(index, index, [Qt.ItemDataRole.CheckStateRole])
+            self.event_checked_items_changed()
             return True
         return None
 

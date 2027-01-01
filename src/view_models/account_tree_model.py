@@ -250,7 +250,7 @@ class AccountTreeModel(QAbstractItemModel):
         items = [self._item_dict[uuid] for uuid in uuids]
         return frozenset(items)
 
-    def rowCount(self, parent: QModelIndex = ...) -> int:
+    def rowCount(self, parent: QModelIndex = QModelIndex()) -> int:
         if parent.isValid():
             if parent.column() != 0:
                 return 0
@@ -258,10 +258,12 @@ class AccountTreeModel(QAbstractItemModel):
             return len(node.children)
         return len(self._root_nodes)
 
-    def columnCount(self, parent: QModelIndex = ...) -> int:
+    def columnCount(self, parent: QModelIndex = QModelIndex()) -> int:
         return 4 if not parent.isValid() or parent.column() == 0 else 0
 
-    def index(self, row: int, column: int, parent: QModelIndex = ...) -> QModelIndex:
+    def index(
+        self, row: int, column: int, parent: QModelIndex = QModelIndex()
+    ) -> QModelIndex:
         if not self.hasIndex(row, column, parent):
             return QModelIndex()
 
@@ -302,7 +304,7 @@ class AccountTreeModel(QAbstractItemModel):
         self,
         index: QModelIndex,
         value: Any,
-        role: int = ...,
+        role: int = Qt.ItemDataRole.EditRole,
     ) -> bool | None:
         if role == Qt.ItemDataRole.CheckStateRole:
             node: AccountTreeNode = index.internalPointer()
@@ -317,7 +319,10 @@ class AccountTreeModel(QAbstractItemModel):
         return None
 
     def headerData(
-        self, section: int, orientation: Qt.Orientation, role: int = ...
+        self,
+        section: int,
+        orientation: Qt.Orientation,
+        role: int = Qt.ItemDataRole.DisplayRole,
     ) -> str | int | None:
         if role == Qt.ItemDataRole.DisplayRole:
             if orientation == Qt.Orientation.Horizontal:
@@ -328,7 +333,7 @@ class AccountTreeModel(QAbstractItemModel):
         return None
 
     def data(
-        self, index: QModelIndex, role: int = ...
+        self, index: QModelIndex, role: int = Qt.ItemDataRole.DisplayRole
     ) -> str | QIcon | QBrush | Qt.AlignmentFlag | None:
         if not index.isValid():
             return None

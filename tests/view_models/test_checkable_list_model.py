@@ -37,6 +37,8 @@ def test_contents() -> None:
     model.load_checked_items(["c"])
     observer = Mock()
     model.event_checked_items_changed.append(observer)
+    changed_rows: list[int] = []
+    model.dataChanged.connect(lambda index, _: changed_rows.append(index.row()))
 
     checked, unchecked = Qt.CheckState.Checked, Qt.CheckState.Unchecked
     states = [[unchecked], [unchecked], [checked]]
@@ -48,3 +50,4 @@ def test_contents() -> None:
     assert observer.call_count == 1
     assert click(2, unchecked) == ("a",)
     assert observer.call_count == 2
+    assert changed_rows == [0, 2]

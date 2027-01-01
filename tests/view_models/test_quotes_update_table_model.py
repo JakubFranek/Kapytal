@@ -67,6 +67,8 @@ def test_check_state(record_keeper: RecordKeeper) -> None:
     states = [[unchecked, None, None], [checked, None, None]]
     assert get_rows(model, Qt.ItemDataRole.CheckStateRole) == states
 
+    changed_rows: list[int] = []
+    model.dataChanged.connect(lambda index, _: changed_rows.append(index.row()))
     click(0, checked)
     click(0, checked)
     assert observer.call_count == 2
@@ -74,3 +76,4 @@ def test_check_state(record_keeper: RecordKeeper) -> None:
     click(1, unchecked)
     assert observer.call_count == 3
     assert model.checked_items == (exchange_rate,)
+    assert changed_rows == [0, 1]

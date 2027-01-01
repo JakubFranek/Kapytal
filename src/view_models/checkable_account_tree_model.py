@@ -164,7 +164,7 @@ class CheckableAccountTreeModel(QAbstractItemModel):
         for node in self._flat_nodes:
             node.set_check_state(checked=node.item in checked_accounts)
 
-    def rowCount(self, parent: QModelIndex = ...) -> int:
+    def rowCount(self, parent: QModelIndex = QModelIndex()) -> int:
         if parent.isValid():
             if parent.column() != 0:
                 return 0
@@ -172,10 +172,12 @@ class CheckableAccountTreeModel(QAbstractItemModel):
             return len(node.children)
         return len(self._root_nodes)
 
-    def columnCount(self, parent: QModelIndex = ...) -> int:
+    def columnCount(self, parent: QModelIndex = QModelIndex()) -> int:
         return 1 if not parent.isValid() or parent.column() == 0 else 0
 
-    def index(self, row: int, column: int, parent: QModelIndex = ...) -> QModelIndex:
+    def index(
+        self, row: int, column: int, parent: QModelIndex = QModelIndex()
+    ) -> QModelIndex:
         if not self.hasIndex(row, column, parent):
             return QModelIndex()
 
@@ -205,7 +207,7 @@ class CheckableAccountTreeModel(QAbstractItemModel):
         return QAbstractItemModel.createIndex(self, parent_row, 0, parent)
 
     def data(
-        self, index: QModelIndex, role: int = ...
+        self, index: QModelIndex, role: int = Qt.ItemDataRole.DisplayRole
     ) -> str | Qt.AlignmentFlag | None:
         if not index.isValid():
             return None
@@ -234,7 +236,7 @@ class CheckableAccountTreeModel(QAbstractItemModel):
         self,
         index: QModelIndex,
         value: object,
-        role: int = ...,
+        role: int = Qt.ItemDataRole.EditRole,
     ) -> bool | None:
         if role == Qt.ItemDataRole.CheckStateRole:
             item: AccountTreeNode = index.internalPointer()

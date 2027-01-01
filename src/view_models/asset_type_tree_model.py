@@ -34,7 +34,7 @@ class AssetTypeTreeModel(QAbstractItemModel):
     def load_data(self, collection: Collection[AssetStats]) -> None:
         self._root_items = tuple(collection)
 
-    def rowCount(self, parent: QModelIndex = ...) -> int:
+    def rowCount(self, parent: QModelIndex = QModelIndex()) -> int:
         if parent.isValid():
             if parent.column() != 0:
                 return 0
@@ -42,10 +42,12 @@ class AssetTypeTreeModel(QAbstractItemModel):
             return len(item.children)
         return len(self._root_items)
 
-    def columnCount(self, parent: QModelIndex | None = None) -> int:
+    def columnCount(self, parent: QModelIndex = QModelIndex()) -> int:
         return 3 if not parent.isValid() or parent.column() == 0 else 0
 
-    def index(self, row: int, column: int, parent: QModelIndex = ...) -> QModelIndex:
+    def index(
+        self, row: int, column: int, parent: QModelIndex = QModelIndex()
+    ) -> QModelIndex:
         if not self.hasIndex(row, column, parent):
             return QModelIndex()
 
@@ -76,7 +78,10 @@ class AssetTypeTreeModel(QAbstractItemModel):
         return QAbstractItemModel.createIndex(self, row, 0, parent)
 
     def headerData(
-        self, section: int, orientation: Qt.Orientation, role: int = ...
+        self,
+        section: int,
+        orientation: Qt.Orientation,
+        role: int = Qt.ItemDataRole.DisplayRole,
     ) -> str | int | None:
         if role == Qt.ItemDataRole.DisplayRole:
             if orientation == Qt.Orientation.Horizontal:
@@ -87,7 +92,7 @@ class AssetTypeTreeModel(QAbstractItemModel):
         return None
 
     def data(
-        self, index: QModelIndex, role: int = ...
+        self, index: QModelIndex, role: int = Qt.ItemDataRole.DisplayRole
     ) -> str | Qt.AlignmentFlag | float | QIcon | QBrush | None:
         if not index.isValid():
             return None

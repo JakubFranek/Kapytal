@@ -33,7 +33,7 @@ from src.presenters.dialog.transaction_tags_dialog_presenter import (
     TransactionTagsDialogPresenter,
 )
 from src.presenters.utilities.event import Event
-from src.view_models.transaction_table_model import TransactionTableModel
+from src.view_models.transaction_table_model import SEARCH_ROLE, TransactionTableModel
 from src.views.constants import TransactionTableColumn
 from src.views.dialogs.busy_dialog import busy_indicator
 from src.views.forms.transaction_table_form import TransactionTableForm
@@ -72,10 +72,11 @@ class TransactionTableFormPresenter:
         self._proxy = QSortFilterProxyModel(self._form)
         self._proxy.setSortRole(Qt.ItemDataRole.UserRole)
         self._proxy.setSortCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
-        self._proxy.setFilterRole(Qt.ItemDataRole.DisplayRole)
+        self._proxy.setFilterRole(SEARCH_ROLE)
         self._proxy.setFilterCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
         self._proxy.setFilterKeyColumn(-1)
         self._model = TransactionTableModel(self._form.table_view, self._proxy, None)
+        self._model.columns_not_searched = COLUMNS_HIDDEN_BY_DEFAULT
         self._proxy.setSourceModel(self._model)
 
         self._form.table_view.setModel(self._proxy)
@@ -155,7 +156,9 @@ class TransactionTableFormPresenter:
                 any_with_categories = True
             if (
                 not any_non_base_amount
-                and isinstance(transaction, CategorizedCashTransaction)
+                and isinstance(
+                    transaction, CategorizedCashTransaction | SecurityTransaction
+                )
                 and transaction.currency != self._record_keeper.base_currency
             ):
                 any_non_base_amount = True

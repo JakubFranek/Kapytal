@@ -69,6 +69,7 @@ COLUMNS_DEPENDENT = {
     TransactionTableColumn.TAG,
 }
 SHARES_SIGNIFICANT_DIGITS = 4
+SEARCH_ROLE = Qt.ItemDataRole.UserRole + 1
 
 
 class TransactionTableModel(QAbstractTableModel):
@@ -88,6 +89,8 @@ class TransactionTableModel(QAbstractTableModel):
         self._row_count = 0
         self._base_currency: Currency | None = None
         self._valid_accounts = ()
+
+        self.columns_not_searched: Collection[TransactionTableColumn] = ()
 
         # {(row, column): sort value}, because sorting reads each value many times
         self._sort_values: dict[tuple[int, int], float | str] = {}
@@ -144,14 +147,16 @@ class TransactionTableModel(QAbstractTableModel):
         return self._column_count
 
     def data(
-        self, index: QModelIndex, role: int = ...
+        self, index: QModelIndex, role: int = Qt.ItemDataRole.DisplayRole
     ) -> str | float | QIcon | Qt.AlignmentFlag | QBrush | QFont | None:
         if not index.isValid():
             return None
 
         if role == Qt.ItemDataRole.UserRole:  # first, because sorting calls it most
             return self._get_sort_value(index.row(), index.column())
-        if role == Qt.ItemDataRole.DisplayRole:
+        if role == Qt.ItemDataRole.DisplayRole or (
+            role == SEARCH_ROLE and index.column() not in self.columns_not_searched
+        ):
             return self._get_display_role_data(
                 self._transactions[index.row()], index.column()
             )
@@ -177,7 +182,10 @@ class TransactionTableModel(QAbstractTableModel):
         return None
 
     def headerData(
-        self, section: int, orientation: Qt.Orientation, role: int = ...
+        self,
+        section: int,
+        orientation: Qt.Orientation,
+        role: int = Qt.ItemDataRole.DisplayRole,
     ) -> str | int | None:
         if role == Qt.ItemDataRole.DisplayRole:
             if orientation == Qt.Orientation.Horizontal:
