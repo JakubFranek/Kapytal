@@ -31,8 +31,8 @@ class ChartData(Enum):
 
 
 class BarSet(QBarSet):
-    def __init__(self, *args: object, **kwargs: object) -> None:
-        super().__init__(*args, **kwargs)
+    def __init__(self, label: str) -> None:
+        super().__init__(label)
         self.extra_text: list[str] = []
 
 
@@ -132,21 +132,23 @@ class CashFlowPeriodicChartView(QChartView):
             else:
                 bar_savings_rate.append(100 * float(stats.savings_rate))
 
-        series = QBarSeries()
+        bar_sets: list[BarSet] = []
         if chart_data in {ChartData.ALL, ChartData.INFLOWS}:
-            series.append(bar_inflows)
+            bar_sets.append(bar_inflows)
         if chart_data in {ChartData.ALL, ChartData.OUTFLOWS}:
-            series.append(bar_outflows)
+            bar_sets.append(bar_outflows)
         if chart_data in {ChartData.ALL, ChartData.CASH_FLOW}:
-            series.append(bar_cash_flow)
+            bar_sets.append(bar_cash_flow)
         if chart_data in {ChartData.ALL, ChartData.GAIN_LOSS}:
-            series.append(bar_gain_loss)
+            bar_sets.append(bar_gain_loss)
         if chart_data == ChartData.NET_GROWTH:
-            series.append(bar_net_growth)
+            bar_sets.append(bar_net_growth)
         if chart_data == ChartData.SAVINGS_RATE:
-            series.append(bar_savings_rate)
+            bar_sets.append(bar_savings_rate)
 
-        for bar_set in series.barSets():
+        series = QBarSeries()
+        for bar_set in bar_sets:
+            series.append(bar_set)
             bar_set.hovered[bool, int].connect(partial(self.on_hover, bar_set=bar_set))
 
         if not hasattr(self, "_chart"):

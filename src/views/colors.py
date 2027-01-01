@@ -80,7 +80,7 @@ def get_gray_brush() -> QBrush:
 
 def get_bezier_color_sequence(
     start: QColor, end: QColor, control: QColor, length: int
-) -> tuple[QColor]:
+) -> tuple[QColor, ...]:
     if length > 1:
         step = 1 / (length - 1)
     else:
@@ -122,7 +122,7 @@ class ColorRanges(Enum):
     RED = auto()
 
 
-def get_color_range(color: ColorRanges, steps: int) -> tuple[QColor]:
+def get_color_range(color: ColorRanges, steps: int) -> tuple[QColor, ...]:
     match color:
         case ColorRanges.GREEN:
             return get_bezier_color_sequence(
@@ -142,7 +142,7 @@ def get_color_range(color: ColorRanges, steps: int) -> tuple[QColor]:
             raise ValueError("Invalid color range.")
 
 
-def get_deep_tab10_palette(*, reverse: bool = False) -> tuple[QColor]:
+def get_deep_tab10_palette(*, reverse: bool = False) -> tuple[QColor, ...]:
     """Returns the deep version of the tab10 palette, as used in seaborn."""
     palette = (
         QColor(76, 114, 176),

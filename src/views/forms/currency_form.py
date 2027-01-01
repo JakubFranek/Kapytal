@@ -1,4 +1,6 @@
-lazy from collections.abc import Collection
+lazy from collections.abc import Sequence
+lazy from datetime import date
+lazy from decimal import Decimal
 
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QHeaderView, QWidget
@@ -53,7 +55,11 @@ class CurrencyForm(CustomWidget, Ui_CurrencyForm):
         )
 
     def load_chart_data(
-        self, x: Collection, y: Collection, title: str, y_decimals: int
+        self,
+        x: Sequence[date],
+        y: Sequence[float | Decimal],
+        title: str,
+        y_decimals: int,
     ) -> None:
         self.chart_widget.load_data(x, y, title, y_decimals=y_decimals)
         self.update_history_table_width()

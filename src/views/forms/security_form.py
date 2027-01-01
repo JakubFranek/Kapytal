@@ -1,5 +1,7 @@
 from enum import Enum
-lazy from collections.abc import Collection
+lazy from collections.abc import Sequence
+lazy from datetime import date
+lazy from decimal import Decimal
 
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QHeaderView, QLineEdit, QWidget
@@ -164,8 +166,8 @@ class SecurityForm(CustomWidget, Ui_SecurityForm):
 
     def load_chart_data(
         self,
-        x: Collection,
-        y: Collection,
+        x: Sequence[date],
+        y: Sequence[float | Decimal],
         title: str,
         y_label: str,
         y_unit: str,

@@ -1,3 +1,5 @@
+from typing import cast
+
 from PyQt6.QtCore import QPointF, QRect, QRectF, Qt
 from PyQt6.QtGui import (
     QColor,
@@ -149,7 +151,7 @@ class DateLineChartCallout(QGraphicsItem):
         # QFontMetrics.boundingRect is broken, extra padding is needed
         self._textRect.adjust(0, 0, 10, 2)
 
-        x_axis: QDateTimeAxis = self._chart.axes(Qt.Orientation.Horizontal)[0]
+        x_axis = cast("QDateTimeAxis", self._chart.axes(Qt.Orientation.Horizontal)[0])
         x_min = x_axis.min().toMSecsSinceEpoch()
         x_max = x_axis.max().toMSecsSinceEpoch()
         x_anchor = self._anchor.x()
