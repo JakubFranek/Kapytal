@@ -2,7 +2,6 @@ import re
 import string
 from decimal import Decimal
 from typing import Any
-lazy import numbers
 lazy from collections.abc import Collection
 lazy from datetime import date, datetime
 lazy from uuid import UUID
@@ -113,8 +112,8 @@ def attribute_names() -> st.SearchStrategy[str]:
 def cash_amounts(
     draw: st.DrawFn,
     currency: Currency | None = None,
-    min_value: numbers.Real | str | None = -1e10,
-    max_value: numbers.Real | str | None = 1e10,
+    min_value: float | Decimal | str | None = -1e10,
+    max_value: float | Decimal | str | None = 1e10,
 ) -> CashAmount:
     if currency is None:
         currency = draw(currencies())
@@ -131,7 +130,7 @@ def cash_amount_filters(
     draw: st.DrawFn,
     currency: Currency | None = None,
     mode: FilterMode | None = None,
-    min_value: numbers.Real | str | None = 0,
+    min_value: float | Decimal | str | None = 0,
 ) -> CashAmountFilter:
     if mode is None:
         mode = draw(st.sampled_from(FilterMode))
@@ -264,8 +263,8 @@ def category_amount_pairs(
     draw: st.DrawFn,
     transaction_type: CashTransactionType,
     currency: Currency,
-    min_value: numbers.Real | str | None = "0.01",
-    max_value: numbers.Real | str | None = 1e10,
+    min_value: float | Decimal | str | None = "0.01",
+    max_value: float | Decimal | str | None = 1e10,
 ) -> tuple[Category, CashAmount]:
     category = draw(categories(transaction_type))
     amount = draw(
@@ -447,9 +446,9 @@ def security_transactions(
     type_ = draw(st.sampled_from(SecurityTransactionType))
 
     if amount_per_share.value_normalized != 0:
-        max_shares = Decimal("1e9") // amount_per_share.value_normalized
+        max_shares = int(Decimal(10**9) // amount_per_share.value_normalized)
     else:
-        max_shares = Decimal("1e9")
+        max_shares = 10**9
     if max_shares == 0:
         max_shares = 1
     shares = draw(
@@ -486,7 +485,7 @@ def security_transfers(draw: st.DrawFn) -> SecurityTransfer:
 
 @st.composite
 def share_decimals(
-    draw: st.DrawFn, decimals: int, min_value: int = 1, max_value: int = 1e6
+    draw: st.DrawFn, decimals: int, min_value: int = 1, max_value: int = 10**6
 ) -> Decimal:
     unit = Decimal(f"1e{-decimals}")
     multiplier = draw(st.integers(min_value=min_value, max_value=max_value))
@@ -523,8 +522,8 @@ def split_tags_filters(draw: st.DrawFn) -> SplitTagsFilter:
 def tag_amount_pairs(
     draw: st.DrawFn,
     currency: Currency,
-    min_value: numbers.Real | str | None = "0.01",
-    max_value: numbers.Real | str | None = None,
+    min_value: float | Decimal | str | None = "0.01",
+    max_value: float | Decimal | str | None = None,
 ) -> tuple[Attribute, CashAmount]:
     attribute = draw(attributes(type_=AttributeType.TAG))
     if max_value is None:
@@ -543,7 +542,7 @@ def tagless_filters(draw: st.DrawFn) -> TaglessFilter:
 
 @st.composite
 def transactions(draw: st.DrawFn) -> tuple[Transaction, ...]:
-    transactions = draw(
+    transactions: list[Transaction] = draw(
         st.lists(
             st.one_of(
                 cash_transactions(),
@@ -607,8 +606,8 @@ def type_filters(draw: st.DrawFn) -> TypeFilter:
 @st.composite
 def valid_decimals(
     draw: st.DrawFn,
-    min_value: numbers.Real | str | None = None,
-    max_value: numbers.Real | str | None = None,
+    min_value: float | Decimal | str | None = None,
+    max_value: float | Decimal | str | None = None,
     decimals: int | None = None,
 ) -> Decimal:
     if min_value is None:
@@ -632,7 +631,7 @@ def uuid_filters(
     if uuids_to_draw_from is not None and len(uuids_to_draw_from) > 0:
         uuids = draw(
             st.lists(
-                st.sampled_from(uuids_to_draw_from),
+                st.sampled_from(list(uuids_to_draw_from)),
                 max_size=len(uuids_to_draw_from),
             )
         )

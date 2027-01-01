@@ -1,8 +1,8 @@
 import math
 from bisect import bisect_left, bisect_right
 from datetime import date, datetime
-lazy import numbers
 lazy from collections.abc import Sequence
+lazy from decimal import Decimal
 
 from PyQt6.QtCharts import (
     QChart,
@@ -72,7 +72,7 @@ class DateLineChartView(QChartView):
     def load_data(
         self,
         x: Sequence[date],
-        y: Sequence[numbers.Real],
+        y: Sequence[float | Decimal],
         title: str = "",
         y_label: str = "",
         x_label: str = "",

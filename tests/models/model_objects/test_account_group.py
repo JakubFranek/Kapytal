@@ -47,7 +47,7 @@ def test_add_and_remove_parent(parent: AccountGroup) -> None:
     assert account_group.parent == parent
     assert account_group in parent.children
     assert account_group.__repr__() == expected_repr
-    assert account_group.path == f"{account_group.parent.name}/{account_group.name}"
+    assert account_group.path == f"{parent.name}/{account_group.name}"
     assert account_group.is_single_currency is True
     assert parent.is_single_currency is True
 
@@ -146,13 +146,13 @@ def test_set_child_index(data: st.DataObject) -> None:
 def test_set_child_index_child_does_not_exist() -> None:
     parent = get_account_group()
     with pytest.raises(NotFoundError):
-        parent.set_child_index(None, 0)
+        parent.set_child_index(AccountGroup("Other"), 0)
 
 
 def test_set_child_index_negative() -> None:
     parent = get_account_group()
     with pytest.raises(ValueError, match=r"negative"):
-        parent.set_child_index(None, -1)
+        parent.set_child_index(AccountGroup("Other"), -1)
 
 
 def get_account_group() -> AccountGroup:

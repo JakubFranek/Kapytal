@@ -11,6 +11,7 @@ from src.models.model_objects.cash_objects import CashTransactionType
 from src.models.user_settings import user_settings
 from src.presenters.widget import transactions_presenter
 from src.presenters.widget.transactions_presenter import TransactionsPresenter
+from src.utilities.not_none import not_none
 from src.views.constants import TransactionTableColumn
 from src.views.widgets.transaction_table_widget import TransactionTableWidget
 from tests.models.test_record_keeper import (
@@ -285,7 +286,7 @@ def test_save_column_order_is_enabled_only_after_a_change(
     """After the saved order of columns is loaded, there is nothing to save."""
 
     view = presenter._view
-    header = view.tableView.horizontalHeader()
+    header = not_none(view.tableView.horizontalHeader())
     order = view.get_column_order()
     order.reverse()
     monkeypatch.setattr(

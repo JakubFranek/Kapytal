@@ -45,7 +45,7 @@ def test_creation(primary: Currency, secondary: Currency) -> None:
     primary=currencies(),
     secondary=currencies(),
     rate=valid_decimals(min_value=Decimal("0.01"))
-    | st.integers(min_value=1, max_value=1e6),
+    | st.integers(min_value=1, max_value=10**6),
     date_=dates(),
 )
 def test_set_rate(
@@ -78,7 +78,7 @@ def test_rate_decimals(rates: tuple[int | str, ...], decimals: int) -> None:
     primary=currencies(),
     secondary=currencies(),
     rate=valid_decimals(min_value=Decimal("0.01"))
-    | st.integers(min_value=1, max_value=1e6),
+    | st.integers(min_value=1, max_value=10**6),
     date_=dates(),
 )
 def test_set_and_delete_rate(
@@ -98,7 +98,7 @@ def test_set_and_delete_rate(
     primary=currencies(),
     secondary=currencies(),
     rate=valid_decimals(min_value=Decimal("0.01"))
-    | st.integers(min_value=1, max_value=1e6)
+    | st.integers(min_value=1, max_value=10**6)
     | st.floats(
         min_value=1,
         max_value=1e6,
@@ -113,10 +113,10 @@ def test_set_rate_from_str(
 ) -> None:
     assume(primary != secondary)
     exchange_rate = ExchangeRate(primary, secondary)
-    rate = str(rate)
-    exchange_rate.set_rate(date_, rate)
-    assert exchange_rate.latest_rate == Decimal(rate)
-    assert exchange_rate.rate_history[date_] == Decimal(rate)
+    text = str(rate)
+    exchange_rate.set_rate(date_, text)
+    assert exchange_rate.latest_rate == Decimal(text)
+    assert exchange_rate.rate_history[date_] == Decimal(text)
 
 
 @given(
@@ -259,12 +259,7 @@ def test_set_rates(primary: Currency, secondary: Currency, data: st.DataObject) 
     exchange_rate.set_rates(data_)
 
     if len(data_) != 0:
-        latest_date = max(date_ for date_, _ in data_)
-        latest_rate = None
-        for date_, rate in data_:
-            if date_ == latest_date:
-                latest_rate = rate
-                break
+        latest_date, latest_rate = max(data_, key=lambda pair: pair[0])
         assert round(exchange_rate.latest_rate, 10) == round(latest_rate, 10)
         assert round(exchange_rate.rate_history[latest_date], 10) == round(
             latest_rate, 10

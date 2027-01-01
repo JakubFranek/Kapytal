@@ -1,5 +1,5 @@
 from enum import Enum, auto
-lazy from collections.abc import Collection, Sequence
+lazy from collections.abc import Collection, Mapping, Sequence
 
 from PyQt6.QtCore import QSignalBlocker, Qt, pyqtSignal
 from PyQt6.QtGui import QContextMenuEvent, QCursor
@@ -250,7 +250,7 @@ def _convert_category_stats_to_sunburst_data(
 
 
 def _convert_category_stats_to_bar_data(
-    stats: dict[str, Sequence[CategoryStats]],
+    stats: Mapping[str, Sequence[CategoryStats]],
 ) -> tuple[DataSeries, ...]:
     if not stats["Total"]:
         return ()

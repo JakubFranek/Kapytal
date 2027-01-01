@@ -174,7 +174,7 @@ def test_invalid_type_type(
             type_,
             security,
             shares,
-            Decimal(100),
+            CashAmount(100, cash_account.currency),
             security_account,
             cash_account,
         )
@@ -203,7 +203,7 @@ def test_invalid_security_type(
             type_,
             security,
             Decimal(1),
-            Decimal(100),
+            CashAmount(100, cash_account.currency),
             security_account,
             cash_account,
         )
@@ -234,7 +234,7 @@ def test_invalid_shares_type(
             type_,
             security,
             shares,
-            Decimal(100),
+            CashAmount(100, cash_account.currency),
             security_account,
             cash_account,
         )
@@ -266,7 +266,7 @@ def test_invalid_shares_str_value(
                 type_,
                 security,
                 shares,
-                Decimal(100),
+                CashAmount(100, cash_account.currency),
                 security_account,
                 cash_account,
             )
@@ -321,7 +321,7 @@ def test_invalid_shares_decimals(
     cash_account = data.draw(cash_accounts(currency=security.currency))
     decimal_part = Decimal(f"1e{(-security.shares_decimals - 1)}")
     assume(decimal_part != 0)
-    shares = data.draw(st.integers(min_value=1, max_value=1e10)) + decimal_part
+    shares = data.draw(st.integers(min_value=1, max_value=10**10)) + decimal_part
     assume(get_decimal_exponent(shares) > security.shares_decimals)
 
     with pytest.raises(
@@ -487,7 +487,7 @@ def test_invalid_cash_account_currency(
     security = get_security()
     assume(cash_account.currency != security.currency)
     currency = security.currency
-    shares = data.draw(st.integers(min_value=1, max_value=1e10))
+    shares = data.draw(st.integers(min_value=1, max_value=10**10))
 
     with pytest.raises(CurrencyError):
         SecurityTransaction(

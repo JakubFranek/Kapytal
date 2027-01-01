@@ -11,12 +11,12 @@ from src.models.model_objects.cash_objects import (
 )
 from src.models.record_keeper import RecordKeeper
 from src.models.user_settings import user_settings
+from src.utilities.not_none import not_none
 from tests.models.test_assets.changes_nothing import changes_nothing
 from tests.models.test_record_keeper import (
     get_preloaded_record_keeper_with_various_transactions,
 )
 from tests.utilities.constants import IBANS_VALID
-lazy from src.models.model_objects.currency_objects import Currency
 
 
 def test_remove_account() -> None:
@@ -182,7 +182,7 @@ def test_remove_security_referenced_in_transaction() -> None:
 def test_remove_currency() -> None:
     record_keeper = RecordKeeper()
     record_keeper.add_currency("CZK", 2)
-    base_currency: Currency = record_keeper.base_currency
+    base_currency = not_none(record_keeper.base_currency)
     assert len(record_keeper.currencies) == 1
     assert base_currency.code == "CZK"
     record_keeper.remove_currency("CZK")
@@ -241,7 +241,7 @@ def test_remove_tag() -> None:
 def test_remove_tag_in_transaction() -> None:
     record_keeper = RecordKeeper()
     record_keeper.add_currency("CZK", 2)
-    record_keeper.add_cash_account("ACCOUNT", "CZK", 0, None)
+    record_keeper.add_cash_account("ACCOUNT", "CZK", 0, "")
     record_keeper.add_cash_transaction(
         "",
         datetime.now(user_settings.settings.time_zone),
@@ -265,7 +265,7 @@ def test_remove_payee() -> None:
 def test_remove_payee_in_transaction() -> None:
     record_keeper = RecordKeeper()
     record_keeper.add_currency("CZK", 2)
-    record_keeper.add_cash_account("ACCOUNT", "CZK", 0, None)
+    record_keeper.add_cash_account("ACCOUNT", "CZK", 0, "")
     record_keeper.add_cash_transaction(
         "",
         datetime.now(user_settings.settings.time_zone),
@@ -305,7 +305,7 @@ def test_remove_category_with_children() -> None:
 def test_remove_category_in_transaction() -> None:
     record_keeper = RecordKeeper()
     record_keeper.add_currency("CZK", 2)
-    record_keeper.add_cash_account("ACCOUNT", "CZK", 0, None)
+    record_keeper.add_cash_account("ACCOUNT", "CZK", 0, "")
     record_keeper.add_cash_transaction(
         "",
         datetime.now(user_settings.settings.time_zone),

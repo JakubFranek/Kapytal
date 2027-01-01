@@ -13,6 +13,7 @@ from src.models.transaction_filters.base_transaction_filter import FilterMode
 from src.presenters.form import currency_form_presenter, security_form_presenter
 from src.presenters.main_presenter import MainPresenter
 from src.presenters.reports.net_worth_report_presenter import NetWorthReportPresenter
+from src.utilities.not_none import not_none
 from src.views.dialogs.set_exchange_rate_dialog import SetExchangeRateDialog
 from src.views.dialogs.set_security_price_dialog import SetSecurityPriceDialog
 from src.views.forms.category_form import CategoryForm
@@ -270,7 +271,8 @@ def test_row_header_of_annual_cash_flow_report(
     view = load_file("normal")._view
     view.signal_cash_flow_annual_report.emit()
     QApplication.processEvents()
-    header = view.findChildren(CashFlowPeriodicReport)[0].tableView.verticalHeader()
+    report = view.findChildren(CashFlowPeriodicReport)[0]
+    header = not_none(report.tableView.verticalHeader())
     assert header.width() >= header.fontMetrics().horizontalAdvance("Average")
 
 

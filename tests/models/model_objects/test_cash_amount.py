@@ -13,6 +13,7 @@ from src.models.model_objects.currency_objects import (
     ExchangeRate,
 )
 from src.models.user_settings import user_settings
+from src.utilities.number_utils import get_decimal_exponent
 from tests.models.test_assets.composites import (
     cash_amounts,
     currencies,
@@ -47,7 +48,7 @@ def test_value_invalid_type(value: Any, currency: Currency) -> None:
     value=st.floats(),
     currency=currencies(),
 )
-def test_value_invalid_type_float(value: float, currency: Currency) -> None:
+def test_value_invalid_type_float(value: Any, currency: Currency) -> None:
     with pytest.raises(
         TypeError,
         match=r"CashAmount.value must be a Decimal, integer or a string",
@@ -69,8 +70,8 @@ def test_value_invalid_str(value: str, currency: Currency) -> None:
 
 @given(
     value=st.integers(
-        min_value=-1e10,
-        max_value=1e10,
+        min_value=-(10**10),
+        max_value=10**10,
     )
     | st.floats(min_value=-1e10, max_value=1e10, allow_infinity=False, allow_nan=False)
     | valid_decimals(),
@@ -103,9 +104,9 @@ def test_value_rounded(value: Decimal, currency: Currency) -> None:
     else:
         value_rounded = round(value, currency_decimals)
         min_decimals = min(currency.decimals, 4)
-        if -value_rounded.as_tuple().exponent > min_decimals:
+        if get_decimal_exponent(value_rounded) > min_decimals:
             value_rounded = value_rounded.normalize()
-            if -value_rounded.as_tuple().exponent < min_decimals:
+            if get_decimal_exponent(value_rounded) < min_decimals:
                 value_rounded = value_rounded.quantize(
                     Decimal(f"1e-{currency_decimals}")
                 )
@@ -150,10 +151,7 @@ def test_value_normalized(value: Decimal, currency: Currency) -> None:
     amount = CashAmount(value, currency)
     value_normalized = value.normalize()
     decimals = min(currency.decimals, 4)
-    if (
-        not value_normalized.is_nan()
-        and -value_normalized.as_tuple().exponent < decimals
-    ):
+    if get_decimal_exponent(value_normalized) < decimals:
         value_normalized = value_normalized.quantize(Decimal(f"1e-{decimals}"))
     assert amount.value_normalized == value_normalized
 
@@ -371,7 +369,7 @@ def test_sub_rsub_invalid_type(cash_amount: CashAmount, number: Any) -> None:
 
 @given(
     cash_amount=cash_amounts(),
-    number=st.integers(min_value=-1e6, max_value=1e6)
+    number=st.integers(min_value=-(10**6), max_value=10**6)
     | valid_decimals(min_value=-1e6, max_value=1e6),
 )
 def test_mul_rmul(cash_amount: CashAmount, number: int | Decimal) -> None:

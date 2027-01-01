@@ -196,14 +196,14 @@ def test_record_keeper_invalid_account_datatype() -> None:
     record_keeper = RecordKeeper()
     dictionary = {"datatype": "not a valid Account sub-class"}
     with pytest.raises(ValueError, match=r"Unexpected 'datatype' value."):
-        record_keeper._deserialize_accounts([dictionary], None, None)
+        record_keeper._deserialize_accounts([dictionary], {}, {})
 
 
 def test_record_keeper_invalid_root_account_item_datatype() -> None:
     record_keeper = RecordKeeper()
     dictionary = {"datatype": "not a valid Account sub-class"}
     with pytest.raises(ValueError, match=r"Unexpected 'datatype' value."):
-        record_keeper._deserialize_root_account_items([dictionary], None, None)
+        record_keeper._deserialize_root_account_items([dictionary], {}, {})
 
 
 def test_record_keeper_securities() -> None:
@@ -574,12 +574,12 @@ def test_record_keeper_transactions_invalid_datatype() -> None:
     with pytest.raises(ValueError, match=r"Unexpected 'datatype' value."):
         record_keeper._deserialize_transactions(
             [transaction_dict],
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
+            {},
+            {},
+            {},
+            {},
+            {},
+            {},
             lambda *args, **kwargs: None,
         )
 

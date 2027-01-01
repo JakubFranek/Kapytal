@@ -1,6 +1,6 @@
 from functools import partial
 lazy from collections.abc import Sequence
-lazy from numbers import Real
+lazy from decimal import Decimal
 
 from PyQt6.QtCharts import QChart, QChartView, QPieSeries, QPieSlice
 from PyQt6.QtCore import QPointF, Qt, pyqtSignal
@@ -37,7 +37,7 @@ class PieChartView(QChartView):
 
     def load_data(
         self,
-        data: Sequence[tuple[Real, str]],
+        data: Sequence[tuple[float | Decimal, str]],
         decimals: int,
         currency_code: str,
         color: colors.ColorRanges,

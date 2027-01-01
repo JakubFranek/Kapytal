@@ -1,6 +1,6 @@
 from dataclasses import dataclass, field
 from datetime import timedelta
-lazy from collections.abc import Collection, Sequence
+lazy from collections.abc import Collection, Mapping, Sequence
 
 from src.models.model_objects.cash_objects import (
     CashTransaction,
@@ -45,7 +45,7 @@ class CategoryStats:
 
 
 def calculate_periodic_totals_and_averages(
-    periodic_stats: dict[str, Sequence[CategoryStats]], currency: Currency
+    periodic_stats: Mapping[str, Sequence[CategoryStats]], currency: Currency
 ) -> tuple[
     dict[str, TransactionBalance],
     dict[str, TransactionBalance],

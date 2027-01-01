@@ -2,7 +2,7 @@ from collections.abc import Collection
 from datetime import datetime, timedelta
 from decimal import Decimal
 from types import NoneType
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from hypothesis import assume, given
@@ -636,7 +636,7 @@ def test_add_remove_tags(transaction: CashTransaction, tags: list[Attribute]) ->
 def test_add_remove_tags_refunded(
     transaction: CashTransaction, tags: list[Attribute]
 ) -> None:
-    transaction._refunds = ["test"]
+    transaction._refunds = cast("list[RefundTransaction]", ["test"])
     with pytest.raises(
         InvalidOperationError, match=r"Cannot add Tags to a refunded CashTransaction."
     ):
@@ -809,10 +809,10 @@ def test_replace_tag_with_old_one(
     amount = transaction.amount
     tag_1 = Attribute("TAG1", AttributeType.TAG)
     tag_2 = Attribute("TAG2", AttributeType.TAG)
-    transaction._tag_amount_pairs = [
+    transaction._tag_amount_pairs = (
         (tag_1, Decimal("0.25") * amount),
         (tag_2, Decimal("0.5") * amount),
-    ]
+    )
     transaction._update_cached_data(amount.currency)
     assert abs(transaction.get_amount_for_tag(tag_1)) == Decimal("0.25") * amount
     assert abs(transaction.get_amount_for_tag(tag_2)) == Decimal("0.5") * amount
