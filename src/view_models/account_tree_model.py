@@ -113,18 +113,22 @@ class AccountTreeNode:
         for child in self.children:
             child._set_check_state_recursive(check_state)
 
-    def update_check_state(self) -> None:
-        if all(child.check_state == Qt.CheckState.Checked for child in self.children):
-            self._set_check_state(Qt.CheckState.Checked)
-        elif all(
-            child.check_state == Qt.CheckState.Unchecked for child in self.children
-        ):
-            self._set_check_state(Qt.CheckState.Unchecked)
-        else:
-            self._set_check_state(Qt.CheckState.PartiallyChecked)
+    def check_accounts_below(self, type_: type[Account]) -> None:
+        for child in self.children:
+            if child.type_ == type_:
+                child.set_check_state(checked=True)
+            child.check_accounts_below(type_)
 
+    def update_check_state(self) -> None:
+        self._set_check_state(self.get_check_state_of_children())
         if self.parent is not None:
             self.parent.update_check_state()
+
+    def get_check_state_of_children(self) -> Qt.CheckState:
+        check_states = {child.check_state for child in self.children}
+        if len(check_states) == 1:
+            return check_states.pop()
+        return Qt.CheckState.PartiallyChecked
 
 
 def sync_nodes(
@@ -137,21 +141,10 @@ def sync_nodes(
     new_nodes: list[AccountTreeNode] = []
 
     for item in items:
+        balance_base, balance_native = _get_balances(item, base_currency)
+        parent_node = get_node(item.parent, nodes)
         node = get_node(item, nodes)
-        parent_node = get_node(item.parent, nodes) if item.parent is not None else None
         if node is None:
-            try:
-                balance_base = item.get_balance(currency=base_currency)
-            except ConversionFactorNotFoundError, AttributeError:
-                balance_base = None
-            if (
-                isinstance(item, CashAccount)
-                or (isinstance(item, SecurityAccount) and item.currency is not None)
-                or (isinstance(item, AccountGroup) and item.currency is not None)
-            ):
-                balance_native = item.get_balance(item.currency)
-            else:
-                balance_native = None
             node = AccountTreeNode(
                 item.name,
                 item.path,
@@ -162,30 +155,40 @@ def sync_nodes(
                 parent_node,
                 [],
             )
+            nodes[node.uuid] = node
         else:
             node.name = item.name
             node.path = item.path
-            try:
-                node.balance_base = item.get_balance(currency=base_currency)
-            except ConversionFactorNotFoundError, AttributeError:
-                node.balance_base = None
-            if (
-                isinstance(item, CashAccount)
-                or (isinstance(item, SecurityAccount) and item.currency is not None)
-                or (isinstance(item, AccountGroup) and item.currency is not None)
-            ):
-                node.balance_native = item.get_balance(item.currency)
+            node.balance_base = balance_base
+            node.balance_native = balance_native
             node.parent = parent_node
             node.children = []
-        node.parent = parent_node
-        node.children = []
         if parent_node is not None:
             parent_node.children.append(node)
-        if node.uuid not in nodes:
-            nodes[node.uuid] = node
         new_nodes.append(node)
 
+    # Children are after their parents. The view may not know about new rows yet, so
+    # nobody is notified.
+    for node in reversed(new_nodes):
+        if node.children:
+            node.check_state = node.get_check_state_of_children()
+
     return tuple(new_nodes)
+
+
+def _get_balances(
+    item: Account | AccountGroup, base_currency: Currency | None
+) -> tuple[CashAmount | None, CashAmount | None]:
+    """Returns balances in the base currency and in the currency of the item. They are
+    None if unknown, or if the item contains several currencies."""
+
+    try:
+        balance_base = item.get_balance(currency=base_currency)
+    except ConversionFactorNotFoundError, AttributeError:
+        balance_base = None
+    if item.currency is None:
+        return balance_base, None
+    return balance_base, item.get_balance(item.currency)
 
 
 def get_node(
@@ -384,7 +387,7 @@ class AccountTreeModel(QAbstractItemModel):
     ) -> QIcon | None:
         if column == AccountTreeColumn.NAME:
             if item.type_ == AccountGroup:
-                if self._tree.isExpanded(index):
+                if self._tree.isExpanded(self._proxy.mapFromSource(index)):
                     return icons.folder_open
                 return icons.folder_closed
             if item.type_ == SecurityAccount:
@@ -584,20 +587,10 @@ class AccountTreeModel(QAbstractItemModel):
             logging.debug(f"Set check state: {node.check_state.name}, path={node.path}")
 
     def check_all_cash_accounts_below(self, account_group: AccountGroup) -> None:
-        parent_node = get_node(account_group, self._node_dict)
-        if parent_node is None:
-            raise ValueError(f"Node with path='{account_group.path}' not found.")
-        for node in self._node_dict.values():
-            if parent_node.path in node.path and node.type_ == CashAccount:
-                node.set_check_state(checked=True)
+        self._get_node_from_item(account_group).check_accounts_below(CashAccount)
 
     def check_all_security_accounts_below(self, account_group: AccountGroup) -> None:
-        parent_node = get_node(account_group, self._node_dict)
-        if parent_node is None:
-            raise ValueError(f"Node with path='{account_group.path}' not found.")
-        for node in self._node_dict.values():
-            if parent_node.path in node.path and node.type_ == SecurityAccount:
-                node.set_check_state(checked=True)
+        self._get_node_from_item(account_group).check_accounts_below(SecurityAccount)
 
     def _node_check_state_changed(self, uuid_string: str) -> None:
         uuid = UUID(uuid_string)

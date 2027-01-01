@@ -83,11 +83,7 @@ def test_contents(record_keeper: RecordKeeper) -> None:
     ("group", "expected"),
     [
         ("Savings", ["Savings/Cash", "Savings/Stocks"]),
-        pytest.param(
-            "Bank",
-            ["Bank/Cash", "Bank/Stocks"],
-            marks=pytest.mark.xfail(strict=True, reason="03-B7"),
-        ),
+        ("Bank", ["Bank/Cash", "Bank/Stocks"]),
     ],
 )
 def test_select_all_accounts_below(
