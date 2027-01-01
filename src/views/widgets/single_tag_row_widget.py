@@ -3,6 +3,7 @@ lazy from collections.abc import Collection
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QAction
 from PyQt6.QtWidgets import QHBoxLayout, QToolButton, QWidget
+from src.utilities.not_none import not_none
 from src.views import icons
 from src.views.widgets.multiple_tags_selector_widget import MultipleTagsSelectorWidget
 
@@ -10,7 +11,7 @@ from src.views.widgets.multiple_tags_selector_widget import MultipleTagsSelector
 class SingleTagRowWidget(QWidget):
     signal_split_tags = pyqtSignal()
 
-    def __init__(self, parent: QWidget | None, tag_names: Collection[str]) -> None:
+    def __init__(self, parent: QWidget, tag_names: Collection[str]) -> None:
         super().__init__(parent)
 
         self._tag_names = tuple(tag_names)
@@ -27,7 +28,7 @@ class SingleTagRowWidget(QWidget):
         self.horizontal_layout.addWidget(self.tags_widget)
         self.horizontal_layout.addWidget(self.split_tool_button)
 
-        self.layout().setContentsMargins(0, 0, 0, 0)
+        not_none(self.layout()).setContentsMargins(0, 0, 0, 0)
 
         self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
         self.setFocusProxy(self.tags_widget)

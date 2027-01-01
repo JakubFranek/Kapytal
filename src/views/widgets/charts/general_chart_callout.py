@@ -11,13 +11,16 @@ from PyQt6.QtWidgets import (
     QStyleOptionGraphicsItem,
     QWidget,
 )
+from src.utilities.not_none import not_none
 
 
 class GeneralChartCallout(QGraphicsItem):
     def __init__(
-        self, parent: QWidget | None = None, local_anchor: QPointF | None = None
+        self, parent: QGraphicsItem | None = None, local_anchor: QPointF | None = None
     ) -> None:
-        super().__init__(parent)
+        super().__init__()
+        if parent is not None:
+            self.setParentItem(parent)
         self._text = ""
         self._textRect = QRectF()
         self._global_anchor = QPointF()
@@ -46,7 +49,7 @@ class GeneralChartCallout(QGraphicsItem):
         self,
         painter: QPainter | None,
         option: QStyleOptionGraphicsItem | None,
-        widget: QWidget | None = ...,
+        widget: QWidget | None = None,
     ) -> None:
         local_anchor = self._local_anchor
         x = local_anchor.x()
@@ -129,6 +132,7 @@ class GeneralChartCallout(QGraphicsItem):
             path.lineTo(point2)
             path = path.simplified()
 
+            painter = not_none(painter)
             painter.setBrush(QColor(255, 255, 255))
             painter.setPen(QColor(0, 0, 0))
             painter.setFont(self._font)

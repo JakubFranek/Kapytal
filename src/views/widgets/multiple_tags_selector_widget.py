@@ -3,6 +3,7 @@ lazy from collections.abc import Collection
 from PyQt6.QtCore import QSignalBlocker, Qt, pyqtSignal
 from PyQt6.QtGui import QAction
 from PyQt6.QtWidgets import QHBoxLayout, QLineEdit, QToolButton, QWidget
+from src.utilities.not_none import not_none
 from src.views import icons
 from src.views.dialogs.select_item_dialog import ask_user_for_selection
 from src.views.widgets.smart_completer import SmartCompleter
@@ -11,7 +12,7 @@ from src.views.widgets.smart_completer import SmartCompleter
 class MultipleTagsSelectorWidget(QWidget):
     signal_split_tags = pyqtSignal()
 
-    def __init__(self, parent: QWidget | None, tag_names: Collection[str]) -> None:
+    def __init__(self, parent: QWidget, tag_names: Collection[str]) -> None:
         super().__init__(parent)
 
         self._tag_names = tuple(sorted(tag_names, key=str.lower))
@@ -33,7 +34,7 @@ class MultipleTagsSelectorWidget(QWidget):
         self.horizontal_layout.addWidget(self.line_edit)
         self.horizontal_layout.addWidget(self.select_tool_button)
 
-        self.layout().setContentsMargins(0, 0, 0, 0)
+        not_none(self.layout()).setContentsMargins(0, 0, 0, 0)
 
         self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
         self.setFocusProxy(self.line_edit)
@@ -73,7 +74,7 @@ class MultipleTagsSelectorWidget(QWidget):
         if len(prefix) > 0 and self.line_edit.hasFocus():
             self._tags_completer.popup_from_text(prefix)
         else:
-            self._tags_completer.popup().hide()
+            not_none(self._tags_completer.popup()).hide()
 
     def _handle_tags_completion(self, text: str) -> None:
         """Replaces everything typed after the last semicolon."""

@@ -11,6 +11,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 from src.models.user_settings import user_settings
+from src.utilities.not_none import not_none
 from src.views import icons
 from src.views.base_classes.custom_dialog import CustomDialog
 from src.views.ui_files.dialogs.Ui_security_transfer_dialog import (
@@ -81,7 +82,9 @@ class SecurityTransferDialog(CustomDialog, Ui_SecurityTransferDialog):
         if "hh" not in display_format or "mm" not in display_format:
             display_format += " hh:mm"
         self.dateTimeEdit.setDisplayFormat(display_format)
-        self.dateTimeEdit.calendarWidget().setFirstDayOfWeek(Qt.DayOfWeek.Monday)
+        not_none(self.dateTimeEdit.calendarWidget()).setFirstDayOfWeek(
+            Qt.DayOfWeek.Monday
+        )
         self.dateTimeEdit.dateTimeChanged.connect(
             self.signal_request_shares_suffix_update.emit
         )

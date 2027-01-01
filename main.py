@@ -5,6 +5,8 @@ import os
 import sys
 from pathlib import Path
 
+from src.utilities.not_none import not_none
+
 
 def setup_locale() -> None:
     """Setup application locale with fallbacks."""
@@ -83,7 +85,7 @@ def main() -> None:
     logging.debug("Setting Fusion style")
     app.setStyle(QStyleFactory.create("Fusion"))
 
-    color_scheme = app.styleHints().colorScheme()
+    color_scheme = not_none(app.styleHints()).colorScheme()
     colors.color_scheme = color_scheme
     logging.debug(f"QApplication color scheme: '{color_scheme.name}'")
 

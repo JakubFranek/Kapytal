@@ -3,6 +3,7 @@ import sys
 from PyQt6.QtCore import PYQT_VERSION_STR, QT_VERSION_STR, Qt
 from PyQt6.QtGui import QPixmap
 from src.utilities import constants
+from src.utilities.not_none import not_none
 from src.views import colors
 from src.views.base_classes.custom_dialog import CustomDialog
 from src.views.ui_files.dialogs.Ui_about_dialog import Ui_AboutDialog
@@ -24,8 +25,7 @@ class AboutDialog(CustomDialog, Ui_AboutDialog):
                 str(constants.app_root_path / "resources/images/welcome_light_mode.png")
             )
 
-        window = parent.windowHandle()
-        dpr = window.devicePixelRatio()
+        dpr = not_none(parent.windowHandle()).devicePixelRatio()
         pixmap = self.pixmap.scaledToWidth(
             int(512 * dpr), Qt.TransformationMode.SmoothTransformation
         )

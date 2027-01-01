@@ -57,8 +57,8 @@ class TagForm(CustomWidget, Ui_TagForm):
             QHeaderView.ResizeMode.Stretch,
         )
 
-        style = self.style()
-        last_section_text = self.tableView.model().headerData(
+        style = not_none(self.style())
+        last_section_text = not_none(self.tableView.model()).headerData(
             AttributeTableColumn.BALANCE,
             Qt.Orientation.Horizontal,
             Qt.ItemDataRole.DisplayRole,
@@ -69,7 +69,7 @@ class TagForm(CustomWidget, Ui_TagForm):
             + self.fontMetrics().horizontalAdvance(last_section_text)
         )
 
-        self.tableView.selectionModel().selectionChanged.connect(
+        not_none(self.tableView.selectionModel()).selectionChanged.connect(
             self.signal_selection_changed.emit
         )
         self.tableView.sortByColumn(0, Qt.SortOrder.AscendingOrder)

@@ -109,7 +109,7 @@ class SecurityForm(CustomWidget, Ui_SecurityForm):
             self.securityPriceVerticalLayout, 1
         )
 
-        height = self.tabWidget.currentWidget().height()
+        height = not_none(self.tabWidget.currentWidget()).height()
         self.splitter.setSizes([200, height - 200])
 
         not_none(self.securityTableView.horizontalHeader()).setSortIndicatorClearable(
@@ -202,7 +202,7 @@ class SecurityForm(CustomWidget, Ui_SecurityForm):
                 QHeaderView.ResizeMode.ResizeToContents,
             )
 
-        self.securityTableView.selectionModel().selectionChanged.connect(
+        not_none(self.securityTableView.selectionModel()).selectionChanged.connect(
             self.signal_security_selection_changed.emit
         )
         self.securityTableView.sortByColumn(0, Qt.SortOrder.AscendingOrder)
@@ -225,7 +225,7 @@ class SecurityForm(CustomWidget, Ui_SecurityForm):
             ValueTableColumn.VALUE,
             QHeaderView.ResizeMode.Stretch,
         )
-        self.securityPriceTableView.selectionModel().selectionChanged.connect(
+        not_none(self.securityPriceTableView.selectionModel()).selectionChanged.connect(
             self.signal_price_selection_changed.emit
         )
 

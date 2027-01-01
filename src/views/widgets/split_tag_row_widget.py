@@ -10,6 +10,7 @@ from PyQt6.QtWidgets import (
     QToolButton,
     QWidget,
 )
+from src.utilities.not_none import not_none
 from src.views import icons
 from src.views.utilities.helper_functions import get_spinbox_value_as_decimal
 from src.views.widgets.smart_combo_box import SmartComboBox
@@ -19,7 +20,7 @@ class SplitTagRowWidget(QWidget):
     signal_remove_row = pyqtSignal(QWidget)
 
     def __init__(
-        self, parent: QWidget | None, tag_names: Collection[str], total: Decimal
+        self, parent: QWidget, tag_names: Collection[str], total: Decimal
     ) -> None:
         super().__init__(parent)
 
@@ -27,7 +28,7 @@ class SplitTagRowWidget(QWidget):
         self._total = total
 
         self.combo_box = SmartComboBox(parent=self)
-        self.combo_box.lineEdit().setPlaceholderText("Enter Tag name")
+        not_none(self.combo_box.lineEdit()).setPlaceholderText("Enter Tag name")
         self.combo_box.load_items(self._tag_names, icons.tag)
         self.combo_box.setToolTip("Both existing or new Tag names are valid")
         self.combo_box.setMinimumWidth(150)
@@ -86,7 +87,7 @@ class SplitTagRowWidget(QWidget):
         self.horizontal_layout.addWidget(self.divide_amount_tool_button)
         self.horizontal_layout.addWidget(self.remove_tool_button)
 
-        self.layout().setContentsMargins(0, 0, 0, 0)
+        not_none(self.layout()).setContentsMargins(0, 0, 0, 0)
         self.horizontal_layout.setStretchFactor(self.combo_box, 66)
         self.horizontal_layout.setStretchFactor(self.double_spin_box, 34)
 

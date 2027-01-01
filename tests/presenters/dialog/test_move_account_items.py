@@ -3,6 +3,7 @@ from unittest.mock import Mock
 
 import pytest
 from PyQt6.QtTest import QAbstractItemModelTester
+from PyQt6.QtWidgets import QWidget
 from src.models.record_keeper import RecordKeeper
 from src.presenters.dialog import (
     account_group_dialog_presenter,
@@ -56,8 +57,9 @@ class Editor:
         items = {item.path: item for item in self.record_keeper.account_items}
         self.item = items[path]
 
-        view = AccountTreeWidget(None)
-        qtbot.add_widget(view)
+        self._parent = QWidget()
+        qtbot.add_widget(self._parent)
+        view = AccountTreeWidget(self._parent)
         self._presenter = AccountTreePresenter(view, self.record_keeper)
         self._presenter.load_record_keeper(self.record_keeper)
         self.model = self._presenter._model

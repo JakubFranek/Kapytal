@@ -11,6 +11,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 from src.utilities import constants
+from src.utilities.not_none import not_none
 from src.views import colors, icons
 from src.views.base_classes.custom_dialog import CustomDialog
 from src.views.ui_files.dialogs.Ui_welcome_dialog import Ui_WelcomeDialog
@@ -45,8 +46,7 @@ class WelcomeDialog(CustomDialog, Ui_WelcomeDialog):
                 str(constants.app_root_path / "resources/images/welcome_light_mode.png")
             )
 
-        window = parent.windowHandle()
-        dpr = window.devicePixelRatio()
+        dpr = not_none(parent.windowHandle()).devicePixelRatio()
         pixmap = self.pixmap.scaledToWidth(
             int(512 * dpr), Qt.TransformationMode.SmoothTransformation
         )
@@ -84,7 +84,7 @@ class WelcomeDialog(CustomDialog, Ui_WelcomeDialog):
 
         self.menu_demo_template = None
 
-    def closeEvent(self, a0: QCloseEvent) -> None:
+    def closeEvent(self, a0: QCloseEvent | None) -> None:
         self.signal_close.emit()  # needed to re-enable MainView
 
     def set_open_recent_file_button(
@@ -93,7 +93,8 @@ class WelcomeDialog(CustomDialog, Ui_WelcomeDialog):
         self.openRecentFilePushButton.setEnabled(enabled)
         self.openRecentFilePushButton.setToolTip(str(file_path))
 
-        label = self.openRecentFilePushButton.layout().itemAt(0).widget()
+        layout = not_none(self.openRecentFilePushButton.layout())
+        label = not_none(layout.itemAt(0)).widget()
         if not isinstance(label, QLabel):
             raise TypeError("Unexpected widget in openRecentFilePushButton layout")
         if file_path is not None:
@@ -114,7 +115,7 @@ class WelcomeDialog(CustomDialog, Ui_WelcomeDialog):
         label = QLabel(text=text)
         label.setAlignment(Qt.AlignmentFlag.AlignCenter | Qt.AlignmentFlag.AlignVCenter)
         label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
-        button.layout().addWidget(label)
+        not_none(button.layout()).addWidget(label)
 
     def _show_menu(self) -> None:
         if self.menu_demo_template is not None:

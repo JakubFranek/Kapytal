@@ -12,6 +12,7 @@ from PyQt6.QtCore import QMargins, QPointF, Qt
 from PyQt6.QtGui import QColor, QCursor, QFont, QMouseEvent, QPainter
 from PyQt6.QtWidgets import QGraphicsScene, QWidget
 from src.utilities.formatting import format_real
+from src.utilities.not_none import not_none
 from src.views.widgets.charts.general_chart_callout import GeneralChartCallout
 lazy from src.models.statistics.cashflow_stats import CashFlowStats
 
@@ -98,9 +99,10 @@ class CashFlowTotalChartView(QChartView):
 
         self._chart = QChart()
         self._chart.setMargins(QMargins(5, 5, 5, 5))
-        self._chart.legend().setVisible(True)
-        self._chart.legend().setAlignment(Qt.AlignmentFlag.AlignBottom)
-        self._chart.legend().setFont(self._font)
+        legend = not_none(self._chart.legend())
+        legend.setVisible(True)
+        legend.setAlignment(Qt.AlignmentFlag.AlignBottom)
+        legend.setFont(self._font)
         self._chart.addSeries(series)
         self._chart.setAnimationOptions(QChart.AnimationOption.SeriesAnimations)
 
@@ -121,7 +123,7 @@ class CashFlowTotalChartView(QChartView):
 
         self.setScene(QGraphicsScene(self))
         self.setChart(self._chart)
-        self.scene().addItem(self._chart)
+        not_none(self.scene()).addItem(self._chart)
 
         self._tooltip = GeneralChartCallout(self._chart, QPointF(0, 0))
 

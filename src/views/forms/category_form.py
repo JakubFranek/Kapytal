@@ -79,15 +79,15 @@ class CategoryForm(CustomWidget, Ui_CategoryForm):
         return self.incomeAndExpenseTreeView
 
     def finalize_setup(self) -> None:
-        self.incomeTreeView.selectionModel().selectionChanged.connect(
+        not_none(self.incomeTreeView.selectionModel()).selectionChanged.connect(
             self.signal_tree_selection_changed.emit
         )
-        self.expenseTreeView.selectionModel().selectionChanged.connect(
+        not_none(self.expenseTreeView.selectionModel()).selectionChanged.connect(
             self.signal_tree_selection_changed.emit
         )
-        self.incomeAndExpenseTreeView.selectionModel().selectionChanged.connect(
-            self.signal_tree_selection_changed.emit
-        )
+        not_none(
+            self.incomeAndExpenseTreeView.selectionModel()
+        ).selectionChanged.connect(self.signal_tree_selection_changed.emit)
 
         not_none(self.incomeTreeView.header()).setSectionResizeMode(
             CategoryTreeColumn.NAME,
@@ -218,7 +218,7 @@ class CategoryForm(CustomWidget, Ui_CategoryForm):
         else:
             self.incomeAndExpenseTreeView.collapseAll()
 
-    def _create_context_menu(self, event: QContextMenuEvent) -> None:
+    def _create_context_menu(self, event: QContextMenuEvent | None) -> None:
         self.menu = QMenu(self)
         self.menu.addAction(self.actionAdd)
         self.menu.addAction(self.actionEdit)

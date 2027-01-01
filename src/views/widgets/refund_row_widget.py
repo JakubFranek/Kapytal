@@ -3,6 +3,7 @@ lazy from decimal import Decimal
 from PyQt6.QtCore import QSignalBlocker, Qt, pyqtSignal
 from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import QDoubleSpinBox, QHBoxLayout, QLineEdit, QWidget
+from src.utilities.not_none import not_none
 from src.views.utilities.helper_functions import get_spinbox_value_as_decimal
 
 
@@ -11,7 +12,7 @@ class RefundRowWidget(QWidget):
 
     def __init__(
         self,
-        parent: QWidget | None,
+        parent: QWidget,
         text: str,
         currency_code: str,
         decimals: int,
@@ -42,7 +43,7 @@ class RefundRowWidget(QWidget):
         self.horizontal_layout.addWidget(self.line_edit)
         self.horizontal_layout.addWidget(self.double_spin_box)
 
-        self.layout().setContentsMargins(0, 0, 0, 0)
+        not_none(self.layout()).setContentsMargins(0, 0, 0, 0)
 
         self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
         self.setFocusProxy(self.double_spin_box)

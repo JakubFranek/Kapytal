@@ -58,10 +58,10 @@ class AttributeReport(CustomWidget, Ui_AttributeReport):
         self.pie_chart_view = PieChartView(
             self, clickable_slices=True, background_color=background
         )
-        self.pieTab.layout().addWidget(self.pie_chart_view)
+        not_none(self.pieTab.layout()).addWidget(self.pie_chart_view)
 
         self.bar_chart_view = StackedBarChartView(self, background_color=background)
-        self.barTab.layout().addWidget(self.bar_chart_view)
+        not_none(self.barTab.layout()).addWidget(self.bar_chart_view)
 
         self.pieTypeComboBox.addItem("Income")
         self.pieTypeComboBox.addItem("Expense")
@@ -128,12 +128,12 @@ class AttributeReport(CustomWidget, Ui_AttributeReport):
         return StatsType.EXPENSE
 
     def finalize_setup(self) -> None:
-        for column in range(self.tableView.model().columnCount()):
+        for column in range(not_none(self.tableView.model()).columnCount()):
             not_none(self.tableView.horizontalHeader()).setSectionResizeMode(
                 column,
                 QHeaderView.ResizeMode.ResizeToContents,
             )
-        self.tableView.selectionModel().selectionChanged.connect(
+        not_none(self.tableView.selectionModel()).selectionChanged.connect(
             self.signal_selection_changed
         )
 
@@ -219,13 +219,13 @@ class AttributeReport(CustomWidget, Ui_AttributeReport):
         message = "Showing " if state else "Hiding "
         with busy_indicator(self, message + "columns, please wait..."):
             if state:
-                for column in range(self.tableView.model().columnCount() - 2):
+                for column in range(not_none(self.tableView.model()).columnCount() - 2):
                     self.tableView.showColumn(column)
             else:
-                for column in range(self.tableView.model().columnCount() - 2):
+                for column in range(not_none(self.tableView.model()).columnCount() - 2):
                     self.tableView.hideColumn(column)
 
-    def _create_context_menu(self, event: QContextMenuEvent) -> None:
+    def _create_context_menu(self, event: QContextMenuEvent | None) -> None:
         self.menu = QMenu(self)
         self.menu.addAction(self.actionShow_Transactions)
         self.menu.popup(QCursor.pos())

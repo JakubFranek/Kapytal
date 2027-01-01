@@ -9,6 +9,7 @@ from PyQt6.QtWidgets import (
     QToolButton,
     QWidget,
 )
+from src.utilities.not_none import not_none
 from src.views import icons
 from src.views.utilities.helper_functions import get_spinbox_value_as_decimal
 from src.views.widgets.smart_combo_box import SmartComboBox
@@ -18,11 +19,11 @@ class SplitCategoryRowWidget(QWidget):
     signal_remove_row = pyqtSignal(QWidget)
     signal_amount_changed = pyqtSignal(QWidget)
 
-    def __init__(self, parent: QWidget | None = None) -> None:
+    def __init__(self, parent: QWidget) -> None:
         super().__init__(parent)
 
         self.combo_box = SmartComboBox(parent=self)
-        self.combo_box.lineEdit().setPlaceholderText("Enter Category path")
+        not_none(self.combo_box.lineEdit()).setPlaceholderText("Enter Category path")
         self.combo_box.setToolTip("Both existing or new Category paths are valid")
         self.combo_box.setMinimumWidth(175)
 
@@ -48,7 +49,7 @@ class SplitCategoryRowWidget(QWidget):
         self.horizontal_layout.addWidget(self.double_spin_box)
         self.horizontal_layout.addWidget(self.remove_tool_button)
 
-        self.layout().setContentsMargins(0, 0, 0, 0)
+        not_none(self.layout()).setContentsMargins(0, 0, 0, 0)
         self.horizontal_layout.setStretchFactor(self.combo_box, 66)
         self.horizontal_layout.setStretchFactor(self.double_spin_box, 34)
 

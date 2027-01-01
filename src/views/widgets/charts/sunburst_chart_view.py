@@ -6,6 +6,7 @@ from PyQt6.QtCharts import QChart, QChartView, QPieSeries, QPieSlice
 from PyQt6.QtCore import QPointF, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QCursor, QFont, QMouseEvent, QPainter
 from src.utilities.formatting import format_percentage, format_real
+from src.utilities.not_none import not_none
 from src.views import colors
 from src.views.widgets.charts.general_chart_callout import GeneralChartCallout
 lazy from PyQt6.QtWidgets import QWidget
@@ -154,7 +155,7 @@ class SunburstChartView(QChartView):
         self.series_dict: dict[int, QPieSeries] = {}
 
         self.callout = GeneralChartCallout(None, QPointF(0, 0))
-        self.scene().addItem(self.callout)
+        not_none(self.scene()).addItem(self.callout)
 
         self.signal_mouse_move.connect(self.update_callout)
 
@@ -163,7 +164,7 @@ class SunburstChartView(QChartView):
 
     def load_data(self, data: Sequence[SunburstNode]) -> None:
         self._chart = QChart()
-        self._chart.legend().setVisible(False)
+        not_none(self._chart.legend()).setVisible(False)
         self._chart.setAnimationOptions(QChart.AnimationOption.AllAnimations)
         self.setChart(self._chart)
         self.series_dict = {}

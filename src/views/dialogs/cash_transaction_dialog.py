@@ -14,6 +14,7 @@ from PyQt6.QtWidgets import (
 )
 from src.models.model_objects.cash_objects import CashAccount, CashTransactionType
 from src.models.user_settings import user_settings
+from src.utilities.not_none import not_none
 from src.views import icons
 from src.views.base_classes.custom_dialog import CustomDialog
 from src.views.ui_files.dialogs.Ui_cash_transaction_dialog import (
@@ -126,7 +127,9 @@ class CashTransactionDialog(CustomDialog, Ui_CashTransactionDialog):
         if "hh" not in display_format or "mm" not in display_format:
             display_format += " hh:mm"
         self.dateTimeEdit.setDisplayFormat(display_format)
-        self.dateTimeEdit.calendarWidget().setFirstDayOfWeek(Qt.DayOfWeek.Monday)
+        not_none(self.dateTimeEdit.calendarWidget()).setFirstDayOfWeek(
+            Qt.DayOfWeek.Monday
+        )
 
     @property
     def type_(self) -> CashTransactionType:
@@ -402,7 +405,7 @@ class CashTransactionDialog(CustomDialog, Ui_CashTransactionDialog):
             self.descriptionPlainTextEdit.setPlaceholderText(
                 "Leave empty to keep current values"
             )
-            self.payeeComboBox.lineEdit().setPlaceholderText(
+            not_none(self.payeeComboBox.lineEdit()).setPlaceholderText(
                 "Leave empty to keep current values"
             )
             if len(self._category_rows) == 1:
@@ -412,7 +415,9 @@ class CashTransactionDialog(CustomDialog, Ui_CashTransactionDialog):
                     "Leave empty to keep current values"
                 )
         else:
-            self.payeeComboBox.lineEdit().setPlaceholderText("Enter Payee name")
+            not_none(self.payeeComboBox.lineEdit()).setPlaceholderText(
+                "Enter Payee name"
+            )
         self.payeeComboBox.setCurrentIndex(-1)
 
     def _setup_all_categories_comboboxes(self, *, keep_text: bool) -> None:

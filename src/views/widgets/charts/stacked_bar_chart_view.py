@@ -13,6 +13,7 @@ from PyQt6.QtCharts import (
 from PyQt6.QtCore import QMargins, QPointF, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QCursor, QFont, QMouseEvent, QPainter, QPen
 from src.utilities.formatting import format_real
+from src.utilities.not_none import not_none
 from src.views import colors
 from src.views.widgets.charts.general_chart_callout import GeneralChartCallout
 lazy from PyQt6.QtWidgets import QWidget
@@ -105,9 +106,10 @@ class StackedBarChartView(QChartView):
 
         self._chart = QChart()
         self._chart.setMargins(QMargins(5, 5, 5, 5))
-        self._chart.legend().setVisible(True)
-        self._chart.legend().setAlignment(Qt.AlignmentFlag.AlignBottom)
-        self._chart.legend().setFont(self._font)
+        legend = not_none(self._chart.legend())
+        legend.setVisible(True)
+        legend.setAlignment(Qt.AlignmentFlag.AlignBottom)
+        legend.setFont(self._font)
         self._chart.addSeries(series)
         self._chart.setAnimationOptions(QChart.AnimationOption.SeriesAnimations)
 
@@ -125,7 +127,7 @@ class StackedBarChartView(QChartView):
         self._chart.addAxis(self.axis_y, Qt.AlignmentFlag.AlignLeft)
         series.attachAxis(self.axis_y)
 
-        previous_chart = self.chart()
+        previous_chart = not_none(self.chart())
         self.setChart(self._chart)
         previous_chart.deleteLater()
 

@@ -2,6 +2,7 @@ import logging
 
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QWidget
+from src.utilities.not_none import not_none
 lazy from PyQt6.QtGui import QCloseEvent, QKeyEvent
 
 
@@ -10,12 +11,19 @@ class CustomWidget(QWidget):
 
     signal_widget_closed = pyqtSignal()
 
-    def keyPressEvent(self, event: QKeyEvent) -> None:
-        if event.key() == Qt.Key.Key_Escape:
+    def __init__(self, parent: QWidget | None = None) -> None:
+        # the stubs of PyQt6 do not allow None as the parent
+        if parent is None:
+            super().__init__()
+        else:
+            super().__init__(parent)
+
+    def keyPressEvent(self, event: QKeyEvent | None) -> None:
+        if not_none(event).key() == Qt.Key.Key_Escape:
             self.close()
         return super().keyPressEvent(event)
 
-    def closeEvent(self, event: QCloseEvent) -> None:
+    def closeEvent(self, event: QCloseEvent | None) -> None:
         logging.debug(f"Closing {self.__class__.__name__}")
         super().closeEvent(event)
         self.signal_widget_closed.emit()

@@ -88,16 +88,16 @@ def convert_datetime_format_to_qt(datetime_format: str) -> str:
     return datetime_format
 
 
-def overflowing_keyPressEvent(self: QDateTimeEdit, event: QKeyEvent) -> None:
-    key = event.key()
+def overflowing_keyPressEvent(self: QDateTimeEdit, event: QKeyEvent | None) -> None:
+    key = not_none(event).key()
     steps = 1 if key == Qt.Key.Key_Up else -1 if key == Qt.Key.Key_Down else 0
     if steps and _overflow_step(self, steps):
         return None
     return _qdatetimeedit_original_key_press_event(self, event)
 
 
-def overflowing_wheelEvent(self: QDateTimeEdit, event: QWheelEvent) -> None:
-    delta = event.angleDelta().y()
+def overflowing_wheelEvent(self: QDateTimeEdit, event: QWheelEvent | None) -> None:
+    delta = not_none(event).angleDelta().y()
     steps = 1 if delta > 0 else -1 if delta < 0 else 0
     if steps and _overflow_step(self, steps):
         return None
