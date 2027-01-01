@@ -1,10 +1,11 @@
 import logging
 import operator
 from bisect import bisect_right
+from collections import deque
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from functools import total_ordering
-from typing import Any, Self, overload
+from typing import Any, overload
 lazy from collections.abc import Collection
 
 from src.models.mixins.json_serializable_mixin import JSONSerializableMixin
@@ -31,6 +32,7 @@ class Currency(JSONSerializableMixin):
         "_decimals",
         "_exchange_rates",
         "_factor_cache",
+        "_route_cache",
         "_zero_amount",
     )
     CODE_LENGTH = 3
@@ -51,7 +53,8 @@ class Currency(JSONSerializableMixin):
         self._decimals = decimals
 
         self._exchange_rates: dict[Currency, ExchangeRate] = {}
-        self._factor_cache: dict[str, Decimal] = {}
+        self._factor_cache: dict[tuple[str, date | None], Decimal] = {}
+        self._route_cache: dict[str, tuple[ExchangeRate, ...]] = {}
         self._zero_amount: CashAmount = CashAmount(0, self)
 
     @property
@@ -113,80 +116,68 @@ class Currency(JSONSerializableMixin):
 
     def reset_cache(self) -> None:
         self._factor_cache = {}
+        self._route_cache = {}
 
     def get_conversion_factor(
-        self, target_currency: Self, date_: date | None = None
+        self, target_currency: Currency, date_: date | None = None
     ) -> Decimal:
-        cache_key = f"{self._code}/{target_currency.code}"
-        # try to get conversion factor from cache
-        if date_ is None:
-            factor = self._factor_cache.get(cache_key)
-            if factor is not None:
-                return factor
-            reversed_cache_key = f"{target_currency.code}/{self._code}"
-            factor = target_currency._factor_cache.get(reversed_cache_key)
-            if factor is not None:
-                return 1 / factor
-
-        exchange_rates = Currency._get_exchange_rates(self, target_currency)
-        if exchange_rates is None:
-            logging.warning(
-                f"No path from {self._code} to {target_currency.code} found."
-            )
-            raise ConversionFactorNotFoundError(
-                f"No path from {self._code} to {target_currency.code} found."
-            )
+        cache_key = (target_currency.code, date_)
+        factor = self._factor_cache.get(cache_key)
+        if factor is not None:
+            return factor
 
         factor = Decimal(1)
         current_currency = self
-        for exchange_rate in exchange_rates:
+        for exchange_rate in self._get_route(target_currency):
             if current_currency == exchange_rate.primary_currency:
                 operation = operator.mul
                 current_currency = exchange_rate.secondary_currency
             else:
                 operation = operator.truediv
                 current_currency = exchange_rate.primary_currency
-            if date_ is None:
-                rate = exchange_rate.latest_rate
-            else:
-                rate = exchange_rate.get_rate(date_)
-            factor = operation(factor, rate)
-        if date_ is None:
-            self._factor_cache[cache_key] = factor
+            factor = operation(factor, exchange_rate.get_rate(date_))
+        self._factor_cache[cache_key] = factor
         return factor
 
-    @staticmethod
-    def _get_exchange_rates(
-        current_currency: Currency,
-        target_currency: Currency,
-        ignore_currencies: set[Currency] | None = None,
-    ) -> list[ExchangeRate] | None:
-        if ignore_currencies is None:
-            ignore_currencies = {current_currency}
+    def _get_route(self, target_currency: Currency) -> tuple[ExchangeRate, ...]:
+        """Returns the ExchangeRates which lead to the target Currency."""
 
-        if target_currency in current_currency.convertible_to:
-            # Direct ExchangeRate found!
-            return [current_currency.exchange_rates[target_currency]]
+        route = self._route_cache.get(target_currency.code)
+        if route is not None:
+            return route
 
-        # Direct ExchangeRate not found...get unexplored currencies to iterate over
-        iterable_currencies = [
-            currency
-            for currency in current_currency.convertible_to
-            if currency not in ignore_currencies
-        ]
-        # Ignore these currencies in future deeper searches (no need to go back)
-        ignore_currencies = ignore_currencies | current_currency.convertible_to
-        for loop_currency in iterable_currencies:
-            exchange_rates = Currency._get_exchange_rates(
-                loop_currency, target_currency, ignore_currencies
-            )
-            if exchange_rates is None:
-                continue  # Reached a dead end.
-            # ExchangeRate to target_currency found!
-            # Append ExchangeRate needed to get there from the current_currency
-            exchange_rates.insert(0, current_currency.exchange_rates[loop_currency])
-            return exchange_rates
-        return None  # Reached a dead-end.
+        # Always search from the same end, so that both directions use the same route
+        # if several are equally long
+        if self._code < target_currency.code:
+            route = self._find_route(target_currency)
+        else:
+            route = target_currency._find_route(self)
+            route = route[::-1] if route is not None else None
+        if route is None:
+            message = f"No path from {self._code} to {target_currency.code} found."
+            logging.warning(message)
+            raise ConversionFactorNotFoundError(message)
+        self._route_cache[target_currency.code] = route
+        return route
+
+    def _find_route(self, target_currency: Currency) -> tuple[ExchangeRate, ...] | None:
+        """Returns the shortest route. Exchange rates without data are used only if
+        there is no other route."""
+
+        for allow_no_data in (False, True):
+            routes: dict[Currency, tuple[ExchangeRate, ...]] = {self: ()}
+            queue: deque[Currency] = deque([self])
+            while queue:
+                currency = queue.popleft()
+                if currency == target_currency:
+                    return routes[currency]
+                for next_currency, exchange_rate in currency.exchange_rates.items():
+                    if next_currency not in routes and (
+                        exchange_rate.rate_history or allow_no_data
+                    ):
+                        routes[next_currency] = (*routes[currency], exchange_rate)
+                        queue.append(next_currency)
+        return None
 
     def serialize(self) -> dict:
         return {
