@@ -72,7 +72,7 @@ class SplitCategoryRowWidget(QWidget):
     @amount.setter
     def amount(self, value: Decimal) -> None:
         with QSignalBlocker(self.double_spin_box):
-            self.double_spin_box.setValue(value)
+            self.double_spin_box.setValue(float(value))
 
     @property
     def currency_code(self) -> str:
@@ -98,7 +98,7 @@ class SplitCategoryRowWidget(QWidget):
     @maximum_amount.setter
     def maximum_amount(self, maximum: Decimal) -> None:
         with QSignalBlocker(self.double_spin_box):  # may lower the amount
-            self.double_spin_box.setMaximum(maximum)
+            self.double_spin_box.setMaximum(float(maximum))
 
     def __repr__(self) -> str:
         return f"SplitCategoryRowWidget('{self.category}')"

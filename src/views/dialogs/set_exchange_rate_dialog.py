@@ -52,7 +52,7 @@ class SetExchangeRateDialog(CustomDialog, Ui_SetExchangeRateDialog):
             set_spinbox_value(self.exchangeRateDoubleSpinBox, value, decimals)
         else:  # the value is only a suggestion
             self.exchangeRateDoubleSpinBox.setDecimals(decimals)
-            self.exchangeRateDoubleSpinBox.setValue(value)
+            self.exchangeRateDoubleSpinBox.setValue(float(value))
         self.exchangeRateDoubleSpinBox.setSuffix(f" {secondary_code}")
         self.dateEdit.setDate(date_)
         self.dateEdit.setMaximumDate(max_date)

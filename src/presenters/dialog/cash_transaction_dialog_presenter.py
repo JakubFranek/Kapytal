@@ -225,9 +225,10 @@ class CashTransactionDialogPresenter(TransactionDialogPresenter):
             display_error_message("Empty Category paths are invalid.", title="Warning")
             return
 
-        tag_amount_pairs = self._dialog.tag_amount_pairs
-        if tag_amount_pairs is None:
-            raise ValueError("Expected ((str, Decimal),...), received None.")
+        tag_amount_pairs = tuple(
+            (tag, not_none(amount))
+            for tag, amount in not_none(self._dialog.tag_amount_pairs)
+        )
         if any(amount <= 0 for _, amount in tag_amount_pairs):
             display_error_message("Tag amounts must be positive.", title="Warning")
             return

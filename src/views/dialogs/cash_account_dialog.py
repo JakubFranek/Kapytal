@@ -1,5 +1,5 @@
 import logging
-lazy from collections.abc import Collection
+lazy from collections.abc import Collection, Sequence
 lazy from decimal import Decimal
 
 from PyQt6.QtCore import pyqtSignal
@@ -23,7 +23,7 @@ class CashAccountDialog(CustomDialog, Ui_CashAccountDialog):
         self,
         parent: QWidget,
         paths: Collection[str],
-        code_decimals_pairs: Collection[tuple[str, int]],
+        code_decimals_pairs: Sequence[tuple[str, int]],
         *,
         edit: bool,
     ) -> None:
@@ -89,7 +89,7 @@ class CashAccountDialog(CustomDialog, Ui_CashAccountDialog):
 
     @initial_balance.setter
     def initial_balance(self, value: Decimal) -> None:
-        self.initialBalanceDoubleSpinBox.setValue(value)
+        self.initialBalanceDoubleSpinBox.setValue(float(value))
 
     @property
     def iban(self) -> str:

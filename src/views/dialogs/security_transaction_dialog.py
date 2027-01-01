@@ -222,7 +222,7 @@ class SecurityTransactionDialog(CustomDialog, Ui_SecurityTransactionDialog):
 
     @shares.setter
     def shares(self, shares: Decimal) -> None:
-        self.sharesDoubleSpinBox.setValue(shares)
+        self.sharesDoubleSpinBox.setValue(float(shares))
         self._fixed_spinboxes = []
 
     @property
@@ -428,7 +428,7 @@ class SecurityTransactionDialog(CustomDialog, Ui_SecurityTransactionDialog):
         with QSignalBlocker(self.priceDoubleSpinBox):
             shares = self.shares
             total = self._total
-            if (shares is None or shares == 0) and len(self._fixed_spinboxes) == 2:
+            if shares is None or shares == 0:
                 self.priceDoubleSpinBox.setValue(0)
                 return
             # Two boxes are typed by the user, the third one is calculated from them.
@@ -437,7 +437,7 @@ class SecurityTransactionDialog(CustomDialog, Ui_SecurityTransactionDialog):
             price = self.amount_per_share
             rounding = Decimal("0.5").scaleb(-self.totalDoubleSpinBox.decimals())
             if price is None or abs(shares * price - total) > rounding:
-                self.priceDoubleSpinBox.setValue(total / shares)
+                self.priceDoubleSpinBox.setValue(float(total / shares))
 
     def _update_spinbox_values(self, spinbox: QDoubleSpinBox) -> None:
         if spinbox not in self._fixed_spinboxes:
@@ -453,7 +453,7 @@ class SecurityTransactionDialog(CustomDialog, Ui_SecurityTransactionDialog):
                     self.totalDoubleSpinBox.setValue(0)
                     return
                 total = shares * amount_per_share
-                self.totalDoubleSpinBox.setValue(total)
+                self.totalDoubleSpinBox.setValue(float(total))
         elif self.priceDoubleSpinBox not in self._fixed_spinboxes:
             with QSignalBlocker(self.priceDoubleSpinBox):
                 shares = self.shares
@@ -463,7 +463,7 @@ class SecurityTransactionDialog(CustomDialog, Ui_SecurityTransactionDialog):
                     with QSignalBlocker(self.totalDoubleSpinBox):
                         self.totalDoubleSpinBox.setValue(0)
                     return
-                self.priceDoubleSpinBox.setValue(total / shares)
+                self.priceDoubleSpinBox.setValue(float(total / shares))
         elif self.sharesDoubleSpinBox not in self._fixed_spinboxes:
             with QSignalBlocker(self.sharesDoubleSpinBox):
                 amount_per_share = self.amount_per_share
@@ -474,7 +474,7 @@ class SecurityTransactionDialog(CustomDialog, Ui_SecurityTransactionDialog):
                         self.totalDoubleSpinBox.setValue(0)
                     return
                 shares = total / amount_per_share
-                self.sharesDoubleSpinBox.setValue(shares)
+                self.sharesDoubleSpinBox.setValue(float(shares))
         else:
             raise ValueError("Invalid spinbox")
 
@@ -506,7 +506,7 @@ class SecurityTransactionDialog(CustomDialog, Ui_SecurityTransactionDialog):
                 return account
         return None
 
-    def _get_security(self, security_name: str) -> Security | None:
+    def _get_security(self, security_name: str | None) -> Security | None:
         for security in self._securities:
             if security.name == security_name:
                 return security

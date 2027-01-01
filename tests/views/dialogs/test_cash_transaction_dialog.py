@@ -1,6 +1,5 @@
 from decimal import Decimal
 from pathlib import Path
-from typing import Any
 lazy from collections.abc import Callable
 
 import pytest
@@ -13,6 +12,7 @@ from src.views import icons
 from src.views.dialogs.cash_transaction_dialog import CashTransactionDialog, EditMode
 lazy from PyQt6.QtWidgets import QApplication, QDoubleSpinBox
 lazy from pytestqt.qtbot import QtBot
+lazy from src.views.widgets.split_category_row_widget import SplitCategoryRowWidget
 
 
 @pytest.fixture(autouse=True)
@@ -136,15 +136,16 @@ def test_ok_uses_the_typed_total(
 
 
 def _get_split_amounts(dialog: CashTransactionDialog) -> list[Decimal]:
-    rows: list[Any] = dialog._category_rows
-    return [row.amount for row in rows]
+    return [row.amount for row in dialog._split_category_rows]
 
 
-def _split_into(dialog: CashTransactionDialog, n_rows: int) -> list[Any]:
+def _split_into(
+    dialog: CashTransactionDialog, n_rows: int
+) -> list[SplitCategoryRowWidget]:
     dialog._split_categories(user=True)
     for _ in range(n_rows - 2):
         dialog._add_split_category_row()
-    return dialog._category_rows
+    return dialog._split_category_rows
 
 
 def test_edited_category_amount_is_kept_after_a_row_is_removed(
@@ -212,7 +213,7 @@ def test_button_of_last_split_tag_says_undo_split(
     dialog = make_dialog(EditMode.EDIT_SINGLE)
     dialog.amount = Decimal(100)
     dialog.tag_amount_pairs = [("Food", Decimal(60))]
-    rows: list[Any] = dialog._tag_rows
+    rows = dialog._split_tag_rows
     row = rows[0]
     assert row.remove_tool_button.toolTip() == "Undo split"
 

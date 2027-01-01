@@ -10,7 +10,7 @@ from src.views.widgets.smart_completer import SmartCompleter
 class SmartComboBox(QComboBox):
     def __init__(
         self,
-        parent: QWidget | None = ...,
+        parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
 

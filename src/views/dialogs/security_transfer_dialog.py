@@ -174,7 +174,7 @@ class SecurityTransferDialog(CustomDialog, Ui_SecurityTransferDialog):
 
     @shares.setter
     def shares(self, shares: Decimal) -> None:
-        self.sharesDoubleSpinBox.setValue(shares)
+        self.sharesDoubleSpinBox.setValue(float(shares))
 
     @property
     def tag_names(self) -> Collection[str] | None:
@@ -291,7 +291,7 @@ class SecurityTransferDialog(CustomDialog, Ui_SecurityTransferDialog):
         self.gridLayout.addWidget(self.recipientComboBox, 2, 1, 1, 1)
         self.recipientComboBox.setMinimumWidth(300)
 
-    def _get_security(self, security_name: str) -> Security | None:
+    def _get_security(self, security_name: str | None) -> Security | None:
         for security in self._securities:
             if security.name == security_name:
                 return security
