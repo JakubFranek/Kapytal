@@ -13,7 +13,10 @@ lazy from PyQt6.QtWidgets import QTreeView
 lazy from src.models.base_classes.transaction import Transaction
 lazy from src.models.model_objects.attributes import Category
 lazy from src.models.model_objects.currency_objects import Currency
-lazy from src.models.statistics.category_stats import CategoryStats, TransactionBalance
+lazy from src.models.statistics.category_stats import (
+    CategoryBalance,
+    CategoryStats,
+)
 
 ALIGNMENT_RIGHT = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
 ALIGNMENT_CENTER = Qt.AlignmentFlag.AlignCenter | Qt.AlignmentFlag.AlignVCenter
@@ -60,11 +63,11 @@ class PeriodicCategoryStatsTreeModel(TreeModel):
     def load_periodic_category_stats(
         self,
         periodic_stats: dict[str, tuple[CategoryStats, ...]],
-        periodic_totals: dict[str, TransactionBalance],
-        periodic_income_totals: dict[str, TransactionBalance],
-        periodic_expense_totals: dict[str, TransactionBalance],
-        category_averages: dict[Category, TransactionBalance],
-        category_totals: dict[Category, TransactionBalance],
+        periodic_totals: dict[str, CategoryBalance],
+        periodic_income_totals: dict[str, CategoryBalance],
+        periodic_expense_totals: dict[str, CategoryBalance],
+        category_averages: dict[Category, CategoryBalance],
+        category_totals: dict[Category, CategoryBalance],
         base_currency: Currency,
     ) -> None:
         self._root_row_objects: list[RowObject] = []

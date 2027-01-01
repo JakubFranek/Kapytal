@@ -18,6 +18,10 @@ from src.models.statistics.common_classes import TransactionBalance
 lazy from src.models.base_classes.transaction import Transaction
 lazy from src.models.model_objects.currency_objects import CashAmount, Currency
 
+type AttributeBalance = TransactionBalance[
+    CategorizedCashTransaction | SecurityTransaction
+]
+
 
 @dataclass
 class AttributeStats:
@@ -41,25 +45,25 @@ class AttributeStats:
 def calculate_periodic_totals_and_averages(
     periodic_stats: Mapping[str, Sequence[AttributeStats]], currency: Currency
 ) -> tuple[
-    dict[str, TransactionBalance],
-    dict[Attribute, TransactionBalance],
-    dict[Attribute, TransactionBalance],
-    dict[Attribute, TransactionBalance],
-    dict[Attribute, TransactionBalance],
-    dict[Attribute, TransactionBalance],
-    dict[Attribute, TransactionBalance],
+    dict[str, AttributeBalance],
+    dict[Attribute, AttributeBalance],
+    dict[Attribute, AttributeBalance],
+    dict[Attribute, AttributeBalance],
+    dict[Attribute, AttributeBalance],
+    dict[Attribute, AttributeBalance],
+    dict[Attribute, AttributeBalance],
 ]:
     """Returns a tuple of (period_totals, attribute_averages, attribute_totals,
     income_attribute_averages, expense_attribute_averages, income_attribute_totals,
     expense_attribute_totals)"""
 
-    def make_dict() -> defaultdict[Attribute, TransactionBalance]:
+    def make_dict() -> defaultdict[Attribute, AttributeBalance]:
         return defaultdict(lambda: TransactionBalance(currency.zero_amount))
 
     def add_balance(
-        target: dict[Attribute, TransactionBalance],
+        target: dict[Attribute, AttributeBalance],
         attribute: Attribute,
-        transactions: AbstractSet[Transaction],
+        transactions: AbstractSet[CategorizedCashTransaction | SecurityTransaction],
         balance: CashAmount,
     ) -> None:
         target[attribute].add_transaction_balance(transactions, balance)
@@ -85,8 +89,8 @@ def calculate_periodic_totals_and_averages(
         return income, transactions - income
 
     def average_dict(
-        source: dict[Attribute, TransactionBalance],
-    ) -> dict[Attribute, TransactionBalance]:
+        source: dict[Attribute, AttributeBalance],
+    ) -> dict[Attribute, AttributeBalance]:
         return {
             attr: TransactionBalance(
                 src.balance / len(periodic_stats), src.transactions
@@ -107,13 +111,15 @@ def calculate_periodic_totals_and_averages(
             else transaction.get_amount().convert(currency, transaction.date_)
         )
 
-    period_totals: dict[str, TransactionBalance] = {}
+    period_totals: dict[str, AttributeBalance] = {}
     attribute_totals = make_dict()
     income_attribute_totals = make_dict()
     expense_attribute_totals = make_dict()
 
     for period, stats in periodic_stats.items():
-        total_period_balance = TransactionBalance(currency.zero_amount)
+        total_period_balance: AttributeBalance = TransactionBalance(
+            currency.zero_amount
+        )
 
         for stat in stats:
             total_period_balance.transactions |= stat.transactions

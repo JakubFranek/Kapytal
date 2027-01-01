@@ -45,7 +45,7 @@ class ImportTransactionsDialogPresenter(TransactionDialogPresenter):
             )
             return
 
-        account_paths = (account.path for account in self._record_keeper.cash_accounts)
+        account_paths = [account.path for account in self._record_keeper.cash_accounts]
         self._dialog = ImportTransactionsDialog(self._parent_view, account_paths)
 
         self._dialog.signal_ok.connect(self._import_transactions)

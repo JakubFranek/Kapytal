@@ -1,3 +1,5 @@
+lazy from collections.abc import Collection
+
 from src.models.transaction_filters.base_transaction_filter import FilterMode
 from src.models.transaction_filters.type_filter import TYPE_NAME_DICT, TypeFilter
 from src.presenters.utilities.event import Event
@@ -41,8 +43,8 @@ class TypeFilterPresenter:
     @checked_types.setter
     def checked_types(
         self,
-        types: tuple[
-            type[Transaction] | CashTransactionType | SecurityTransactionType, ...
+        types: Collection[
+            type[Transaction] | CashTransactionType | SecurityTransactionType
         ],
     ) -> None:
         self._type_list_model.pre_reset_model()

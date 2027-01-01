@@ -440,7 +440,7 @@ class CategoryFormPresenter:
         model = self._get_current_model()
         category = model.get_selected_category()
         transactions = model.get_selected_category_transactions()
-        if transactions is None:
+        if category is None or transactions is None:
             return
         title = f"Category Transactions - {category.path}"
         self._transaction_table_form_presenter.event_data_changed.append(

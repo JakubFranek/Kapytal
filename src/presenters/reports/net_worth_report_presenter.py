@@ -370,7 +370,7 @@ def calculate_accounts_sunburst_data(
 
 
 def _create_account_item_node(
-    account_item: Account,
+    account_item: Account | AccountGroup,
     account_items: Collection[Account | AccountGroup],
     currency: Currency,
     level: int,

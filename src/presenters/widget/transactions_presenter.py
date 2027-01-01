@@ -50,8 +50,10 @@ from src.presenters.form.transaction_filter.transaction_filter_form_presenter im
 from src.presenters.form.transaction_table_form_presenter import (
     TransactionTableFormPresenter,
 )
+from src.presenters.utilities.are_all_instances import are_all_instances
 from src.presenters.utilities.event import Event
 from src.presenters.utilities.handle_exception import handle_exception
+from src.utilities.not_none import not_none
 from src.view_models.proxy_models.transaction_table_proxy_model import (
     TransactionTableProxyModel,
 )
@@ -165,7 +167,7 @@ class TransactionsPresenter:
         self._transaction_filter_form_presenter.update_models()
 
     def refresh_view(self) -> None:
-        self._view.tableView.viewport().update()
+        not_none(self._view.tableView.viewport()).update()
 
     def resize_table_to_contents(self) -> None:
         self._view.resize_table_to_contents()
@@ -514,27 +516,19 @@ class TransactionsPresenter:
         if len(transactions) == 0:
             raise InvalidOperationError("Cannot edit zero Transactions.")
 
-        if all(
-            isinstance(transaction, CashTransaction) for transaction in transactions
-        ):
+        if are_all_instances(transactions, CashTransaction):
             self._cash_transaction_dialog_presenter.run_edit_dialog(transactions)
             return
-        if all(isinstance(transaction, CashTransfer) for transaction in transactions):
+        if are_all_instances(transactions, CashTransfer):
             self._cash_transfer_dialog_presenter.run_edit_dialog(transactions)
             return
-        if all(
-            isinstance(transaction, RefundTransaction) for transaction in transactions
-        ):
+        if are_all_instances(transactions, RefundTransaction):
             self._refund_transaction_dialog_presenter.run_edit_dialog(transactions)
             return
-        if all(
-            isinstance(transaction, SecurityTransaction) for transaction in transactions
-        ):
+        if are_all_instances(transactions, SecurityTransaction):
             self._security_transaction_dialog_presenter.run_edit_dialog(transactions)
             return
-        if all(
-            isinstance(transaction, SecurityTransfer) for transaction in transactions
-        ):
+        if are_all_instances(transactions, SecurityTransfer):
             self._security_transfer_dialog_presenter.run_edit_dialog(transactions)
             return
 
@@ -544,6 +538,8 @@ class TransactionsPresenter:
 
     def _refund_transaction(self) -> None:
         selected_transactions = self._model.get_selected_items()
+        if not are_all_instances(selected_transactions, CashTransaction):
+            raise InvalidOperationError("Only Cash Transactions can be refunded.")
         self._refund_transaction_dialog_presenter.run_add_dialog(selected_transactions)
 
     def _add_tags(self) -> None:
@@ -702,7 +698,7 @@ class TransactionsPresenter:
     def _copy_uuids(self) -> None:
         selected_transactions = self._model.get_selected_items()
         uuids = [str(transaction.uuid) for transaction in selected_transactions]
-        QApplication.clipboard().setText(",\n".join(uuids))
+        not_none(QApplication.clipboard()).setText(",\n".join(uuids))
 
     def _save_column_order(self) -> None:
         order = self._view.get_column_order()

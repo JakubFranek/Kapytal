@@ -21,6 +21,7 @@ from src.presenters.utilities.check_for_nonexistent_attributes import (
 from src.presenters.utilities.handle_exception import handle_exception
 from src.presenters.utilities.validate_inputs import validate_datetime
 from src.utilities.formatting import convert_decimal_to_string
+from src.utilities.not_none import not_none
 from src.views.dialogs.security_transaction_dialog import (
     EditMode,
     SecurityTransactionDialog,
@@ -184,11 +185,11 @@ class SecurityTransactionDialogPresenter(TransactionDialogPresenter):
         )
         security_name = self._dialog.security_name
         type_ = self._dialog.type_
-        shares = self._dialog.shares
-        amount_per_share = self._dialog.amount_per_share
-        security_account_path = self._dialog.security_account_path
-        cash_account_path = self._dialog.cash_account_path
-        tag_names = self._dialog.tag_names
+        shares = not_none(self._dialog.shares)
+        amount_per_share = not_none(self._dialog.amount_per_share)
+        security_account_path = not_none(self._dialog.security_account_path)
+        cash_account_path = not_none(self._dialog.cash_account_path)
+        tag_names = not_none(self._dialog.tag_names)
 
         if security_name is None:
             display_error_message("Select a Security first.", title="Warning")
@@ -332,7 +333,7 @@ class SecurityTransactionDialogPresenter(TransactionDialogPresenter):
         security_name = self._dialog.security_name
         security_account_path = self._dialog.security_account_path
         datetime_ = self._dialog.datetime_
-        if datetime_ is None:
+        if datetime_ is None or security_name is None or security_account_path is None:
             self._dialog.set_shares_suffix("")
             return
 

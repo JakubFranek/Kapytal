@@ -77,5 +77,4 @@ def test_exception_text_is_escaped(error_message: Mock) -> None:
     assert escaped_text in error_message.call_args.kwargs["text"]
 
     display_info = get_exception_display_info(exception)
-    assert display_info is not None
     assert escaped_text in display_info[0]

@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Self
-lazy from collections.abc import Collection
+lazy from collections.abc import Collection, Mapping, Sequence
 lazy from collections.abc import Set as AbstractSet
 
 from PyQt6.QtCore import QAbstractTableModel, QModelIndex, QSortFilterProxyModel, Qt
@@ -12,8 +12,7 @@ lazy from PyQt6.QtGui import QBrush, QFont
 lazy from PyQt6.QtWidgets import QTableView
 lazy from src.models.base_classes.transaction import Transaction
 lazy from src.models.model_objects.attributes import Attribute
-lazy from src.models.statistics.attribute_stats import AttributeStats
-lazy from src.models.statistics.common_classes import TransactionBalance
+lazy from src.models.statistics.attribute_stats import AttributeBalance, AttributeStats
 
 ALIGNMENT_RIGHT = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
 
@@ -44,10 +43,10 @@ class PeriodicAttributeStatsTableModel(QAbstractTableModel):
 
     def load_periodic_attribute_stats(
         self,
-        periodic_stats: dict[str, tuple[AttributeStats, ...]],
-        periodic_totals: dict[str, TransactionBalance],
-        attribute_averages: dict[Attribute, TransactionBalance],
-        attribute_totals: dict[Attribute, TransactionBalance],
+        periodic_stats: Mapping[str, Sequence[AttributeStats]],
+        periodic_totals: dict[str, AttributeBalance],
+        attribute_averages: dict[Attribute, AttributeBalance],
+        attribute_totals: dict[Attribute, AttributeBalance],
     ) -> None:
         self._rows: list[list[Cell]] = []
         periods = list(periodic_stats.keys())

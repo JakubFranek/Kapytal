@@ -156,9 +156,7 @@ class AttributeReportPresenter:
             expense_averages,
             income_totals,
             expense_totals,
-        ) = calculate_periodic_totals_and_averages(
-            _periodic_stats, self._record_keeper.base_currency
-        )
+        ) = calculate_periodic_totals_and_averages(_periodic_stats, base_currency)
 
         view = AttributeReport(
             title, base_currency.code, attribute_type, self._main_view

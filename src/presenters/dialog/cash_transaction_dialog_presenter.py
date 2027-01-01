@@ -18,14 +18,16 @@ from src.presenters.utilities.check_for_nonexistent_attributes import (
 )
 from src.presenters.utilities.handle_exception import handle_exception
 from src.presenters.utilities.validate_inputs import validate_datetime
+from src.utilities.not_none import not_none
 from src.views.dialogs.cash_transaction_dialog import CashTransactionDialog, EditMode
 from src.views.utilities.handle_exception import display_error_message
+lazy from src.models.base_classes.account import Account
 lazy from src.models.model_objects.attributes import Category
 
 
 class CashTransactionDialogPresenter(TransactionDialogPresenter):
     def run_add_dialog(
-        self, type_: CashTransactionType, valid_accounts: Collection[CashAccount]
+        self, type_: CashTransactionType, valid_accounts: Collection[Account]
     ) -> None:
         logging.debug("Running CashTransactionDialog (edit_mode=ADD)")
 
@@ -214,9 +216,10 @@ class CashTransactionDialogPresenter(TransactionDialogPresenter):
             )
             return
 
-        category_amount_pairs = self._dialog.category_amount_pairs
-        if category_amount_pairs is None:
-            raise ValueError("Expected ((str, Decimal),...), received None.")
+        category_amount_pairs = tuple(
+            (category or "", not_none(amount))
+            for category, amount in not_none(self._dialog.category_amount_pairs)
+        )
         categories = [category for category, _ in category_amount_pairs]
         if any(not category for category in categories):
             display_error_message("Empty Category paths are invalid.", title="Warning")
@@ -258,7 +261,7 @@ class CashTransactionDialogPresenter(TransactionDialogPresenter):
                 description,
                 datetime_,
                 type_,
-                account,
+                not_none(account),
                 payee,
                 category_amount_pairs,
                 tag_amount_pairs,
@@ -288,22 +291,16 @@ class CashTransactionDialogPresenter(TransactionDialogPresenter):
         description = self._dialog.description
 
         category_amount_pairs = self._dialog.category_amount_pairs
-
         if category_amount_pairs is not None:
+            category_amount_pairs = tuple(
+                (category or "", amount) for category, amount in category_amount_pairs
+            )
             categories = [category for category, _ in category_amount_pairs]
             if any(not category for category in categories):
                 display_error_message(
                     "Empty Category paths are invalid.", title="Warning"
                 )
                 return
-
-            for category, _ in category_amount_pairs:
-                if category is None:
-                    display_error_message(
-                        "A Category must be set if the Amount is also set.",
-                        title="Warning",
-                    )
-                    return
 
             if not check_for_nonexistent_categories(
                 categories, self._record_keeper.categories, self._dialog
@@ -326,7 +323,7 @@ class CashTransactionDialogPresenter(TransactionDialogPresenter):
                 logging.debug("Dialog aborted")
                 return
 
-        if not check_for_nonexistent_attributes(
+        if payee is not None and not check_for_nonexistent_attributes(
             [payee], self._record_keeper.payees, AttributeType.PAYEE, self._dialog
         ):
             logging.debug("Dialog aborted")
