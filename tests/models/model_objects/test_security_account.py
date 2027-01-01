@@ -629,13 +629,9 @@ def test_get_average_price_opposite_transfers(
     SecurityTransfer("", time, security, 10, account_1, account_2, uuids[0])
     SecurityTransfer("", time, security, 10, account_2, account_1, uuids[1])
 
-    averages = [
-        account.get_average_amount_per_share(security).value_normalized
-        for account in (account_1, account_2)
-    ]
-
-    # the result depends on which of the transfers is taken as the first one
-    assert averages in ([Decimal("6.25"), Decimal("7.5")], [Decimal("7.5"), 8.75])
+    for account in (account_1, account_2):
+        average = account.get_average_amount_per_share(security)
+        assert average.value_normalized == Decimal("7.5")
 
 
 @pytest.mark.parametrize("uuids", permutations((UUID(int=1), UUID(int=2))))
@@ -647,8 +643,8 @@ def test_get_average_price_there_and_back(uuids: tuple[UUID, UUID]) -> None:
     SecurityTransfer("", time, security, 10, account_1, account_3, uuids[0])
     SecurityTransfer("", time, security, 10, account_3, account_1, uuids[1])
 
-    for account in (account_1, account_3):
-        assert account.get_average_amount_per_share(security).value_normalized == 5
+    assert account_1.get_average_amount_per_share(security).value_normalized == 5
+    assert account_3.get_average_amount_per_share(security).is_nan()
 
 
 @pytest.mark.parametrize("uuids", permutations(UUID(int=i) for i in range(1, 4)))

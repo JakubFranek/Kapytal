@@ -2,12 +2,16 @@ import math
 import sys
 from datetime import datetime, timedelta
 from decimal import Decimal
+from itertools import permutations
 from unittest.mock import Mock
 
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 from src.models.model_objects.cash_objects import CashAccount
 from src.models.model_objects.currency_objects import CashAmount, Currency, ExchangeRate
 from src.models.model_objects.security_objects import (
+    CostBasis,
     Security,
     SecurityAccount,
     SecurityTransaction,
@@ -908,7 +912,7 @@ def test_security_account_stats_simple() -> None:
     assert stats.shares_transferred == Decimal(0)
 
     assert stats.price_market_native == CashAmount(3, usd)
-    assert stats.price_avg_buy_native == CashAmount(1, usd)
+    assert stats.price_avg_buy_native.is_nan()  # no shares are left
     assert stats.price_avg_sell_native == CashAmount(2, usd)
     assert stats.amount_avg_dividend_native == CashAmount(0, usd)
 
@@ -1283,3 +1287,242 @@ def test_calculate_irr_of_sender() -> None:
 
     irr = calculate_irr(security, [account_1])
     assert abs(irr) < Decimal("1e-9")
+
+
+@pytest.fixture
+def world() -> Security:
+    """A security in EUR, which costs 200 EUR today."""
+
+    security = Security("World", "", "ETF", Currency("EUR", 2), 0)
+    today = datetime.now(user_settings.settings.time_zone).date()
+    security.set_price(today, CashAmount(200, security.currency))
+    return security
+
+
+SELL = SecurityTransactionType.SELL
+
+
+def _get_figures(security: Security, *accounts: SecurityAccount) -> dict[str, float]:
+    """If there is only one account and no transfer, the figures of the account and of
+    the security must be the same."""
+
+    names = ("avg_buy", "bought", "gain_realized", "gain_unrealized", "gain_total")
+    names += ("return_realized", "return_unrealized", "return_total")
+    stats = SecurityStats(security, accounts, security.currency)
+
+    def get(stats: SecurityStats | SecurityAccountStats) -> dict[str, float]:
+        values = (
+            stats.price_avg_buy_native.value_normalized,
+            stats.value_bought_native.value_normalized,
+            stats.gain_realized_native.value_normalized,
+            stats.gain_unrealized_native.value_normalized,
+            stats.gain_total_native.value_normalized,
+            stats.return_pct_realized_native,
+            stats.return_pct_unrealized_native,
+            stats.return_pct_total_native,
+        )
+        return dict(zip(names, map(float, values), strict=True))
+
+    figures = get(stats)
+    if len(accounts) == 1 and stats.account_stats[0].shares_transferred == 0:
+        assert get(stats.account_stats[0]) == pytest.approx(figures, nan_ok=True)
+    return figures
+
+
+def test_average_buy_price_starts_again(world: Security) -> None:
+    """Shares which were all sold do not affect the price of shares bought later."""
+
+    account = SecurityAccount("1")
+    _buy(world, 1, 100, account, days_ago=30)
+    _buy(world, 1, 150, account, days_ago=20, type_=SELL)
+    _buy(world, 1, 200, account, days_ago=10)
+
+    assert _get_figures(world, account) == pytest.approx(
+        {
+            "avg_buy": 200,
+            "bought": 300,
+            "gain_realized": 50,
+            "gain_unrealized": 0,
+            "gain_total": 50,
+            "return_realized": 50,
+            "return_unrealized": 0,
+            "return_total": 100 * 50 / 300,
+        }
+    )
+
+
+def test_average_buy_price_after_partial_sale(world: Security) -> None:
+    """A sale does not change the average, and a later purchase does not change the
+    gain of the sale."""
+
+    account = SecurityAccount("1")
+    _buy(world, 10, 100, account, days_ago=30)
+    _buy(world, 5, 150, account, days_ago=20, type_=SELL)
+    assert _get_figures(world, account)["avg_buy"] == 100
+    assert _get_figures(world, account)["gain_realized"] == 250
+
+    _buy(world, 10, 200, account, days_ago=10)
+
+    assert _get_figures(world, account) == pytest.approx(
+        {
+            "avg_buy": (500 + 2000) / 15,
+            "bought": 3000,
+            "gain_realized": 250,
+            "gain_unrealized": 500,
+            "gain_total": 750,
+            "return_realized": 50,
+            "return_unrealized": 20,
+            "return_total": 25,
+        }
+    )
+
+
+def test_average_buy_price_after_everything_is_sold(world: Security) -> None:
+    """There is no average buy price if there are no shares."""
+
+    account = SecurityAccount("1")
+    _buy(world, 10, 100, account, days_ago=30)
+    _buy(world, 10, 150, account, days_ago=20, type_=SELL)
+
+    figures = _get_figures(world, account)
+
+    assert math.isnan(figures["avg_buy"])
+    assert figures["gain_total"] == figures["gain_realized"] == 500
+    assert figures["return_total"] == figures["return_realized"] == 50
+
+
+def test_average_buy_price_after_transfer_of_everything(world: Security) -> None:
+    """The cost moves with the shares, so the sender neither gains nor loses."""
+
+    sender, recipient = SecurityAccount("1"), SecurityAccount("2")
+    _buy(world, 10, 100, sender, days_ago=30)
+    _transfer(world, 10, sender, recipient, days_ago=20)
+
+    assert _get_figures(world, sender)["gain_total"] == 0
+    assert abs(calculate_irr(world, [sender])) < Decimal("1e-9")
+    assert _get_figures(world, recipient)["avg_buy"] == 100
+    assert _get_figures(world, recipient)["gain_unrealized"] == 1000
+
+    _buy(world, 10, 200, sender, days_ago=10)
+
+    assert _get_figures(world, sender)["avg_buy"] == 200
+    assert _get_figures(world, recipient)["avg_buy"] == 100
+    figures = _get_figures(world, sender, recipient)
+    assert figures["avg_buy"] == 150
+    assert figures["gain_total"] == figures["gain_unrealized"] == 1000
+
+
+def test_average_buy_price_if_too_many_shares_are_sold(world: Security) -> None:
+    """Until the missing shares are bought back, they are valued at the price for which
+    they were sold. The gain of the other shares is not affected."""
+
+    account = SecurityAccount("1")
+    _buy(world, 5, 100, account, days_ago=30)
+    _buy(world, 8, 150, account, days_ago=20, type_=SELL)
+    figures = _get_figures(world, account)
+    assert figures["avg_buy"] == 150
+    assert figures["gain_realized"] == 5 * (150 - 100)
+    assert figures["gain_unrealized"] == -3 * (200 - 150)
+
+    _buy(world, 2, 50, account, days_ago=10)
+    figures = _get_figures(world, account)
+    assert figures["avg_buy"] == 150
+    assert figures["gain_realized"] == 5 * (150 - 100) + 2 * (150 - 50)
+
+    _buy(world, 8, 50, account, days_ago=5)
+
+    assert _get_figures(world, account) == pytest.approx(
+        {
+            "avg_buy": 50,
+            "bought": 1000,
+            "gain_realized": 8 * 150 - 5 * 100 - 3 * 50,
+            "gain_unrealized": 7 * (200 - 50),
+            "gain_total": 8 * 150 + 7 * 200 - 1000,
+            "return_realized": 100 * 550 / 650,
+            "return_unrealized": 300,
+            "return_total": 160,
+        }
+    )
+
+
+def test_mortgage(world: Security) -> None:
+    """A mortgage is modelled by selling shares first and buying them back later, as in
+    the mortgage demo. Neither the loan nor the repayment is a gain."""
+
+    account = SecurityAccount("1")
+    _buy(world, 1000, 200, account, days_ago=30, type_=SELL)
+    _buy(world, 10, 200, account, days_ago=20)
+
+    figures = _get_figures(world, account)
+
+    assert figures["avg_buy"] == 200
+    for name in ("realized", "unrealized", "total"):
+        assert figures[f"gain_{name}"] == figures[f"return_{name}"] == 0
+
+
+@pytest.mark.parametrize("order", list(permutations(range(3))))
+def test_average_buy_price_at_the_same_time(
+    world: Security, order: tuple[int, ...]
+) -> None:
+    """Shares are bought first, then transferred and then sold. Transactions with the
+    same time are otherwise sorted by their random UUIDs."""
+
+    account, recipient = SecurityAccount("1"), SecurityAccount("2")
+    add_transaction = (
+        lambda: _buy(world, 10, 200, account, days_ago=20),
+        lambda: _transfer(world, 5, account, recipient, days_ago=20),
+        lambda: _buy(world, 15, 150, account, days_ago=20, type_=SELL),
+    )
+    _buy(world, 10, 100, account, days_ago=30)
+    for index in order:
+        add_transaction[index]()
+
+    assert math.isnan(_get_figures(world, account)["avg_buy"])
+    assert _get_figures(world, account)["gain_realized"] == 0
+    assert _get_figures(world, recipient)["avg_buy"] == 150
+
+
+@given(data=st.data())
+def test_total_gain_is_exact(data: st.DataObject) -> None:
+    """Whatever the order of transactions is, total gain is the current value and all
+    income minus all expenses."""
+
+    currency = Currency("EUR", 2)
+    security = Security("World", "", "ETF", currency, 0)
+    today = datetime.now(user_settings.settings.time_zone).date()
+    security.set_price(today, CashAmount(200, currency))
+    accounts = [SecurityAccount(name) for name in "123"]
+    numbers = st.integers(min_value=1, max_value=20)
+    paid = 0
+    for days_ago in range(data.draw(numbers), 0, -1):
+        type_ = data.draw(st.sampled_from([*SecurityTransactionType, None]))
+        shares, price = data.draw(numbers), data.draw(numbers)
+        account, other = data.draw(st.permutations(accounts))[:2]
+        if type_ is None:
+            _transfer(security, shares, account, other, days_ago)
+            continue
+        _buy(security, shares, price, account, days_ago, type_)
+        is_buy = type_ == SecurityTransactionType.BUY
+        paid += shares * price * (1 if is_buy else -1)
+
+    stats = SecurityStats(security, accounts, currency)
+
+    gain = stats.shares_owned * 200 - paid
+    assert round(stats.gain_total_native, 9) == gain
+    for account_stats in stats.account_stats:
+        cost = account_stats.cost_basis_unrealized_native.value_normalized
+        assert cost * account_stats.shares_owned >= 0
+
+
+def test_cost_basis_with_unknown_exchange_rate() -> None:
+    """An unknown cost affects the average only until the shares are gone."""
+
+    currency = Currency("EUR", 2)
+    cost = CostBasis(currency)
+    cost.buy(Decimal(1), CashAmount("NaN", currency))
+    assert cost.average.is_nan()
+    cost.sell(Decimal(1), CashAmount(5, currency))
+    cost.buy(Decimal(1), CashAmount(5, currency))
+
+    assert cost.average == CashAmount(5, currency)
+    assert cost.realized.is_nan()

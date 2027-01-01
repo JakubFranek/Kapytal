@@ -3,6 +3,7 @@ import logging
 import string
 from abc import ABC, abstractmethod
 from bisect import bisect_right
+from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
@@ -11,7 +12,7 @@ from itertools import groupby
 from types import NoneType
 from typing import Any
 from uuid import UUID
-lazy from collections.abc import Collection, Sequence
+lazy from collections.abc import Collection
 
 from src.models.base_classes.account import Account, UnrelatedAccountError
 from src.models.base_classes.transaction import Transaction
@@ -546,43 +547,59 @@ class SecurityAccount(Account):
         if currency is None:
             currency = security.currency
 
-        # total shares and their total price per SecurityAccount
-        totals: dict[SecurityAccount, tuple[Decimal, CashAmount]] = {}
-        nothing = (Decimal(0), currency.zero_amount)
-        for transaction in self._get_transactions_for_average(
-            security, datetime_, type_
-        ):
-            if isinstance(transaction, SecurityTransfer):
-                account = transaction.recipient
-                average = _get_average(*totals.get(transaction.sender, nothing))
-            else:
-                account = transaction.security_account
-                try:
-                    average = transaction.amount_per_share.convert(
-                        currency, transaction.date_
-                    )
-                except ConversionFactorNotFoundError:
-                    average = CashAmount("NaN", currency)
-            shares, price = totals.get(account, nothing)
-            totals[account] = (
-                shares + transaction.shares,
-                price + average * transaction.shares,
-            )
+        if type_ == SecurityTransactionType.BUY:
+            return self.get_cost_basis(security, currency, datetime_).average
 
-        return _get_average(*totals.get(self, nothing))
+        trades = [
+            transaction
+            for transaction in self._transactions
+            if isinstance(transaction, SecurityTransaction)
+            and transaction.security == security
+            and transaction.type_ == type_
+            and (datetime_ is None or transaction.datetime_ <= datetime_)
+        ]
+        shares = sum((trade.shares for trade in trades), start=Decimal(0))
+        amount = sum(
+            (_get_converted_amount(trade, currency) for trade in trades),
+            start=currency.zero_amount,
+        )
+        return _get_average(shares, amount)
 
-    def _get_transactions_for_average(
+    def get_cost_basis(
         self,
         security: Security,
-        datetime_: datetime | None,
-        type_: SecurityTransactionType,
-    ) -> Sequence[SecurityTransaction | SecurityTransfer]:
-        """Returns the transactions which affect the average amount per share of this
-        SecurityAccount, in the order in which they must be processed. This includes
-        transactions of all accounts from which the shares were transferred."""
+        currency: Currency,
+        datetime_: datetime | None = None,  # latest datetime if None
+    ) -> CostBasis:
+        """Calculates the cost of shares with the moving average cost method. If shares
+        were transferred to this SecurityAccount, their cost depends on the sender, so
+        the transactions of all senders are included."""
 
-        trades: list[SecurityTransaction] = []
-        transfers: list[SecurityTransfer] = []
+        costs: defaultdict[SecurityAccount, CostBasis] = defaultdict(
+            lambda: CostBasis(currency)
+        )
+        for transaction in self._get_transactions_for_cost_basis(security, datetime_):
+            if isinstance(transaction, SecurityTransfer):
+                cost = costs[transaction.sender].send(transaction)
+                costs[transaction.recipient].receive(transaction.shares, cost)
+                continue
+            cost = costs[transaction.security_account]
+            amount = _get_converted_amount(transaction, currency)
+            if transaction.type_ == SecurityTransactionType.BUY:
+                cost.buy(transaction.shares, amount)
+            else:
+                cost.sell(transaction.shares, amount)
+        return costs[self]
+
+    def _get_transactions_for_cost_basis(
+        self, security: Security, datetime_: datetime | None
+    ) -> list[SecurityTransaction | SecurityTransfer]:
+        """Returns the transactions in the order in which they must be processed. If the
+        time is the same, shares are bought first, then transferred and then sold."""
+
+        purchases: list[SecurityTransaction] = []
+        sales: list[SecurityTransaction] = []
+        transfers: set[SecurityTransfer] = set()
         accounts = [self]
         for account in accounts:  # the list is extended within the loop
             for transaction in account._transactions:  # noqa: SLF001
@@ -590,23 +607,20 @@ class SecurityAccount(Account):
                     datetime_ is not None and transaction.datetime_ > datetime_
                 ):
                     continue
-                if isinstance(transaction, SecurityTransaction):
-                    if transaction.type_ == type_:
-                        trades.append(transaction)
-                elif (
-                    isinstance(transaction, SecurityTransfer)
-                    and transaction.recipient == account
-                    and type_ == SecurityTransactionType.BUY
-                ):
-                    transfers.append(transaction)
+                if isinstance(transaction, SecurityTransfer):
+                    transfers.add(transaction)
                     if transaction.sender not in accounts:
                         accounts.append(transaction.sender)
+                elif isinstance(transaction, SecurityTransaction):
+                    if transaction.type_ == SecurityTransactionType.BUY:
+                        purchases.append(transaction)
+                    elif transaction.type_ == SecurityTransactionType.SELL:
+                        sales.append(transaction)
 
-        if not transfers:
-            return trades
-        # sorting is stable, so trades are placed before transfers of the same time
+        # sorting is stable, so the order of transactions of the same time is kept
         return sorted(
-            (*trades, *_sort_transfers(transfers, trades)), key=lambda t: t.datetime_
+            (*purchases, *_sort_transfers(transfers, purchases), *sales),
+            key=lambda t: t.datetime_,
         )
 
     def get_shares(self, security: Security, type_: SharesType) -> Decimal:
@@ -650,8 +664,91 @@ class SecurityAccount(Account):
             )
 
 
+class CostBasis:
+    """The cost of the shares of one Security in one SecurityAccount, calculated with
+    the moving average cost method: a sale or transfer removes shares for their current
+    average price, and only the remaining shares affect the average.
+
+    More shares can be sold than are held, for example to model a mortgage. The cost of
+    the missing shares is negative: it is the amount received for them, until they are
+    bought back. All purchases are therefore always either held or realized."""
+
+    __slots__ = ("bought", "held", "realized", "sent", "shares")
+
+    def __init__(self, currency: Currency) -> None:
+        self.shares = Decimal(0)
+        self.bought = currency.zero_amount  # cost of all purchases
+        self.held = currency.zero_amount  # cost of shares which are still held
+        self.realized = currency.zero_amount  # cost of shares which were sold
+        self.sent: dict[SecurityTransfer, CashAmount] = {}  # cost of sent shares
+
+    @property
+    def average(self) -> CashAmount:
+        """The average price of the held shares, NaN if there are none."""
+
+        return _get_average(self.shares, self.held)
+
+    def buy(self, shares: Decimal, cost: CashAmount) -> None:
+        self.bought += cost
+        self.receive(shares, cost)
+
+    def sell(self, shares: Decimal, amount: CashAmount) -> None:
+        missing = min(max(shares - self.shares, Decimal(0)), shares)
+        amount_missing, _ = _split(amount, missing, shares)
+        self.realized += self._remove(shares) + amount_missing
+        self.held -= amount_missing
+
+    def receive(self, shares: Decimal, cost: CashAmount) -> None:
+        missing = min(max(-self.shares, Decimal(0)), shares)
+        cost_missing, cost_added = _split(cost, missing, shares)
+        amount_missing, self.held = _split(self.held, missing, -self.shares)
+        self.realized += cost_missing + amount_missing
+        self.held += cost_added
+        self.shares += shares
+
+    def send(self, transfer: SecurityTransfer) -> CashAmount:
+        """Returns the cost of the sent shares."""
+
+        cost = self._remove(transfer.shares)
+        self.sent[transfer] = cost
+        return cost
+
+    def _remove(self, shares: Decimal) -> CashAmount:
+        available = min(max(self.shares, Decimal(0)), shares)
+        cost, self.held = _split(self.held, available, self.shares)
+        self.shares -= shares
+        return cost
+
+
+def _split(
+    amount: CashAmount, part: Decimal, whole: Decimal
+) -> tuple[CashAmount, CashAmount]:
+    """Splits the amount of the whole into those of the part and of the rest. If one of
+    them is empty, its amount is zero even if the whole amount is unknown (NaN)."""
+
+    zero = amount.currency.zero_amount
+    if part == whole:
+        return amount, zero
+    if part == 0:
+        return zero, amount
+    amount_part = amount * part / whole
+    return amount_part, amount - amount_part
+
+
 def _get_average(shares: Decimal, price: CashAmount) -> CashAmount:
     return price / shares if shares != 0 else CashAmount("NaN", price.currency)
+
+
+def _get_converted_amount(
+    transaction: SecurityTransaction, currency: Currency
+) -> CashAmount:
+    """Uses the exchange rate of the day of the transaction. NaN if there is none."""
+
+    try:
+        price = transaction.amount_per_share.convert(currency, transaction.date_)
+    except ConversionFactorNotFoundError:
+        return CashAmount("NaN", currency)
+    return price * transaction.shares
 
 
 def _sort_transfers(

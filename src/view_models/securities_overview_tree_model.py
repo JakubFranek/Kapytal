@@ -91,7 +91,8 @@ COLUMN_HEADER_TOOLTIPS = {
         "Market Price of single Share in native Currency"
     ),
     SecuritiesOverviewTreeColumn.PRICE_AVERAGE_BUY_NATIVE: (
-        "Average Buy Price in native Currency for a single Share"
+        "Average Buy Price in native Currency for a single owned Share\n"
+        "(starts again after all Shares are sold or transferred)"
     ),
     SecuritiesOverviewTreeColumn.PRICE_AVERAGE_SELL_NATIVE: (
         "Average Sell Price in native Currency for a single Share"
@@ -103,7 +104,8 @@ COLUMN_HEADER_TOOLTIPS = {
         "Market Price of single Share in base Currency"
     ),
     SecuritiesOverviewTreeColumn.PRICE_AVERAGE_BUY_BASE: (
-        "Average Buy Price in base Currency for a single Share"
+        "Average Buy Price in base Currency for a single owned Share\n"
+        "(starts again after all Shares are sold or transferred)"
     ),
     SecuritiesOverviewTreeColumn.PRICE_AVERAGE_SELL_BASE: (
         "Average Sell Price in base Currency for a single Share"
@@ -143,12 +145,13 @@ COLUMN_HEADER_TOOLTIPS = {
     ),
     SecuritiesOverviewTreeColumn.GAIN_REALIZED_NATIVE: (
         "Realized Gain in native Currency\n"
-        "[Shares Sold * (Avg. Sell Price - Avg. Buy Price) + Native Dividends (R)]"
+        "[Native Amount Sold - Cost of Sold Shares + Native Dividends (R)],\n"
+        "where the cost uses the Avg. Buy Price at the time of each sale"
     ),
     SecuritiesOverviewTreeColumn.GAIN_REALIZED_BASE: (
         "Realized Gain in base Currency\n"
-        "[Shares Sold * (Base Avg. Sell Price - Base Avg. Buy Price)"
-        "+ Base Dividends (R)]"
+        "[Base Amount Sold - Cost of Sold Shares + Base Dividends (R)],\n"
+        "where the cost uses the Base Avg. Buy Price at the time of each sale"
     ),
     SecuritiesOverviewTreeColumn.GAIN_DIVIDEND_NATIVE: (
         "Total Dividends in native Currency"
@@ -158,15 +161,13 @@ COLUMN_HEADER_TOOLTIPS = {
     ),
     SecuritiesOverviewTreeColumn.RETURN_REALIZED_NATIVE: (
         "Realized Return in native Currency\n"
-        "[Shares Sold * (Avg. Sell Price - Avg. Buy Price)"
-        "/ (Shares Sold * Avg. Buy Price)\n"
-        "+ Native Dividends (R) / (Shares Bought * Avg. Buy Price)]"
+        "[(Native Amount Sold - Cost of Sold Shares) / Cost of Sold Shares\n"
+        "+ Native Dividends (R) / Native Amount Bought]"
     ),
     SecuritiesOverviewTreeColumn.RETURN_REALIZED_BASE: (
         "Realized Return in base Currency\n"
-        "[Shares Sold * (Base Avg. Sell Price - Base Avg. Buy Price)"
-        "/ (Shares Sold * Base Avg. Buy Price)\n"
-        "+ Base Dividends (R) / (Shares Bought * Base Avg. Buy Price)]"
+        "[(Base Amount Sold - Cost of Sold Shares) / Cost of Sold Shares\n"
+        "+ Base Dividends (R) / Base Amount Bought]"
     ),
     SecuritiesOverviewTreeColumn.GAIN_UNREALIZED_NATIVE: (
         "Unrealized Gain in native Currency\n"
@@ -281,6 +282,10 @@ COLUMNS_COLOURFUL = {
     SecuritiesOverviewTreeColumn.RETURN_UNREALIZED_BASE,
 }
 
+COLUMNS_PRICE_AVERAGE_BUY = {
+    SecuritiesOverviewTreeColumn.PRICE_AVERAGE_BUY_NATIVE,
+    SecuritiesOverviewTreeColumn.PRICE_AVERAGE_BUY_BASE,
+}
 COLUMNS_IRR = {
     SecuritiesOverviewTreeColumn.IRR_TOTAL_NATIVE,
     SecuritiesOverviewTreeColumn.IRR_TOTAL_BASE,
@@ -622,8 +627,11 @@ def _get_numerical_attribute(
             f"got {type(item)}"
         )
 
-    if isinstance(item, TotalSecurityStats) and column not in COLUMNS_TOTAL_STATS_ITEM:
-        return None
+    if isinstance(item, TotalSecurityStats):
+        if column not in COLUMNS_TOTAL_STATS_ITEM:
+            return None
+    elif column in COLUMNS_PRICE_AVERAGE_BUY and item.shares_owned == 0:
+        return None  # there are no shares which it could describe
 
     match column:
         case SecuritiesOverviewTreeColumn.SHARES_OWNED:
